@@ -16,11 +16,11 @@ import codice from './games/codice.js';
 import navale from './games/navale.js';
 import telepatia from './games/telepatia.js';
 import tombola from './games/tombola.js';
-import settebello from './games/settebello.js';
+import cinque from './games/cinque.js';
 import mimo from './games/mimo.js';
 import storie from './games/storie.js';
 
-const GAMES = [tombola, settebello, escape, storie, impostore, mimo, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, cinque, escape, storie, impostore, mimo, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -29,7 +29,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', settebello: 'fine', storie: 'fine', mimo: 'vittoria' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -231,6 +231,8 @@ function startHost(code) {
   store.set('sgx-lasthost', code);
 
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
+  if (!G[S.selected]) S.selected = 'tombola';
+  if (S.gameId && !G[S.gameId]) { S.gameId = null; S.gs = null; }
   if (!MOOD_IDS.includes(S.mood)) S.mood = MOOD_IDS.includes(store.get('sgx-mood')) ? store.get('sgx-mood') : seasonMood();
   setMood(S.mood);
   let tab = 'invita';

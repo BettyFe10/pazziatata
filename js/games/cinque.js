@@ -17,7 +17,7 @@ export const COMBO = [
   { id: 'angoli', name: 'Angoli', pts: 2, desc: 'le quattro carte agli angoli' },
   { id: 'croce', name: 'Croce', pts: 2, desc: 'le quattro carte intorno al centro' },
   { id: 'poker', name: 'Poker', pts: 3, desc: 'quattro carte dello stesso numero' },
-  { id: 'settebello', name: 'Settebello', pts: 5, desc: 'una fila intera: riga, colonna o diagonale' },
+  { id: 'cinque', name: 'Cinque', pts: 5, desc: 'una fila intera: riga, colonna o diagonale' },
 ];
 const LINES = [
   ...[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => r * 5 + c)),
@@ -79,14 +79,14 @@ function turn(gs) {
     gs.won[cb.id] = { who, k };
     who.forEach((id) => { gs.score[id] = (gs.score[id] || 0) + cb.pts; });
     gs.news.push({ name: cb.name, who });
-    if (cb.id === 'settebello') gs.phase = 'fine';
+    if (cb.id === 'cinque') gs.phase = 'fine';
   }
   if (!gs.deck.length && gs.phase !== 'fine') gs.phase = 'fine';
 }
 
 export default {
-  id: 'settebello',
-  name: 'Settebello',
+  id: 'cinque',
+  name: 'Cinque',
   blurb: 'Cartella di carte napoletane: centro, angoli, croce, poker e la fila.',
   min: 2,
   max: 16,
@@ -95,7 +95,7 @@ export default {
     'Ognuno ha sul telefono una cartella di 25 carte napoletane, tutte diverse.',
     'Il tavolo gira le carte del mazzo una alla volta. Quelle uscite si coprono da sole su tutte le cartelle.',
     'Si vincono, nell\'ordine in cui capitano: Centro (la carta in mezzo), Angoli, Croce (le quattro intorno al centro), Poker (quattro carte dello stesso numero).',
-    'Chi copre per primo una fila intera fa Settebello, prende il premio più grosso e la partita finisce. A pari carta si divide.',
+    'Chi copre per primo una fila intera fa Cinque, prende il premio più grosso e la partita finisce. A pari carta si divide.',
   ],
   settings: [],
 
@@ -134,10 +134,10 @@ export default {
     const recent = h('div', { class: 'recent', 'aria-label': 'Ultime carte uscite' }, gs.out.slice(-8, -1).reverse().map((k) => carta(k)));
     if (gs.phase === 'fine') {
       const top = Object.entries(gs.score).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]);
-      const sb = gs.won.settebello;
+      const sb = gs.won.cinque;
       return h('section', { class: 'stage' },
         h('p', { class: 'kicker' }, sb ? `Fila completa dopo ${gs.out.length} carte` : 'Mazzo finito'),
-        h('h1', { class: 'display display--huge' }, sb ? `Settebello! ${names(sb.who)}` : 'Fine'),
+        h('h1', { class: 'display display--huge' }, sb ? `Cinque! ${names(sb.who)}` : 'Fine'),
         list,
         h('ol', { class: 'order' }, top.map(([id, pts]) => h('li', null, playerChip(P[id], { after: `${pts} punti` })))),
         h('div', { class: 'actions' }, button('Nuova partita', () => ctx.act({ type: 'again' }), { kind: 'primary' }), button('Torna alla sala', () => ctx.toLobby(), { kind: 'ghost' })));
