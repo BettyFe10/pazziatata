@@ -1,16 +1,20 @@
-import { h, button, token, playerChip, renderInto, toast, snow, TOKEN_COLORS } from './ui.js';
-import { createHostNet, createClientNet, netMode } from './net.js';
+import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS } from './ui.js';
+import { createHostNet, createClientNet, netLabel } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
 import bugiardi from './games/bugiardi.js';
 import onda from './games/onda.js';
+import vietato from './games/vietato.js';
+import chidinoi from './games/chidinoi.js';
+import obbligo from './games/obbligo.js';
+import dueverita from './games/dueverita.js';
 
-const GAMES = [impostore, doppia, bugiardi, onda];
+const GAMES = [impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica' };
 const isFinale = (gameId, phase) => !!gameId && FINALE[gameId] === phase;
 const HOST_PID = 'H';
 
@@ -36,11 +40,29 @@ function pageUrl(query) {
   u.search = '';
   u.hash = '';
   for (const [k, v] of Object.entries(query)) u.searchParams.set(k, v);
-  if (netMode() === 'local') u.searchParams.set('net', 'local');
+  const net = new URLSearchParams(location.search).get('net');
+  if (net) u.searchParams.set('net', net);
   return u.toString();
 }
 
-function setTheme(id) { document.body.dataset.theme = id || 'lobby'; }
+function setTheme(id) {
+  document.body.dataset.theme = id || 'lobby';
+  // la barra del browser prende il colore del gioco (chiaro o scuro)
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) requestAnimationFrame(() => { meta.content = getComputedStyle(document.body).backgroundColor; });
+}
+
+// Annuncia ai lettori di schermo il titolo della schermata quando cambia.
+let lastSaid = '';
+function announce(root) {
+  const live = document.getElementById('announce');
+  const head = root.querySelector('h1, h2');
+  const txt = head ? head.textContent.trim() : '';
+  if (live && txt && txt !== lastSaid) { lastSaid = txt; live.textContent = txt; }
+}
+
+// Timer visibili: aggiornati ovunque ogni quarto di secondo.
+setInterval(tickCountdowns, 250);
 
 let wakeLock = null;
 async function keepAwake() {
@@ -82,7 +104,7 @@ function home() {
         h('label', { class: 'small-title', for: 'code' }, 'Hai già un codice?'),
         h('div', { class: 'inline' }, Object.assign(codeInput, { id: 'code' }), h('button', { class: 'btn btn--dark', type: 'submit' }, 'Entra')),
       ),
-      h('ul', { class: 'home__games' }, GAMES.map((g) => h('li', { class: 'home__game', 'data-game': g.id },
+      h('ul', { class: 'home__games' }, GAMES.map((g) => h('li', { class: 'home__game', 'data-game': g.id, 'data-theme': g.id },
         h('strong', null, g.name), h('span', null, g.blurb)))),
     )));
 }
@@ -105,6 +127,7 @@ function startHost(code) {
   let sheetOpen = false;
   let sheetPrev = { view: null };
   let confirmExit = false;
+  let exitTimer = null;
 
   const sheet = h('div', { class: 'sheet', hidden: true, role: 'dialog', 'aria-label': 'Il tuo telefono' });
   document.body.append(sheet);
@@ -160,7 +183,7 @@ function startHost(code) {
     commit();
   }
 
-  function toLobby() { S.gameId = null; S.gs = null; confirmExit = false; commit(); }
+  function toLobby() { clearTimeout(exitTimer); S.gameId = null; S.gs = null; confirmExit = false; commit(); }
 
   function startGame() {
     const g = G[S.selected];
@@ -272,11 +295,17 @@ function startHost(code) {
     return h('header', { class: 'bar' },
       h('div', { class: 'bar__left' },
         h('span', { class: 'bar__brand' }, g ? g.name : 'Pazziatata'),
-        h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}`),
+        h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}, ${netLabel()}`),
       ),
       h('div', { class: 'bar__right' },
         g && hostIn ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
-        g ? button(confirmExit ? 'Sicuro? Tocca ancora' : 'Torna alla sala', () => { if (confirmExit) toLobby(); else { confirmExit = true; renderBoard(); setTimeout(() => { confirmExit = false; renderBoard(); }, 3000); } }, { kind: 'ghost' }) : null,
+        g ? button(confirmExit ? 'Sicuro? Tocca ancora' : 'Torna alla sala', () => {
+          clearTimeout(exitTimer);
+          if (confirmExit) { toLobby(); return; }
+          confirmExit = true;
+          renderBoard();
+          exitTimer = setTimeout(() => { confirmExit = false; renderBoard(); }, 3000);
+        }, { kind: 'ghost' }) : null,
       ),
     );
   }
@@ -335,7 +364,7 @@ function startHost(code) {
         h('h2', { class: 'small-title' }, 'Si gioca a'),
         h('div', { class: 'picker', role: 'radiogroup' }, GAMES.map((x) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
-          class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id,
+          class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
           onClick: () => { S.selected = x.id; commit(); },
         }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, `da ${x.min} giocatori`)))),
 
@@ -383,6 +412,10 @@ function startHost(code) {
     }
     renderPhone(body, v, sheetPrev, (a) => playerAct(HOST_PID, a), 'online');
   }
+
+  setInterval(() => {
+    if (S.gameId && G[S.gameId].tick && G[S.gameId].tick(S.gs, Date.now())) commit();
+  }, 250);
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
   window.addEventListener('beforeunload', (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } });
@@ -493,6 +526,7 @@ function renderPhone(root, v, prev, send, status) {
     ),
     h('main', { class: 'pbody' }, phoneBody(v, send)),
   ));
+  announce(root);
 }
 
 function phoneBody(v, send) {

@@ -27,18 +27,19 @@ export function h(tag, attrs, ...children) {
 
 // Colori dei gettoni: saturi, distinguibili tra loro, testo leggibile sopra.
 export const TOKEN_COLORS = [
-  { bg: '#FF5A36', fg: '#1B1236' },
-  { bg: '#2E6BFF', fg: '#FFFFFF' },
-  { bg: '#FFC21A', fg: '#1B1236' },
-  { bg: '#0FA37F', fg: '#FFFFFF' },
-  { bg: '#B04BFF', fg: '#FFFFFF' },
-  { bg: '#FF7AB8', fg: '#1B1236' },
-  { bg: '#00B8D9', fg: '#1B1236' },
+  // Ogni coppia ha contrasto almeno 4.5:1 tra fondo e iniziali (WCAG AA).
+  { bg: '#FF5A36', fg: '#140F2E' },
+  { bg: '#1F5FFF', fg: '#FFFFFF' },
+  { bg: '#FFC21A', fg: '#140F2E' },
+  { bg: '#0FA37F', fg: '#140F2E' },
+  { bg: '#8B3FD9', fg: '#FFFFFF' },
+  { bg: '#FF7AB8', fg: '#140F2E' },
+  { bg: '#00B8D9', fg: '#140F2E' },
   { bg: '#8A5A2B', fg: '#FFFFFF' },
-  { bg: '#9BE15D', fg: '#1B1236' },
-  { bg: '#1B1236', fg: '#FFFFFF' },
-  { bg: '#FF9F1C', fg: '#1B1236' },
-  { bg: '#6C7A89', fg: '#FFFFFF' },
+  { bg: '#9BE15D', fg: '#140F2E' },
+  { bg: '#E8E4F8', fg: '#140F2E' },
+  { bg: '#FF9F1C', fg: '#140F2E' },
+  { bg: '#5B6878', fg: '#FFFFFF' },
 ];
 
 export function initials(name) {
@@ -96,7 +97,7 @@ export function renderInto(el, build) {
 
 // La carta segreta: si vede solo tenendo premuto.
 export function holdCard({ label = 'Tieni premuto per vedere', front, back, tone }) {
-  const card = h('button', { class: 'hold' + (tone ? ' hold--' + tone : ''), type: 'button', 'aria-label': label },
+  const card = h('button', { class: 'hold' + (tone ? ' hold--' + tone : ''), type: 'button', 'aria-label': label + '. Copri lo schermo agli altri.' },
     h('span', { class: 'hold__cover' },
       h('span', { class: 'hold__pattern', 'aria-hidden': 'true' }),
       h('span', { class: 'hold__label' }, front || label),
@@ -112,6 +113,14 @@ export function holdCard({ label = 'Tieni premuto per vedere', front, back, tone
   card.addEventListener('contextmenu', (e) => e.preventDefault());
   card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') on(e); });
   card.addEventListener('keyup', off);
+  // Con VoiceOver/TalkBack il doppio tocco arriva come click senza pressione: la carta resta aperta 5 secondi.
+  let t = null;
+  card.addEventListener('click', (e) => {
+    if (e.detail !== 0) return;
+    card.classList.add('is-open');
+    clearTimeout(t);
+    t = setTimeout(off, 5000);
+  });
   return card;
 }
 
@@ -194,3 +203,32 @@ export function snow(ms = 4200) {
   setTimeout(() => layer.classList.add('is-out'), ms);
   setTimeout(() => layer.remove(), ms + 900);
 }
+
+// Conto alla rovescia: l'app aggiorna tutti gli elementi .countdown ogni quarto di secondo.
+export function countdown(leftMs, cls = '') {
+  const el = h('span', { class: 'countdown ' + cls, role: 'timer', 'aria-live': 'off' });
+  el.dataset.deadline = String(Date.now() + Math.max(0, leftMs));
+  el.textContent = fmtLeft(leftMs);
+  return el;
+}
+export function fmtLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s);
+}
+export function tickCountdowns() {
+  const now = Date.now();
+  document.querySelectorAll('.countdown[data-deadline]').forEach((el) => {
+    const left = Number(el.dataset.deadline) - now;
+    const txt = fmtLeft(left);
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('is-low', left < 10500);
+  });
+}
+
+// Divide i giocatori in due squadre a caso, equilibrate.
+export function splitTeams(ids) {
+  const mixed = shuffle(ids);
+  const half = Math.ceil(mixed.length / 2);
+  return { A: mixed.slice(0, half), B: mixed.slice(half) };
+}
+export const TEAM_NAMES = { A: 'Squadra Sole', B: 'Squadra Luna' };
