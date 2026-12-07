@@ -66,6 +66,8 @@ export default {
       gs.phase = 'turno';
     }
     if (gs.phase !== 'turno') return;
+    // "n" è il numero della carta vista dal telefono: un doppio tocco sulla stessa carta conta una volta sola
+    if (a.n !== gs.log.length) return;
     if (a.type === 'ok' && pid === gs.giver) record(gs, 'ok');
     if (a.type === 'pass' && pid === gs.giver) record(gs, 'pass');
     if (a.type === 'buzz' && pid === gs.judge) record(gs, 'buzz');
@@ -104,6 +106,7 @@ export default {
       card: seeCard ? CARTE[gs.card] : null,
       left: gs.endsAt ? gs.endsAt - Date.now() : 0,
       count: gs.log.filter((l) => l.kind === 'ok').length,
+      n: gs.log.length,
       pts: gs.pts,
     };
   },
@@ -169,10 +172,10 @@ export default {
           h('ul', { class: 'taboo__list', 'aria-labelledby': 'vietate' }, v.card.no.map((n) => h('li', null, n))));
         if (v.role === 'giver') {
           return h('div', { class: 'phone-stage' }, timer, card,
-            h('div', { class: 'split' }, button('Passo', () => send({ type: 'pass' }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok' }), { kind: 'primary' })));
+            h('div', { class: 'split' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
         }
         return h('div', { class: 'phone-stage' }, timer, card,
-          button('Parola vietata!', () => send({ type: 'buzz' }), { kind: 'danger', class: 'btn--huge' }));
+          button('Parola vietata!', () => send({ type: 'buzz', n: v.n }), { kind: 'danger', class: 'btn--huge' }));
       }
       return h('div', { class: 'phone-stage phone-stage--mid' }, timer,
         h('p', { class: 'hint hint--big' }, v.role === 'guesser' ? `Ascolta ${P[v.giver].name} e grida la risposta.` : `Turno degli avversari. ${P[v.judge].name} controlla per voi.`),

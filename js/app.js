@@ -38,7 +38,7 @@ const store = {
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 6 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
 const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
-const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14);
+const cleanName = (n) => (typeof n === 'string' ? n : '').replace(/\s+/g, ' ').trim().slice(0, 14);
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 function pageUrl(query) {
@@ -321,7 +321,8 @@ function startHost(code) {
         if (!d || typeof d !== 'object') return;
         if (d.t === 'join') {
           const pid = String(d.pid || '').slice(0, 40);
-          if (!/^[a-z0-9]{6,40}$/.test(pid)) return;
+          // solo lettere minuscole e cifre, e mai nomi interni di JavaScript come "constructor"
+          if (!/^[a-z0-9]{6,40}$/.test(pid) || pid in Object.prototype) return;
           const r = addOrReturn(pid, d.name);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);

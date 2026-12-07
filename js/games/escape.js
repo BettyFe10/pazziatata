@@ -79,7 +79,7 @@ function hintButton(v, send) {
       return;
     }
     clearTimeout(timer);
-    send({ type: 'hint' });
+    send({ type: 'hint', idx: v.idx });
   }, { kind: 'ghost', disabled: v.hintsLeft <= 0 });
   return b;
 }
@@ -111,6 +111,9 @@ export default {
     if (!t || gs.phase !== 'gioco') return;
     const now = Date.now();
     if (gs.doneAt[t]) return;
+    // "idx" è l'enigma che il telefono aveva davanti: se la squadra è già andata avanti
+    // (due risposte giuste quasi insieme, doppio tocco) la richiesta viene ignorata, senza contare un errore.
+    if (a.idx !== gs.prog[t]) return;
     if (a.type === 'answer') {
       if (gs.lockUntil[t] > now) return { error: `Pausa: ancora ${Math.ceil((gs.lockUntil[t] - now) / 1000)} secondi.` };
       const z = gs.run[gs.prog[t]];
@@ -157,7 +160,7 @@ export default {
       gs.startedAt = now;
       gs.endsAt = now + LEVELS[gs.level].minutes * 60000;
     }
-    if (a.type === 'skip' && gs.phase === 'gioco' && !gs.two && !gs.doneAt.A) {
+    if (a.type === 'skip' && gs.phase === 'gioco' && !gs.two && !gs.doneAt.A && a.idx === gs.prog.A) {
       gs.prog.A += 1;
       gs.skipped.A += 1;
       gs.endsAt -= SKIP_MS;
@@ -276,7 +279,7 @@ export default {
         z.grid ? gridEl(z.grid) : null,
         gs.hintShown.A[i] ? h('p', { class: 'esc-hint' }, h('strong', null, 'Aiuto: '), z.hint) : null),
       h('p', { class: 'note' }, `Gli indizi sono divisi tra i vostri telefoni. Aiuti rimasti: ${gs.hintsLeft.A}.`),
-      h('div', { class: 'actions' }, button('Salta questo enigma (−2 minuti)', () => ctx.act({ type: 'skip' }), { kind: 'ghost' })));
+      h('div', { class: 'actions' }, button('Salta questo enigma (−2 minuti)', () => ctx.act({ type: 'skip', idx: i }), { kind: 'ghost' })));
   },
 
   phone(v, send) {
@@ -303,7 +306,7 @@ export default {
       return h('div', { class: 'phone-stage' }, timer, h('h2', { class: 'phone-title' }, 'Siete usciti!'), h('p', { class: 'hint' }, 'Aspettate l\'altra squadra.'));
     }
     const input = h('input', { class: 'field', 'data-keep': 'esc-ans-' + v.idx, id: 'esc-ans', maxlength: '60', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', placeholder: 'La risposta della squadra', disabled: v.lockLeft > 0 ? true : null });
-    const submit = (e) => { e.preventDefault(); if (input.value.trim()) send({ type: 'answer', text: input.value }); };
+    const submit = (e) => { e.preventDefault(); if (input.value.trim()) send({ type: 'answer', text: input.value, idx: v.idx }); };
     return h('div', { class: 'phone-stage' },
       timer,
       v.lastSolved ? h('p', { class: 'esc-ok', role: 'status' }, `Risolto: ${v.lastSolved}`) : null,
