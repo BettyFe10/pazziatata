@@ -6,6 +6,8 @@ Anche in due: Fuga (escape room), Obbligo o verità, Sincronia, Dadi bugiardi, C
 
 In tanti: Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
 
+Atmosfere: Classica, Natale, Capodanno e Festa in casa. Si sceglie dal telefono madre nella sala e cambia colori, decorazioni e la festa di fine gioco anche sui telefoni dei giocatori. A dicembre parte da sola quella del periodo.
+
 Nei giochi a segreti (dadi, codice, flotta) il segreto di ognuno sta solo sul tavolo e sul suo telefono: agli altri telefoni non arriva mai.
 
 ## Fuga, l'escape room

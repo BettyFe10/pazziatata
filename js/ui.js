@@ -183,13 +183,32 @@ export function tally(votes) {
 }
 
 // "Nevica, nevica!": fiocchi sullo schermo a fine partita.
+// Festa di fine gioco: neve per Natale e la sala classica, coriandoli per le feste.
+const CONFETTI = {
+  capodanno: ['#FFD166', '#F5E6B8', '#FFFFFF', '#E9B949', '#C9D1E8'],
+  festa: ['#D9F99D', '#FF8FAB', '#FFD23F', '#7DD3FC', '#FFFFFF', '#C084FC'],
+};
 export function snow(ms = 4200) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const old = document.querySelector('.snow');
   if (old) old.remove();
-  const layer = h('div', { class: 'snow', 'aria-hidden': 'true' });
+  const palette = CONFETTI[document.documentElement.dataset.mood];
+  const layer = h('div', { class: 'snow' + (palette ? ' snow--confetti' : ''), 'aria-hidden': 'true' });
   for (let i = 0; i < 70; i++) {
     const s = 4 + Math.random() * 9;
+    if (palette) {
+      layer.append(h('span', { class: 'flake flake--paper', style: {
+        '--x': (Math.random() * 100).toFixed(1) + 'vw',
+        '--s': (6 + Math.random() * 7).toFixed(1) + 'px',
+        '--t': (2.6 + Math.random() * 3).toFixed(2) + 's',
+        '--d': (-Math.random() * 4).toFixed(2) + 's',
+        '--dx': ((Math.random() - 0.5) * 140).toFixed(0) + 'px',
+        '--r': (Math.random() * 720 - 360).toFixed(0) + 'deg',
+        '--c': palette[i % palette.length],
+        '--o': '1',
+      } }));
+      continue;
+    }
     layer.append(h('span', { class: 'flake', style: {
       '--x': (Math.random() * 100).toFixed(1) + 'vw',
       '--s': s.toFixed(1) + 'px',

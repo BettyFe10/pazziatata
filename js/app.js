@@ -30,6 +30,31 @@ const isFinale = (gameId, st) => {
 };
 const HOST_PID = 'H';
 
+// Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
+const MOODS = [
+  { id: 'classica', name: 'Classica', hint: 'Il blu di sempre' },
+  { id: 'natale', name: 'Natale', hint: 'Lucine e neve' },
+  { id: 'capodanno', name: 'Capodanno', hint: 'Oro e mezzanotte' },
+  { id: 'festa', name: 'Festa in casa', hint: 'Coriandoli' },
+];
+const MOOD_IDS = MOODS.map((m) => m.id);
+const MOOD_GREET = {
+  natale: 'Stasera si gioca sotto l\'albero.',
+  capodanno: 'Si gioca fino a mezzanotte.',
+  festa: 'La festa è qui.',
+};
+function seasonMood() {
+  const d = new Date();
+  const m = d.getMonth();
+  const day = d.getDate();
+  if ((m === 11 && day >= 27) || (m === 0 && day <= 2)) return 'capodanno';
+  if ((m === 11 && day >= 1) || (m === 0 && day <= 6)) return 'natale';
+  return 'classica';
+}
+function setMood(id) {
+  document.documentElement.dataset.mood = MOOD_IDS.includes(id) ? id : 'classica';
+}
+
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 
@@ -40,6 +65,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* spazio pieno o privato */ } },
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* */ } },
 };
+// prima di aprire una stanza vale l'ultima atmosfera scelta, o quella del periodo
+setMood(MOOD_IDS.includes(store.get('sgx-mood')) ? store.get('sgx-mood') : seasonMood());
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 6 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
@@ -202,6 +229,9 @@ function startHost(code) {
   store.set('sgx-lasthost', code);
 
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
+  if (!MOOD_IDS.includes(S.mood)) S.mood = MOOD_IDS.includes(store.get('sgx-mood')) ? store.get('sgx-mood') : seasonMood();
+  setMood(S.mood);
+  let tab = 'invita';
   S.players.forEach((p) => { if (p.id !== HOST_PID) p.connected = false; });
 
   const conns = new Map();   // pid -> conn
@@ -236,7 +266,7 @@ function startHost(code) {
   }
 
   function viewFor(pid) {
-    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId };
+    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood };
     if (!S.gameId) return { ...base, screen: 'lobby', selected: S.selected };
     return { ...base, screen: 'game', view: G[S.gameId].view(S.gs, pid, ctx()) };
   }
@@ -268,7 +298,7 @@ function startHost(code) {
     commit();
   }
 
-  function toLobby() { clearTimeout(exitTimer); S.gameId = null; S.gs = null; confirmExit = false; commit(); }
+  function toLobby() { clearTimeout(exitTimer); tab = 'gioco'; S.gameId = null; S.gs = null; confirmExit = false; commit(); }
 
   function startGame() {
     const g = G[S.selected];
@@ -464,45 +494,79 @@ function startHost(code) {
       try { await navigator.clipboard.writeText(url); toast('Link copiato.'); } catch (e) { toast(url); }
     };
 
-    return h('section', { class: 'lobby' },
+    const narrow = () => window.matchMedia('(max-width: 999px)').matches;
+    const go = (t) => { tab = t; renderBoard(); window.scrollTo({ top: 0 }); };
+    const canStart = ready >= gmin;
+    const why = canStart ? `${ready} al tavolo` : `Servono ${gmin} giocatori, ora ${ready}`;
+    const greet = MOOD_GREET[S.mood];
+
+    const tabs = h('nav', { class: 'tabs', 'aria-label': 'Preparazione' }, [
+      ['invita', 'Invita', String(players.length)],
+      ['gioco', 'Gioco', null],
+      ['via', 'Si parte', null],
+    ].map(([id, label, badge]) => h('button', { type: 'button', class: 'tabs__b' + (tab === id ? ' is-on' : ''), 'aria-current': tab === id ? 'step' : null, onClick: () => go(id) },
+      h('span', null, label), badge !== null ? h('span', { class: 'tabs__n', 'aria-label': `${badge} giocatori` }, badge) : null)));
+
+    const moodPick = h('div', { class: 'moods', role: 'radiogroup', 'aria-labelledby': 'mood-t' }, MOODS.map((m) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': S.mood === m.id ? 'true' : 'false', class: 'mood' + (S.mood === m.id ? ' is-on' : ''), 'data-mood-swatch': m.id,
+      onClick: () => { S.mood = m.id; store.set('sgx-mood', m.id); setMood(m.id); commit(); },
+    }, h('span', { class: 'mood__sw', 'aria-hidden': 'true' }), h('span', { class: 'mood__name' }, m.name), h('span', { class: 'mood__hint' }, m.hint))));
+
+    const invita = h('div', { class: 'panel panel--invita', 'data-panel': 'invita' },
+      greet ? h('p', { class: 'greet' }, greet) : null,
       h('div', { class: 'ticket' },
         h('p', { class: 'ticket__top' }, 'Inquadra e entra'),
         h('div', { class: 'qr', html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }),
         h('p', { class: 'ticket__code', 'aria-label': 'Codice stanza ' + S.code.split('').join(' ') }, S.code),
         h('p', { class: 'note' }, 'Oppure apri questa pagina e scrivi il codice.'),
         button('Copia il link', copy, { kind: 'ghost' }),
-        button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'ticket__close' }),
       ),
-      h('div', { class: 'lobby__side' },
-        h('h2', { class: 'small-title' }, players.length ? `Al tavolo: ${players.length}` : 'Ancora nessuno al tavolo'),
-        players.length
-          ? h('ul', { class: 'roster' }, players.map((p) => h('li', { class: 'roster__item' },
-            playerChip(p, { after: p.id === HOST_PID ? 'da qui' : (p.connected ? null : 'fuori') }),
-            h('button', { class: 'roster__x', type: 'button', 'aria-label': `Togli ${p.name}`, onClick: () => removePlayer(p.id) }, '×'))))
-          : h('p', { class: 'note' }, 'Fate inquadrare il QR. I nomi compaiono qui.'),
-        hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
-          hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
-
-        h('h2', { class: 'small-title' }, 'Si gioca a'),
-        GROUPS.map(([title, list]) => [h('p', { class: 'picker__group', id: 'pg-' + title.length }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + title.length }, list.map((x) => h('button', {
-          type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
-          class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
-          onClick: () => { S.selected = x.id; commit(); },
-        }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, x.duo ? (x.min === 1 ? 'da 1 giocatore' : 'da 2 giocatori') : `da ${x.min} giocatori`))))]),
-
-        (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
-          const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; commit(); } },
-            st.options.map(([v, l]) => h('option', { value: v, selected: settingsFor(g.id)[st.key] === v ? true : null }, l)));
-          return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
-        })) : null,
-
-        h('details', { class: 'rules' }, h('summary', null, `Come si gioca a ${g.name}`), h('ol', null, g.rules.map((r) => h('li', null, r)))),
-
-        h('div', { class: 'actions' },
-          button(`Inizia ${g.name}`, startGame, { kind: 'primary', disabled: ready < gmin }),
-          ready < gmin ? h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`) : null),
-      ),
+      h('h2', { class: 'small-title' }, players.length ? `Al tavolo: ${players.length}` : 'Ancora nessuno al tavolo'),
+      players.length
+        ? h('ul', { class: 'roster' }, players.map((p) => h('li', { class: 'roster__item' },
+          playerChip(p, { after: p.id === HOST_PID ? 'da qui' : (p.connected ? null : 'fuori') }),
+          h('button', { class: 'roster__x', type: 'button', 'aria-label': `Togli ${p.name}`, onClick: () => removePlayer(p.id) }, '×'))))
+        : h('p', { class: 'note' }, 'Fate inquadrare il QR. I nomi compaiono qui.'),
+      hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
+        hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
+      h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'),
+      moodPick,
+      button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
     );
+
+    const gioco = h('div', { class: 'panel panel--gioco', 'data-panel': 'gioco' },
+      h('h2', { class: 'panel__title' }, 'Scegli il gioco'),
+      GROUPS.map(([title, list], gi) => [h('p', { class: 'picker__group', id: 'pg-' + gi }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + gi }, list.map((x) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
+        class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
+        onClick: () => { S.selected = x.id; if (narrow()) tab = 'via'; commit(); },
+      }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, x.min === 1 ? 'da 1 giocatore' : `da ${x.min} giocatori`))))]),
+    );
+
+    const via = h('div', { class: 'panel panel--via', 'data-panel': 'via' },
+      h('div', { class: 'gamecard', 'data-theme': g.id },
+        h('p', { class: 'gamecard__k' }, 'Si gioca a'),
+        h('h2', { class: 'gamecard__name' }, g.name),
+        h('p', { class: 'gamecard__blurb' }, g.blurb),
+        h('ol', { class: 'gamecard__rules' }, g.rules.map((r) => h('li', null, r))),
+        button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
+      (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
+        const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; commit(); } },
+          st.options.map(([v, l]) => h('option', { value: v, selected: settingsFor(g.id)[st.key] === v ? true : null }, l)));
+        return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
+      })) : null,
+      h('div', { class: 'actions actions--start' },
+        button(`Inizia ${g.name}`, startGame, { kind: 'primary', disabled: !canStart }),
+        canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`)),
+    );
+
+    const dock = h('div', { class: 'dock' },
+      h('div', { class: 'dock__info' }, h('strong', null, g.name), h('span', null, why)),
+      tab === 'invita'
+        ? button('Scegli il gioco', () => go('gioco'), { kind: 'dark' })
+        : button('Inizia', startGame, { kind: 'primary', disabled: !canStart }));
+
+    return h('section', { class: 'lobby', 'data-tab': tab }, tabs, h('div', { class: 'lobby__panels' }, invita, gioco, via), dock);
   }
 
   let lastFinale = null;
@@ -616,7 +680,7 @@ function startPlayer(code) {
       },
       onData(d) {
         if (!d) return;
-        if (d.t === 'view') { lastView = d.v; setTheme(d.v.gameId || 'lobby'); show(); }
+        if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'error') toast(d.msg);
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name });
         if (d.t === 'closed') {
@@ -669,7 +733,7 @@ function phoneBody(v, send) {
     return h('div', { class: 'phone-stage' },
       h('div', { class: 'spot' }, token(me, { size: 'xl' })),
       h('h1', { class: 'display' }, `Ci sei, ${me.name}.`),
-      h('p', { class: 'lead' }, 'Si parte dallo schermo principale quando ci sono tutti.'),
+      h('p', { class: 'lead' }, (MOOD_GREET[v.mood] ? MOOD_GREET[v.mood] + ' ' : '') + 'Si parte dallo schermo principale quando ci sono tutti.'),
       others.length ? h('div', { class: 'tokens tokens--tight' }, others.map((p) => token(p, { size: 'sm' }))) : null,
       h('div', { class: 'next-game', 'data-game': g.id },
         h('p', { class: 'kicker' }, 'Prossimo gioco'),
