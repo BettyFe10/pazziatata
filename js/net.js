@@ -235,12 +235,12 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
         status('online');
         if (!was) onOpen && onOpen();
       } else {
-        status(was ? 'offline' : 'no-room');
+        status(was ? 'host-away' : 'no-room');
       }
     }, () => {
       const was = hostOn;
       hostOn = false;
-      status(was ? 'offline' : 'no-room');
+      status(was ? 'host-away' : 'no-room');
       clearTimeout(retry);
       retry = setTimeout(watchHost, 3000);
     });

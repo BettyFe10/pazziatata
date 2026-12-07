@@ -65,6 +65,9 @@ export default {
     if (a.type === 'skip' && gs.phase === 'scelta') { gs.i += 1; nextTurn(gs); }
   },
 
+  stuck(gs) { return gs.turn; },
+  skipTurn(gs) { gs.i += 1; nextTurn(gs); },
+
   view(gs, pid) {
     if (!gs.order.includes(pid)) return null;
     return { phase: gs.phase, mine: pid === gs.turn, turn: gs.turn, kind: gs.kind, text: gs.text, swapped: gs.swapped, score: gs.score[pid] || 0 };

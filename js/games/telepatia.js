@@ -88,6 +88,12 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, { rounds: String(gs.rounds) }));
   },
 
+  stuck(gs) { return gs.phase === 'indizio' ? gs.psychic : null; },
+  skipTurn(gs, ctx) {
+    const on = ctx.activeIds().filter((id) => id !== gs.psychic && gs.ids.includes(id));
+    if (on.length) gs.psychic = on[0];
+  },
+
   view(gs, pid) {
     if (!gs.ids.includes(pid)) return null;
     const role = pid === gs.psychic ? 'psychic' : 'guesser';

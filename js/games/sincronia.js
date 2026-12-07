@@ -129,6 +129,8 @@ export default {
       inTop: gs.phase === 'risultato' && gs.got > 0 && mine === gs.groups[0],
       mates: mine ? mine.ids.length - 1 : 0,
       got: gs.got, total: gs.total, max: gs.max, pct: gs.pct, newRecord: gs.newRecord,
+      // a distanza la TV non si vede: le risposte arrivano anche sui telefoni, ma solo dopo
+      groups: gs.phase === 'risultato' ? gs.groups.map((g) => ({ words: [...new Set(g.ids.map((id) => gs.answers[id]))], ids: g.ids })) : null,
     };
   },
 
@@ -163,7 +165,7 @@ export default {
       h('div', { class: 'actions' }, button('Torna alla sala', () => ctx.toLobby(), { kind: 'primary' })));
   },
 
-  phone(v, send) {
+  phone(v, send, ctx) {
     if (v.phase === 'scrivi') {
       if (v.sent) {
         return h('div', { class: 'phone-stage phone-stage--mid' }, h('p', { class: 'kicker' }, 'Hai scritto'), h('h2', { class: 'phone-title' }, v.sent), h('p', { class: 'hint' }, 'Aspettate gli altri.'));
@@ -178,9 +180,13 @@ export default {
         h('p', { class: 'hint' }, 'Non pensare a cosa è giusto: pensa a cosa scriverebbe l\'altro.'));
     }
     if (v.phase === 'risultato') {
-      return h('div', { class: 'phone-stage phone-stage--mid' },
+      const P = (ctx && ctx.P) || {};
+      return h('div', { class: 'phone-stage' },
         h('h2', { class: 'phone-title' }, v.inTop ? 'Sincronia!' : v.mates ? `In sintonia con ${v.mates}` : 'Testa tua'),
-        h('p', { class: 'hint' }, `Punti finora: ${v.total + v.got}`));
+        h('p', { class: 'hint' }, `+${v.got} punti. Punti finora: ${v.total + v.got}`),
+        v.groups ? h('ul', { class: 'syncs syncs--phone' }, v.groups.map((g, i) => h('li', { class: 'sync' + (i === 0 && v.got ? ' is-top' : '') },
+          h('strong', { class: 'sync__text' }, g.words.join(', ')),
+          h('span', { class: 'sync__who' }, g.ids.filter((id) => P[id]).map((id) => token(P[id], { size: 'sm' })))))) : null);
     }
     return h('div', { class: 'phone-stage phone-stage--mid' }, h('h2', { class: 'phone-title' }, `${v.pct}% in sintonia`), h('p', { class: 'hint' }, v.newRecord ? 'Nuovo record!' : 'Il risultato è sullo schermo.'));
   },

@@ -86,6 +86,12 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
   },
 
+  stuck(gs) { return gs.phase === 'domande' ? gs.keeper : null; },
+  skipTurn(gs, ctx) {
+    const on = ctx.activeIds().filter((id) => id !== gs.keeper && gs.ids.includes(id));
+    if (on.length) gs.keeper = on[0];
+  },
+
   view(gs, pid) {
     if (!gs.ids.includes(pid)) return null;
     const st = STORIE[gs.story];

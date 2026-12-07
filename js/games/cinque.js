@@ -14,10 +14,12 @@ const cardName = (c) => `${FIGURE[c.v] || c.v} di ${c.s}`;
 // Combinazioni sulla cartella 5x5 (indici da 0 a 24, il centro è 12).
 export const COMBO = [
   { id: 'centro', name: 'Centro', pts: 1, desc: 'la carta in mezzo' },
+  { id: 'tris', name: 'Tris', pts: 1, desc: 'tre carte dello stesso numero' },
   { id: 'angoli', name: 'Angoli', pts: 2, desc: 'le quattro carte agli angoli' },
   { id: 'croce', name: 'Croce', pts: 2, desc: 'le quattro carte intorno al centro' },
-  { id: 'poker', name: 'Poker', pts: 3, desc: 'quattro carte dello stesso numero' },
-  { id: 'cinque', name: 'Cinque', pts: 5, desc: 'una fila intera: riga, colonna o diagonale' },
+  { id: 'cinquina', name: 'Cinquina', pts: 3, desc: 'una fila intera: riga, colonna o diagonale' },
+  { id: 'poker', name: 'Poker', pts: 4, desc: 'tutte e quattro le carte di uno stesso numero' },
+  { id: 'cinque', name: 'Cinque', pts: 6, desc: 'due file intere' },
 ];
 const LINES = [
   ...[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => r * 5 + c)),
@@ -29,12 +31,13 @@ export function made(id, covered, cart) {
   if (id === 'centro') return on(12);
   if (id === 'angoli') return [0, 4, 20, 24].every(on);
   if (id === 'croce') return [7, 11, 13, 17].every(on);
-  if (id === 'poker') {
+  if (id === 'poker' || id === 'tris') {
     const byV = {};
     cart.forEach((k, i) => { if (on(i)) byV[MAZZO[k].v] = (byV[MAZZO[k].v] || 0) + 1; });
-    return Object.values(byV).some((n) => n >= 4);
+    return Object.values(byV).some((n) => n >= (id === 'poker' ? 4 : 3));
   }
-  return LINES.some((l) => l.every(on));
+  const lines = LINES.filter((l) => l.every(on)).length;
+  return id === 'cinque' ? lines >= 2 : lines >= 1;
 }
 
 // Carta disegnata: numero grande, seme come simbolo, nome per chi usa il lettore di schermo.
@@ -87,15 +90,15 @@ function turn(gs) {
 export default {
   id: 'cinque',
   name: 'Cinque',
-  blurb: 'Cartella di carte napoletane: centro, angoli, croce, poker e la fila.',
+  blurb: 'Cartella di carte napoletane: centro, tris, angoli, croce, cinquina, e vince chi fa due file.',
   min: 2,
   max: 16,
   duo: true,
   rules: [
     'Ognuno ha sul telefono una cartella di 25 carte napoletane, tutte diverse.',
     'Il tavolo gira le carte del mazzo una alla volta. Quelle uscite si coprono da sole su tutte le cartelle.',
-    'Si vincono, nell\'ordine in cui capitano: Centro (la carta in mezzo), Angoli, Croce (le quattro intorno al centro), Poker (quattro carte dello stesso numero).',
-    'Chi copre per primo una fila intera fa Cinque, prende il premio più grosso e la partita finisce. A pari carta si divide.',
+    'Si vincono, nell\'ordine in cui capitano: Centro (la carta in mezzo), Tris (tre carte dello stesso numero), Angoli, Croce (le quattro intorno al centro), Cinquina (una fila intera) e Poker (tutte e quattro le carte di un numero, raro).',
+    'Chi copre per primo due file intere fa Cinque, prende il premio più grosso e la partita finisce. Ogni premio va al primo che lo fa; a pari carta si divide.',
   ],
   settings: [],
 
@@ -136,7 +139,7 @@ export default {
       const top = Object.entries(gs.score).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]);
       const sb = gs.won.cinque;
       return h('section', { class: 'stage' },
-        h('p', { class: 'kicker' }, sb ? `Fila completa dopo ${gs.out.length} carte` : 'Mazzo finito'),
+        h('p', { class: 'kicker' }, sb ? `Due file complete dopo ${gs.out.length} carte` : 'Mazzo finito'),
         h('h1', { class: 'display display--huge' }, sb ? `Cinque! ${names(sb.who)}` : 'Fine'),
         list,
         h('ol', { class: 'order' }, top.map(([id, pts]) => h('li', null, playerChip(P[id], { after: `${pts} punti` })))),

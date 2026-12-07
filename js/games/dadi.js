@@ -113,6 +113,10 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
   },
 
+  // chi blocca la partita, se si è scollegato: il tavolo può saltarlo
+  stuck(gs) { return gs.phase === 'puntata' ? gs.turn : null; },
+  skipTurn(gs) { if (gs.phase === 'puntata') gs.turn = nextAlive(gs, gs.turn); },
+
   view(gs, pid) {
     if (!gs.ids.includes(pid)) return null;
     return {

@@ -25,21 +25,20 @@ function newRound(gs) {
   gs.pts = null;
 }
 
+// In due il voto di uno solo non può annullare: la risposta contestata vale metà.
 function score(gs) {
   const pts = Object.fromEntries(gs.ids.map((id) => [id, {}]));
+  const judges = gs.ids.length - 1;
+  const flags = (id, cat) => (gs.flags[id + '|' + cat] || []).length;
   for (const cat of gs.cats) {
-    const ok = gs.ids.filter((id) => {
-      const k = id + '|' + cat;
-      const fl = (gs.flags[k] || []).length;
-      const judges = gs.ids.length - 1;
-      return valida(gs.ans[id][cat], gs.letter) && !(judges > 0 && fl * 2 > judges);
-    });
+    const ok = gs.ids.filter((id) => valida(gs.ans[id][cat], gs.letter) && !(judges > 1 && flags(id, cat) * 2 > judges));
     for (const id of gs.ids) {
       if (!ok.includes(id)) { pts[id][cat] = 0; continue; }
       const mine = pulisci(gs.ans[id][cat]);
       const same = ok.filter((o) => o !== id && pulisci(gs.ans[o][cat]) === mine).length;
-      const alone = ok.length === 1;
-      pts[id][cat] = alone ? 20 : same ? 5 : 10;
+      let p = ok.length === 1 ? 20 : same ? 5 : 10;
+      if (judges === 1 && flags(id, cat)) p = Math.round(p / 2);
+      pts[id][cat] = p;
     }
   }
   return pts;
@@ -55,7 +54,7 @@ export default {
   rules: [
     'Esce una lettera. Ognuno scrive sul telefono una parola per ogni colonna: un nome, una cosa, una città e così via.',
     'Chi ha riempito tutto può gridare Stop: gli altri hanno ancora 10 secondi.',
-    'Poi tutte le risposte compaiono sulla TV e sui telefoni. Se più della metà degli altri dice che una risposta non vale, vale zero.',
+    'Poi tutte le risposte compaiono sulla TV e sui telefoni. Se più della metà degli altri dice che una risposta non vale, vale zero. In due, una risposta contestata vale la metà.',
     'Punti: 10 per una risposta valida, 5 se un altro ha scritto la stessa, 20 se sei l\'unico ad aver trovato qualcosa in quella colonna.',
   ],
   settings: [
@@ -159,7 +158,7 @@ export default {
         gs.cats.map((c) => {
           const txt = gs.ans[id][c] || '';
           const fl = (gs.flags[k(id, c)] || []).length;
-          const bad = !valida(txt, gs.letter) || (judges > 0 && fl * 2 > judges);
+          const bad = !valida(txt, gs.letter) || (judges > 1 && fl * 2 > judges);
           return h('td', { class: 'ncc-cell' + (bad ? ' is-bad' : '') },
             h('span', null, txt || '-'),
             gs.phase === 'punti' ? h('small', null, String(gs.pts[id][c])) : (fl ? h('small', null, `${fl} no`) : null));
@@ -168,7 +167,7 @@ export default {
     return h('section', { class: 'stage' },
       h('div', { class: 'ncc-head' }, letter, h('div', null,
         h('h1', { class: 'display' }, gs.phase === 'verifica' ? 'Valgono tutte?' : 'Punti'),
-        h('p', { class: 'lead' }, gs.phase === 'verifica' ? 'Dal telefono toccate le risposte che secondo voi non valgono. Se più della metà degli altri dice no, vale zero.' : 'Le risposte barrate valgono zero.'))),
+        h('p', { class: 'lead' }, gs.phase === 'verifica' ? (judges > 1 ? 'Dal telefono toccate le risposte che secondo voi non valgono. Se più della metà degli altri dice no, vale zero.' : 'Dal telefono toccate le risposte che secondo voi non valgono. In due, una risposta contestata vale la metà.') : 'Le risposte barrate valgono zero.'))),
       table,
       h('div', { class: 'actions' }, gs.phase === 'verifica'
         ? button('Conta i punti', () => ctx.act({ type: 'count', r: gs.round }), { kind: 'primary' })

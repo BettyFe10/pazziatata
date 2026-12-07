@@ -95,6 +95,9 @@ export default {
     if (a.type === 'reshuffle') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
+  stuck(gs) { return gs.phase === 'pronti' ? gs.giver : null; },
+  skipTurn(gs) { if (gs.phase === 'pronti') { gs.rot[gs.active] += 1; prepareTurn(gs); } },
+
   view(gs, pid) {
     const t = this.teamOf(gs, pid);
     if (!t) return null;

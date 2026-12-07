@@ -116,7 +116,7 @@ for (const [id, g] of Object.entries(games)) {
       if (gs.phase === 'fine' && !gs.won.Tombola) { console.log('tombola: finita senza tombola'); problems++; }
     }
     if (id === 'cinque' && new Set(gs.out).size !== gs.out.length) { console.log('cinque: carta ripetuta'); problems++; }
-    if (id === 'ncc' && gs.pts) for (const id2 of gs.ids) for (const c of gs.cats) if (![0, 5, 10, 20].includes(gs.pts[id2][c])) { console.log('ncc: punti strani'); problems++; }
+    if (id === 'ncc' && gs.pts) for (const id2 of gs.ids) for (const c of gs.cats) if (![0, 3, 5, 10, 20].includes(gs.pts[id2][c])) { console.log('ncc: punti strani'); problems++; }
     if (id === 'ncc') for (const id2 of gs.ids) for (const c of gs.cats) if (gs.ans[id2][c] !== undefined && (typeof gs.ans[id2][c] !== 'string' || gs.ans[id2][c].length > 40)) { console.log('ncc: risposta non pulita'); problems++; }
     if (id === 'telepatia' && (gs.dial < 0 || gs.dial > 100 || !Number.isFinite(gs.dial))) { console.log('lancetta fuori scala'); problems++; }
   }

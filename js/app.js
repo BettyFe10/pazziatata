@@ -455,6 +455,7 @@ function startHost(code) {
         h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}`),
       ),
       h('div', { class: 'bar__right' },
+        stuckBtn(),
         document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
         g && hostIn ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
         g ? button(confirmExit ? 'Sicuro? Tocca ancora' : 'Torna alla sala', () => {
@@ -466,6 +467,16 @@ function startHost(code) {
         }, { kind: 'ghost' }) : null,
       ),
     );
+  }
+
+  // Se il gioco aspetta qualcuno che si è scollegato, il tavolo può passare oltre.
+  function stuckBtn() {
+    const g = S.gameId && G[S.gameId];
+    if (!g || !g.stuck || !g.skipTurn || !S.gs) return null;
+    const who = g.stuck(S.gs);
+    const p = who && S.players.find((x) => x.id === who);
+    if (!p || p.connected) return null;
+    return button(`Salta ${p.name}, è uscito`, () => { g.skipTurn(S.gs, ctx()); commit(); }, { kind: 'dark' });
   }
 
   function scoreStrip() {
@@ -676,6 +687,24 @@ function startPlayer(code) {
     else waiting('Mi collego', `Entro nella stanza ${code}…`);
   }
 
+  // Quando il tavolo sparisce (telefono bloccato, computer in pausa) lo si dice chiaro, non con una scritta piccola.
+  let pauseTimer = null;
+  const pauseEl = h('div', { class: 'pause', role: 'status', 'aria-live': 'polite', hidden: true });
+  document.body.append(pauseEl);
+  function pauseBanner(s) {
+    clearTimeout(pauseTimer);
+    if (s === 'online' || !lastView) { pauseEl.hidden = true; return; }
+    // aspetta qualche secondo: un singhiozzo della rete non merita l'avviso
+    pauseTimer = setTimeout(() => {
+      renderInto(pauseEl, () => h('div', { class: 'pause__box' },
+        h('strong', null, s === 'host-away' ? 'Il tavolo è in pausa' : 'Sei senza rete'),
+        h('p', null, s === 'host-away'
+          ? 'Chi tiene il tavolo deve tornare su Pazziatata, con lo schermo acceso. La partita riprende da sola da dove era.'
+          : 'Controlla il Wi-Fi o i dati. Appena torna la rete rientri da solo, senza perdere niente.')));
+      pauseEl.hidden = false;
+    }, 3000);
+  }
+
   function connect() {
     if (!netReady()) { notConfigured(); return; }
     status = 'connecting';
@@ -686,6 +715,7 @@ function startPlayer(code) {
         const was = status;
         status = s;
         if (was !== s) {
+          pauseBanner(s);
           const bar = shell.querySelector('.pbar__status');
           if (bar && lastView) { bar.className = 'pbar__status is-' + s; bar.lastChild.textContent = s === 'online' ? code : 'Riconnessione…'; }
           else show();

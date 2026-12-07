@@ -229,7 +229,7 @@ button, input, select { font: inherit; color: inherit; }
 .bar__status { display: inline-flex; align-items: center; gap: 8px; font-size: .95rem; }
 .bar__right { display: flex; gap: 10px; flex-wrap: wrap; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #9BE15D; box-shadow: 0 0 0 3px rgba(155,225,93,.3), 0 0 0 1px rgba(0,0,0,.35); flex: 0 0 auto; }
-.is-connecting .dot, .is-offline .dot { background: #FFC21A; box-shadow: 0 0 0 3px rgba(255,194,26,.3), 0 0 0 1px rgba(0,0,0,.35); animation: blink 1s steps(2) infinite; }
+.is-connecting .dot, .is-offline .dot, .is-host-away .dot { background: #FFC21A; box-shadow: 0 0 0 3px rgba(255,194,26,.3), 0 0 0 1px rgba(0,0,0,.35); animation: blink 1s steps(2) infinite; }
 .is-error .dot, .is-taken .dot, .is-no-room .dot { background: #FF5A36; box-shadow: 0 0 0 3px rgba(255,90,54,.3), 0 0 0 1px rgba(0,0,0,.35); }
 @keyframes blink { 50% { opacity: .3; } }
 .board__main { flex: 1; width: min(1680px, 100%); margin: 0 auto; padding: 8px var(--pad) 40px; }
@@ -976,3 +976,10 @@ html body[data-theme="ncc"], .sheet[data-theme="ncc"] .sheet__panel {
 .ncc-ans.is-bad { cursor: default; opacity: .6; text-decoration: line-through; }
 .ncc-ans:disabled { cursor: default; }
 .ncc-ans:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+
+/* avviso: il tavolo è in pausa o manca la rete */
+.pause { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; z-index: 40; }
+.pause[hidden] { display: none; }
+.pause__box { background: #140F2E; color: #FFFFFF; border-radius: 22px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); border-left: 8px solid #FFC21A; }
+.pause__box strong { display: block; font-size: 1.25rem; margin-bottom: 4px; }
+.pause__box p { margin: 0; line-height: 1.35; }

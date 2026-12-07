@@ -89,6 +89,12 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
   },
 
+  stuck(gs) { return gs.phase === 'pronti' || gs.phase === 'gioco' ? gs.holder : null; },
+  skipTurn(gs, ctx) {
+    const on = ctx.activeIds().filter((id) => id !== gs.holder && gs.ids.includes(id));
+    if (on.length) { gs.holder = on[Math.floor(Math.random() * on.length)]; gs.passes += 1; }
+  },
+
   view(gs, pid) {
     if (!gs.ids.includes(pid)) return null;
     return {
