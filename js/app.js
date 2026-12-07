@@ -10,9 +10,15 @@ import chidinoi from './games/chidinoi.js';
 import obbligo from './games/obbligo.js';
 import dueverita from './games/dueverita.js';
 import escape from './games/escape.js';
+import sincronia from './games/sincronia.js';
+import dadi from './games/dadi.js';
+import codice from './games/codice.js';
+import navale from './games/navale.js';
+import telepatia from './games/telepatia.js';
 
-const GAMES = [escape, impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita];
+const GAMES = [escape, impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
+const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
@@ -163,8 +169,11 @@ function home() {
         h('label', { class: 'small-title', for: 'code' }, 'Hai già un codice?'),
         h('div', { class: 'inline' }, Object.assign(codeInput, { id: 'code' }), h('button', { class: 'btn btn--dark', type: 'submit' }, 'Entra')),
       ),
-      h('ul', { class: 'home__games' }, GAMES.map((g) => h('li', { class: 'home__game', 'data-game': g.id, 'data-theme': g.id },
-        h('strong', null, g.name), h('span', null, g.blurb)))),
+      GROUPS.map(([title, list]) => [
+        h('h2', { class: 'small-title home__group' }, title),
+        h('ul', { class: 'home__games' }, list.map((g) => h('li', { class: 'home__game', 'data-game': g.id, 'data-theme': g.id },
+          h('strong', null, g.name), h('span', null, g.blurb)))),
+      ]),
     )));
 }
 
@@ -475,11 +484,11 @@ function startHost(code) {
           hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
 
         h('h2', { class: 'small-title' }, 'Si gioca a'),
-        h('div', { class: 'picker', role: 'radiogroup' }, GAMES.map((x) => h('button', {
+        GROUPS.map(([title, list]) => [h('p', { class: 'picker__group', id: 'pg-' + title.length }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + title.length }, list.map((x) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
           class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
           onClick: () => { S.selected = x.id; commit(); },
-        }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, `da ${x.min} giocatori`)))),
+        }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, x.duo ? (x.min === 1 ? 'da 1 giocatore' : 'da 2 giocatori') : `da ${x.min} giocatori`))))]),
 
         (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
           const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; commit(); } },

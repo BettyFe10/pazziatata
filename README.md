@@ -2,7 +2,11 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Giochi: Fuga (escape room), Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Obbligo o verità, Due verità e una bugia.
+Anche in due: Fuga (escape room), Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+
+In tanti: Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
+
+Nei giochi a segreti (dadi, codice, flotta) il segreto di ognuno sta solo sul tavolo e sul suo telefono: agli altri telefoni non arriva mai.
 
 ## Fuga, l'escape room
 
@@ -71,7 +75,7 @@ I testi stanno in `js/content/`: parole, domande, fatti veri, scale, carte di Vi
 
 ## Aggiungere un gioco
 
-Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `host`, `view`, `board`, `phone`, e `tick` se ha un timer). Lo si registra nella lista `GAMES` in `js/app.js` e gli si dà un colore in `style.css`.
+Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `host`, `view`, `board`, `phone`, e `tick` se ha un timer). Lo si registra nella lista `GAMES` in `js/app.js` e gli si dà un colore in `style.css`. Con `duo: true` finisce nel gruppo "Anche in due".
 
 ## Provarlo sul computer senza telefoni
 
@@ -79,5 +83,7 @@ Avvia un server locale nella cartella (per esempio `python3 -m http.server`) e a
 
 - `http://localhost:8000/?host=PROVAA&net=local&k=prova` per il tavolo
 - `http://localhost:8000/?r=PROVAA&net=local&slot=1`, `...&slot=2`, eccetera, in altre schede per i giocatori
+
+Prove automatiche: `node test/escape-check.mjs` risolve ogni enigma di Fuga, `node test/duo-fuzz.mjs` prova a rompere i giochi a due con mosse a caso e controlla che nessun segreto arrivi al telefono sbagliato.
 
 Con `net=local` il database è finto e vive nel browser: non serve Firebase. La chiave `sbagliata` viene rifiutata, per provare l'errore.

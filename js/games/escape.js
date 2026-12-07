@@ -89,6 +89,7 @@ export default {
   name: 'Fuga',
   blurb: 'Escape room: 10 storie, enigmi sparsi sui vostri telefoni, il tempo che corre.',
   min: 1,
+  duo: true,
   max: 16,
   minFor: (s) => (s.squadre === 'due' ? 2 : 1),
   rules: [

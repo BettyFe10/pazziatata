@@ -24,6 +24,7 @@ export default {
   name: 'Obbligo o verità',
   blurb: 'Il classico, con le carte che arrivano sul telefono di chi tocca.',
   min: 2,
+  duo: true,
   max: 16,
   rules: [
     'A turno, chi tocca sceglie dal telefono: obbligo o verità.',
