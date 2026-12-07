@@ -243,7 +243,7 @@ function indovinello(r, L, p) {
     answers: rd.a,
     shown: rd.a[0],
     numeric: null,
-    hint: `La risposta inizia con ${rd.a[0][0].toUpperCase()} e ha ${normAnswer(rd.a[0]).length} lettere.`,
+    hint: (() => { const n = normPlain(rd.a[0]).length; return `La risposta inizia con ${rd.a[0][0].toUpperCase()} e ha ${n} letter${n === 1 ? 'a' : 'e'}.`; })(),
   };
 }
 
@@ -358,7 +358,79 @@ function finale(r, L, p, solvedNumeric) {
   };
 }
 
-const GEN = { cifre, cesare, anagramma, conti, sequenza, indovinello, ordine, nascosta, orologio, finale };
+
+/* ---------- 11. Griglia di lettere ----------
+   Sullo schermo c'è una griglia; ognuno ha le coordinate di alcune lettere. */
+const ROWS = 'ABCDEF';
+function griglia(r, L, p) {
+  const word = pick(r, p.words);
+  const size = L === 1 ? 4 : L === 2 ? 5 : 6;
+  // la parola deve stare nella griglia senza riusare caselle
+  const cells = shuffle(r, Array.from({ length: size * size }, (_, i) => i)).slice(0, word.length);
+  const grid = Array.from({ length: size * size }, () => AZ[int(r, 0, 25)]);
+  word.split('').forEach((ch, i) => { grid[cells[i]] = ch; });
+  const coord = (c) => `${ROWS[Math.floor(c / size)]}${(c % size) + 1}`;
+  const frags = word.split('').map((ch, i) => (L === 3
+    ? `Lettera ${ROMAN[i]}: riga ${ROWS[Math.floor(cells[i] / size)]}, colonna ${(cells[i] % size) + 1}.`
+    : `La ${ORD[i] || (i + 1) + 'ª'} lettera è nella casella ${coord(cells[i])}.`));
+  const rows = Array.from({ length: size }, (_, y) => grid.slice(y * size, y * size + size).join(''));
+  return {
+    prompt: `${p.lead} La griglia ha le righe ${ROWS.slice(0, size).split('').join(', ')} (dall'alto) e le colonne da 1 a ${size} (da sinistra). La casella B3 è la riga B, colonna 3. La parola ha ${word.length} lettere.`,
+    grid: rows,
+    frags: shuffle(r, frags),
+    answers: [word],
+    shown: word,
+    numeric: null,
+    hint: `La parola inizia con ${word.slice(0, 2)}.`,
+    check: { rows, cells, size },
+  };
+}
+
+/* ---------- 12. Chi mente ----------
+   Alcuni sospettati parlano; si sa quanti mentono. Uno solo ha l'oggetto.
+   Gli indizi sono generati finché la soluzione è una sola (verificato a forza bruta). */
+// "zia Concetta" vale anche solo "Concetta"
+const TITLES = ['zia', 'zio', 'cugino', 'cugina', 'nonna', 'nonno', 'nipote', 'don', 'donna'];
+function nameForms(name) {
+  const w = name.split(' ');
+  return TITLES.includes(w[0].toLowerCase()) && w.length > 1 ? [name, w.slice(1).join(' ')] : [name];
+}
+
+function bugiardo(r, L, p) {
+  const n = L === 1 ? 3 : 4;
+  const mode = L === 3 ? 'veri' : 'bugia'; // 'bugia' = uno solo mente; 'veri' = uno solo dice il vero
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const people = shuffle(r, p.people).slice(0, n);
+    const holder = int(r, 0, n - 1);
+    const kinds = people.map((_, i) => {
+      const t = int(r, 0, 2);
+      const other = (i + 1 + int(r, 0, n - 2)) % n;
+      return t === 0 ? { k: 'me', i } : t === 1 ? { k: 'is', j: other } : { k: 'not', j: other };
+    });
+    const truth = (st, h) => (st.k === 'me' ? h !== st.i : st.k === 'is' ? h === st.j : h !== st.j);
+    const okFor = (h) => {
+      const t = kinds.filter((st) => truth(st, h)).length;
+      return mode === 'bugia' ? t === n - 1 : t === 1;
+    };
+    const sols = people.map((_, h) => h).filter(okFor);
+    if (sols.length !== 1 || sols[0] !== holder) continue;
+    const say = (st, i) => (st.k === 'me' ? `${cap(people[i])}: «${cap(p.item)} non ce l'ho io.»`
+      : st.k === 'is' ? `${cap(people[i])}: «${cap(p.item)} ce l'ha ${people[st.j]}.»`
+        : `${cap(people[i])}: «${cap(p.item)} non ce l'ha ${people[st.j]}.»`);
+    return {
+      prompt: `${p.lead} I sospettati sono ${people.join(', ')}. ${mode === 'bugia' ? 'Uno solo di loro mente, gli altri dicono la verità.' : 'Uno solo di loro dice la verità, gli altri mentono.'} Chi ha ${p.item}? Scrivete il nome.`,
+      frags: kinds.map((st, i) => say(st, i)),
+      answers: nameForms(people[holder]),
+      shown: cap(people[holder]),
+      numeric: null,
+      hint: mode === 'bugia' ? 'Provate a supporre, uno alla volta, chi ha l\'oggetto: solo in un caso c\'è esattamente un bugiardo.' : 'Provate a supporre, uno alla volta, chi ha l\'oggetto: solo in un caso c\'è esattamente una frase vera.',
+      check: { people, kinds, mode, holder },
+    };
+  }
+  throw new Error('bugiardo: nessuna combinazione univoca');
+}
+
+const GEN = { cifre, cesare, anagramma, conti, sequenza, indovinello, ordine, nascosta, orologio, finale, griglia, bugiardo };
 export const NUMERIC_TYPES = ['cifre', 'conti', 'sequenza', 'orologio'];
 
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
@@ -379,7 +451,8 @@ export function buildRun(story, levelKey, seed) {
   const last = defs[defs.length - 1];
   const order = [...shuffle(r, defs.slice(0, -1)), last];
   const out = [];
-  for (const d of order) {
+  for (const slot of order) {
+    const d = slot.alt ? pick(r, [slot, ...slot.alt]) : slot;
     const gen = GEN[d.type];
     const solvedNumeric = out.filter((x) => x.numeric !== null);
     const g = gen(r, lv.L, d.p, solvedNumeric);

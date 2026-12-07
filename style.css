@@ -552,3 +552,16 @@ button, input, select { font: inherit; color: inherit; }
 .bar__status { white-space: nowrap; }
 .esc-card + .note { margin-top: 18px; }
 @media (max-width: 520px) { .bar__status { white-space: normal; } }
+
+/* griglia di lettere dell'escape room */
+.lgrid { border-collapse: separate; border-spacing: 6px; margin: 16px 0 0; font-variant-numeric: tabular-nums; }
+.lgrid th { font-weight: 700; color: var(--card-sub); font-size: 1rem; padding: 0 4px; text-align: center; }
+.lgrid td {
+  width: 3.2rem; height: 3.2rem; text-align: center; vertical-align: middle;
+  font-size: 1.7rem; font-weight: 800; border-radius: 10px;
+  background: color-mix(in srgb, var(--card-ink) 8%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--card-ink) 14%, transparent);
+}
+.lgrid--small { border-spacing: 4px; margin-top: 12px; }
+.lgrid--small td { width: 2.3rem; height: 2.3rem; font-size: 1.2rem; border-radius: 8px; }
+.lgrid--small th { font-size: .85rem; }

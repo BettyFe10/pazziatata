@@ -128,7 +128,7 @@ for (const story of STORIE) {
     const defs = story.puzzles.filter((d) => d.lvl <= lv.L);
     if (defs.length !== lv.count) fail(`${story.id}/${lk}`, `enigmi ${defs.length} invece di ${lv.count}`);
     if (lk === 'difficile' && defs[defs.length - 1].type !== 'finale') fail(story.id, 'il difficile non finisce con il finale');
-    if (lk === 'difficile' && defs.slice(0, -1).filter((d) => NUMERIC_TYPES.includes(d.type)).length < 2) fail(story.id, 'meno di 2 enigmi numerici prima del finale');
+    if (lk === 'difficile' && defs.slice(0, -1).filter((d) => NUMERIC_TYPES.includes(d.type) && !(d.alt || []).some((a) => !NUMERIC_TYPES.includes(a.type))).length < 2) fail(story.id, 'meno di 2 enigmi numerici prima del finale');
     if (lk !== 'difficile' && defs.some((d) => d.type === 'finale')) fail(story.id, 'finale fuori dal difficile');
     for (let seed = 1; seed <= SEEDS; seed++) {
       let run;
@@ -169,6 +169,47 @@ for (const story of STORIE) {
           got = z.shown;
         }
         if (z.type === 'indovinello') got = z.shown;
+        if (z.type === 'griglia') {
+          // si legge la griglia mostrata e si seguono le coordinate degli indizi
+          const rows = z.grid;
+          const size = rows.length;
+          if (rows.some((x) => x.length !== size)) fail(ctx, 'griglia non quadrata');
+          const letters = [];
+          for (const f of z.frags) {
+            let m = /La (\w+) lettera è nella casella ([A-F])(\d)\./.exec(f);
+            let idx;
+            let row;
+            let col;
+            if (m) { idx = ORD.indexOf(m[1]); row = 'ABCDEF'.indexOf(m[2]); col = Number(m[3]) - 1; } else {
+              m = /Lettera (\w+): riga ([A-F]), colonna (\d)\./.exec(f);
+              if (!m) { fail(ctx, 'indizio illeggibile: ' + f); continue; }
+              idx = ROMAN[m[1]] - 1; row = 'ABCDEF'.indexOf(m[2]); col = Number(m[3]) - 1;
+            }
+            if (row >= size || col >= size || idx < 0) fail(ctx, 'coordinata fuori griglia: ' + f);
+            letters[idx] = rows[row][col];
+          }
+          got = letters.join('');
+        }
+        if (z.type === 'bugiardo') {
+          // forza bruta dalle sole frasi: per ogni possibile colpevole conta le frasi vere
+          const people = /I sospettati sono (.+?)\. Un/.exec(z.prompt)[1].split(', ');
+          const oneLiar = z.prompt.includes('Uno solo di loro mente');
+          const sts = z.frags.map((f) => {
+            const sp = people.find((pp) => f.toLowerCase().startsWith(pp.toLowerCase() + ':'));
+            const body = f.slice(f.indexOf('«') + 1, f.indexOf('»'));
+            if (/non ce l'ho io/.test(body)) return { k: 'me', i: people.indexOf(sp) };
+            const who = people.find((pp) => body.endsWith(` ${pp}.`));
+            return { k: /non ce l'ha/.test(body) ? 'not' : 'is', j: people.indexOf(who) };
+          });
+          if (sts.some((x) => (x.k === 'me' ? x.i < 0 : x.j < 0))) fail(ctx, 'frase non attribuibile');
+          const ok = people.map((_, h) => {
+            const t = sts.filter((st) => (st.k === 'me' ? h !== st.i : st.k === 'is' ? h === st.j : h !== st.j)).length;
+            return oneLiar ? t === people.length - 1 : t === 1;
+          });
+          const sols = people.filter((_, h) => ok[h]);
+          if (sols.length !== 1) fail(ctx, `soluzioni possibili: ${sols.length}`);
+          else got = sols[0];
+        }
         if (z.type === 'finale') {
           const prev = run.slice(0, i);
           const m = /«(.+?)» e «(.+?)»/.exec(z.prompt);

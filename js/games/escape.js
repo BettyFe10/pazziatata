@@ -8,6 +8,16 @@ const SKIP_MS = 2 * 60000; // in squadra unica si può saltare un enigma, costa 
 
 const storyOf = (gs) => STORIE.find((s) => s.id === gs.storyId);
 
+// Griglia di lettere con le coordinate (righe A, B, C... e colonne 1, 2, 3...).
+function gridEl(rows, small) {
+  const n = rows.length;
+  return h('table', { class: 'lgrid' + (small ? ' lgrid--small' : ''), 'aria-label': `Griglia ${n} per ${n}` },
+    h('thead', null, h('tr', null, h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Riga')), Array.from({ length: n }, (_, c) => h('th', { scope: 'col' }, String(c + 1))))),
+    h('tbody', null, rows.map((row, y) => h('tr', null,
+      h('th', { scope: 'row' }, 'ABCDEF'[y]),
+      row.split('').map((ch) => h('td', null, ch))))));
+}
+
 function fresh(ids, s) {
   const pool = s.storia === 'caso' ? STORIE : s.storia === 'natale' ? STORIE.filter((x) => x.natale) : STORIE.filter((x) => x.id === s.storia);
   const story = (pool.length ? pool : STORIE)[Math.floor(Math.random() * (pool.length || STORIE.length))];
@@ -189,7 +199,7 @@ export default {
       ...base,
       done,
       left: gs.endsAt - now,
-      puzzle: done ? null : { title: z.title, text: z.text, prompt: z.prompt },
+      puzzle: done ? null : { title: z.title, text: z.text, prompt: z.prompt, grid: z.grid || null },
       frags: done ? [] : this.myFrags(gs, t, pid, i, ctx && ctx.P),
       hint: !done && gs.hintShown[t][i] ? z.hint : null,
       hintsLeft: gs.hintsLeft[t],
@@ -263,6 +273,7 @@ export default {
         h('h1', { class: 'esc-card__title' }, z.title),
         h('p', { class: 'esc-card__text' }, z.text),
         h('p', { class: 'esc-card__prompt' }, z.prompt),
+        z.grid ? gridEl(z.grid) : null,
         gs.hintShown.A[i] ? h('p', { class: 'esc-hint' }, h('strong', null, 'Aiuto: '), z.hint) : null),
       h('p', { class: 'note' }, `Gli indizi sono divisi tra i vostri telefoni. Aiuti rimasti: ${gs.hintsLeft.A}.`),
       h('div', { class: 'actions' }, button('Salta questo enigma (−2 minuti)', () => ctx.act({ type: 'skip' }), { kind: 'ghost' })));
@@ -299,7 +310,8 @@ export default {
       h('div', { class: 'esc-pcard' },
         h('h2', { class: 'phone-title' }, v.puzzle.title),
         h('p', { class: 'hint' }, v.puzzle.text),
-        h('p', { class: 'esc-pcard__prompt' }, v.puzzle.prompt)),
+        h('p', { class: 'esc-pcard__prompt' }, v.puzzle.prompt),
+        v.puzzle.grid ? gridEl(v.puzzle.grid, true) : null),
       h('div', { class: 'esc-frags' },
         h('p', { class: 'esc-frags__label' }, v.frags.length ? 'I tuoi indizi (leggili ad alta voce)' : 'Per questo enigma non hai indizi: aiuta gli altri a ragionare.'),
         v.frags.length ? h('ul', null, v.frags.map((f) => h('li', null, f))) : null),
