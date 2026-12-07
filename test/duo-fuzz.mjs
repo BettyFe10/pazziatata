@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'settebello', 'mimo', 'storie']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -12,6 +12,10 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  tombola: () => [{ type: 'draw', n: 0 }, { type: pick(junk) }],
+  settebello: () => [{ type: 'turn', n: 0 }],
+  mimo: (gs) => [{ type: 'go' }, { type: 'ok', n: gs.log ? gs.log.length : 0 }, { type: 'pass', n: gs.log ? gs.log.length : 0 }, { type: 'ok', n: num() }],
+  storie: (gs) => [{ type: 'ans', v: pick(['si', 'no', 'nc', 'x', pick(junk)]), n: Math.random() < 0.8 ? gs.asked : num(), r: gs.round }, { type: 'hint', h: gs.hints, r: gs.round }, { type: 'solved', who: pick([...gs.ids, 'intruso', '__proto__', pick(junk)]), r: gs.round }, { type: 'giveup', r: gs.round }],
   sincronia: (gs) => [{ type: 'answer', text: pick(['mela', 'Mele', 'pera', '', pick(junk), 'x'.repeat(500)]), r: Math.random() < 0.8 ? gs.round : num() }],
   dadi: (gs) => [{ type: 'bid', q: num() % 12, f: Math.floor(Math.random() * 8), round: Math.random() < 0.85 ? gs.round : num() }, { type: 'call', round: gs.round }, { type: 'bid', q: pick(junk), f: pick(junk), round: gs.round }],
   codice: (gs) => [{ type: 'code', code: code() }, { type: 'guess', code: code(), n: Math.random() < 0.8 ? (gs.guesses[gs.turn || 'A'] || []).length : num() }],
@@ -19,6 +23,10 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  tombola: (gs) => [{ type: 'draw', n: gs.drawn.length }, { type: 'draw', n: gs.drawn.length }, { type: 'draw', n: num() }, { type: 'again' }],
+  settebello: (gs) => [{ type: 'turn', n: gs.out.length }, { type: 'turn', n: gs.out.length }, { type: 'turn', n: num() }, { type: 'again' }],
+  mimo: () => [{ type: 'next' }, { type: 'stop' }, { type: 'reshuffle' }],
+  storie: (gs) => [{ type: 'next', r: gs.round }, { type: 'skip', r: gs.round }, { type: 'again' }],
   sincronia: (gs) => [{ type: 'reveal' }, { type: 'merge', g: Math.floor(Math.random() * 4), r: gs.round }, { type: 'next', r: gs.round }],
   dadi: (gs) => [{ type: 'next', round: gs.round }, { type: 'again' }],
   codice: () => [{ type: 'again' }],
@@ -47,6 +55,11 @@ function leaks(id, gs, pid, v) {
   }
   if (id === 'telepatia' && v.role === 'guesser' && gs.phase !== 'rivela' && v.target !== null) return 'bersaglio visibile';
   if (id === 'sincronia' && gs.phase === 'scrivi' && s.includes('"answers"')) return 'risposte visibili';
+  if (id === 'storie' && pid !== gs.keeper && gs.phase === 'domande' && v.sol) return 'soluzione visibile';
+  if (id === 'storie' && pid !== gs.keeper && v.aiuti.length > gs.hints) return 'aiuti non dati visibili';
+  if (id === 'mimo' && v.role !== 'giver' && v.card) return 'parola visibile';
+  if ((id === 'tombola') && s.includes('"bag"')) return 'sacchetto visibile';
+  if ((id === 'settebello') && s.includes('"deck"')) return 'mazzo visibile';
   return null;
 }
 
@@ -63,7 +76,8 @@ for (const [id, g] of Object.entries(games)) {
     try { gs = g.setup(ids, s, ctx); } catch (e) { console.log(id, 'setup', e); problems++; continue; }
     for (let step = 0; step < 600; step++) {
       try {
-        if (Math.random() < 0.15) g.host(gs, pick(HOST[id](gs)), ctx);
+        if (Math.random() < (id === 'tombola' || id === 'settebello' ? 0.9 : 0.15)) g.host(gs, pick(HOST[id](gs)), ctx);
+        if (g.tick && Math.random() < 0.3) g.tick(gs, Date.now() + 10 * 60 * 1000);
         else {
           const who = Math.random() < 0.97 ? pick(ids) : pick(['intruso', '__proto__', 'constructor']);
           g.action(gs, who, pick(ACTS[id](gs)), ctx);
@@ -85,6 +99,17 @@ for (const [id, g] of Object.entries(games)) {
       const w = gs.winner; const l = w === 'A' ? 'B' : 'A';
       if (gs.guesses[l].length < gs.guesses[w].length && gs.guesses[l].length < gs.max) { console.log('codice: il perdente ha avuto meno tentativi'); problems++; }
     }
+    if (id === 'tombola') {
+      if (new Set(gs.drawn).size !== gs.drawn.length || gs.drawn.length > 90) { console.log('tombola: numeri ripetuti'); problems++; }
+      for (const id2 of gs.ids) for (const c of gs.cards[id2]) {
+        if (c.some((r) => r.filter(Boolean).length !== 5)) { console.log('tombola: riga senza 5 numeri'); problems++; }
+        const vals = c.flat().filter(Boolean);
+        if (new Set(vals).size !== 15 || vals.some((x, i) => { const col = c.findIndex(() => false); return false; })) { console.log('tombola: cartella sbagliata'); problems++; }
+        for (let col = 0; col < 9; col++) for (const r of c) { const n = r[col]; if (n && (col === 0 ? n < 1 || n > 9 : col === 8 ? n < 80 || n > 90 : Math.floor(n / 10) !== col)) { console.log('tombola: decina sbagliata', n, col); problems++; } }
+      }
+      if (gs.phase === 'fine' && !gs.won.Tombola) { console.log('tombola: finita senza tombola'); problems++; }
+    }
+    if (id === 'settebello' && new Set(gs.out).size !== gs.out.length) { console.log('settebello: carta ripetuta'); problems++; }
     if (id === 'telepatia' && (gs.dial < 0 || gs.dial > 100 || !Number.isFinite(gs.dial))) { console.log('lancetta fuori scala'); problems++; }
   }
 }

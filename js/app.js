@@ -15,14 +15,21 @@ import dadi from './games/dadi.js';
 import codice from './games/codice.js';
 import navale from './games/navale.js';
 import telepatia from './games/telepatia.js';
+import tombola from './games/tombola.js';
+import settebello from './games/settebello.js';
+import mimo from './games/mimo.js';
+import storie from './games/storie.js';
 
-const GAMES = [escape, impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, settebello, escape, storie, impostore, mimo, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
+// filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
+const FILTRI = [['tutti', 'Tutti'], ['due', 'In due'], ['gruppo', 'In gruppo']];
+const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppia && g.max >= 6 };
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', settebello: 'fine', storie: 'fine', mimo: 'vittoria' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -196,11 +203,6 @@ function home() {
         h('label', { class: 'small-title', for: 'code' }, 'Hai già un codice?'),
         h('div', { class: 'inline' }, Object.assign(codeInput, { id: 'code' }), h('button', { class: 'btn btn--dark', type: 'submit' }, 'Entra')),
       ),
-      GROUPS.map(([title, list]) => [
-        h('h2', { class: 'small-title home__group' }, title),
-        h('ul', { class: 'home__games' }, list.map((g) => h('li', { class: 'home__game', 'data-game': g.id, 'data-theme': g.id },
-          h('strong', null, g.name), h('span', null, g.blurb)))),
-      ]),
     )));
 }
 
@@ -232,6 +234,7 @@ function startHost(code) {
   if (!MOOD_IDS.includes(S.mood)) S.mood = MOOD_IDS.includes(store.get('sgx-mood')) ? store.get('sgx-mood') : seasonMood();
   setMood(S.mood);
   let tab = 'invita';
+  let filtro = 'tutti';
   S.players.forEach((p) => { if (p.id !== HOST_PID) p.connected = false; });
 
   const conns = new Map();   // pid -> conn
@@ -448,6 +451,7 @@ function startHost(code) {
         h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}`),
       ),
       h('div', { class: 'bar__right' },
+        document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
         g && hostIn ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
         g ? button(confirmExit ? 'Sicuro? Tocca ancora' : 'Torna alla sala', () => {
           clearTimeout(exitTimer);
@@ -536,7 +540,11 @@ function startHost(code) {
 
     const gioco = h('div', { class: 'panel panel--gioco', 'data-panel': 'gioco' },
       h('h2', { class: 'panel__title' }, 'Scegli il gioco'),
-      GROUPS.map(([title, list], gi) => [h('p', { class: 'picker__group', id: 'pg-' + gi }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + gi }, list.map((x) => h('button', {
+      h('div', { class: 'filters', role: 'group', 'aria-label': 'Filtra i giochi' }, FILTRI.map(([id, label]) => h('button', {
+        type: 'button', class: 'filter' + (filtro === id ? ' is-on' : ''), 'aria-pressed': filtro === id ? 'true' : 'false',
+        onClick: () => { filtro = id; renderBoard(); },
+      }, label, h('span', { class: 'filter__n' }, String(GAMES.filter(FILTRO[id]).length))))),
+      (filtro === 'tutti' ? GROUPS : [[FILTRI.find((f) => f[0] === filtro)[1], GAMES.filter(FILTRO[filtro])]]).map(([title, list], gi) => [h('p', { class: 'picker__group', id: 'pg-' + gi }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + gi }, list.map((x) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
         class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
         onClick: () => { S.selected = x.id; if (narrow()) tab = 'via'; commit(); },
@@ -604,6 +612,7 @@ function startHost(code) {
   }, 250);
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('fullscreenchange', () => renderBoard());
   window.onbeforeunload = (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } };
   keepAwake();
   renderBoard();

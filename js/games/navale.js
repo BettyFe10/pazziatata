@@ -47,6 +47,7 @@ export default {
   min: 2,
   max: 16,
   duo: true,
+  coppia: true,
   rules: [
     'Due giocatori, oppure due squadre. Ognuno ha una flotta nascosta su una griglia 8 per 8: una nave da 4, due da 3 e due da 2.',
     'La flotta si dispone a caso; si può rimescolare finché piace. Le navi non si toccano.',

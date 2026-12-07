@@ -2,9 +2,11 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Anche in due: Fuga (escape room), Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+Anche in due: Tombola (con la smorfia napoletana), Settebello (cartella di carte napoletane), Fuga (escape room), Storie al buio, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
 
-In tanti: Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
+In tanti: Impostore, Mimo, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
+
+Le storie di Storie al buio sono scritte apposta per questo progetto. Settebello è un gioco nostro: si ispira alle tombole di carte delle feste napoletane, con nome e regole propri.
 
 Atmosfere: Classica, Natale, Capodanno e Festa in casa. Si sceglie dal telefono madre nella sala e cambia colori, decorazioni e la festa di fine gioco anche sui telefoni dei giocatori. A dicembre parte da sola quella del periodo.
 
@@ -67,9 +69,20 @@ Fa rispondere il database solo alle pagine pubblicate su questo indirizzo: chi c
 
 Se dopo aver attivato Applica le stanze non si aprono più ("Chiave non valida" con la chiave giusta), il problema è App Check: disattiva Applica e ricontrolla il dominio e le chiavi.
 
-### Chi copia questo progetto
+### Vuoi giocarci anche tu? Fatti la tua copia
 
-Crea il tuo progetto Firebase seguendo i passaggi sopra e sostituisci i valori in `js/config.js`.
+Questa versione online è privata del nostro gruppo: senza la chiave del gruppo non si possono aprire stanze, e la chiave non è scritta da nessuna parte nel codice. Il controllo lo fa il database, non la pagina, quindi non si aggira modificando il sito.
+
+Se vuoi Pazziatata per i tuoi amici, ci vogliono dieci minuti ed è gratis:
+
+1. Fai un fork di questo repository su GitHub e attiva GitHub Pages sul tuo fork.
+2. Crea un tuo progetto su Firebase, piano gratuito Spark (non serve la carta di credito). Attiva Realtime Database e, in Authentication, l'accesso anonimo.
+3. Copia le regole di `firebase-rules.json` nel tuo database.
+4. Scegli la chiave del tuo gruppo e aggiungila nel database, nel nodo `keys`, come spiegato sopra.
+5. Metti i dati del tuo progetto in `js/config.js`.
+6. In Google Cloud limita la chiave API al tuo indirizzo GitHub Pages.
+
+La tua copia usa il tuo database e la tua chiave: non tocca la nostra, e noi non tocchiamo la tua.
 
 ## Contenuti
 

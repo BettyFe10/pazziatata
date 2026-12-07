@@ -79,6 +79,7 @@ export default {
   min: 2,
   max: 16,
   duo: true,
+  coppia: true,
   rules: [
     'Due giocatori, oppure due squadre. Ognuno sceglie in segreto un codice di 4 colori.',
     'A turno si prova a indovinare il codice dell\'altro. Per ogni tentativo il gioco dice quanti colori sono giusti e al posto giusto, e quanti sono giusti ma al posto sbagliato.',

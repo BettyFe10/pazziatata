@@ -28,6 +28,10 @@
 [data-theme="codice"]    { --hue: #374151; --hue-on: #FFFFFF; --pop-l: #34D399; --pop-ink-l: var(--ink); }
 [data-theme="navale"]    { --hue: #0B4F6C; --hue-on: #FFFFFF; --pop-l: #FF8A65; --pop-ink-l: var(--ink); }
 [data-theme="telepatia"] { --hue: #5B21B6; --hue-on: #FFFFFF; --pop-l: #FDBA74; --pop-ink-l: var(--ink); }
+[data-theme="tombola"]   { --hue: #B91C1C; --hue-on: #FFFFFF; --pop-l: #FDE68A; --pop-ink-l: var(--ink); }
+[data-theme="settebello"] { --hue: #166534; --hue-on: #FFFFFF; --pop-l: #FCD34D; --pop-ink-l: var(--ink); }
+[data-theme="storie"]    { --hue: #2E1A47; --hue-on: #FFFFFF; --pop-l: #F0ABFC; --pop-ink-l: var(--ink); }
+[data-theme="mimo"]      { --hue: #9A3412; --hue-on: #FFFFFF; --pop-l: #A7F3D0; --pop-ink-l: var(--ink); }
 
 /* tema chiaro (default) */
 [data-theme] {
@@ -226,7 +230,7 @@ button, input, select { font: inherit; color: inherit; }
 .is-connecting .dot, .is-offline .dot { background: #FFC21A; box-shadow: 0 0 0 3px rgba(255,194,26,.3), 0 0 0 1px rgba(0,0,0,.35); animation: blink 1s steps(2) infinite; }
 .is-error .dot, .is-taken .dot, .is-no-room .dot { background: #FF5A36; box-shadow: 0 0 0 3px rgba(255,90,54,.3), 0 0 0 1px rgba(0,0,0,.35); }
 @keyframes blink { 50% { opacity: .3; } }
-.board__main { flex: 1; width: min(1200px, 100%); margin: 0 auto; padding: 8px var(--pad) 40px; }
+.board__main { flex: 1; width: min(1680px, 100%); margin: 0 auto; padding: 8px var(--pad) 40px; }
 .stage { padding-top: clamp(8px, 4vh, 48px); }
 .stage--center { text-align: center; }
 .stage--center .teams { text-align: left; }
@@ -803,3 +807,112 @@ html[data-mood="festa"] .ticket {
   .tabs__b.is-on, .mood.is-on { outline: 3px solid Highlight; }
   html:not([data-mood="classica"]) :is(.board, .pwrap, .home)::before { display: none; }
 }
+
+/* ---------- filtro giochi nella sala ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.filter { appearance: none; border: 0; cursor: pointer; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--soft); color: var(--on); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.filter.is-on { background: var(--card); color: var(--card-ink); box-shadow: 0 3px 0 var(--edge); }
+.filter__n { font-size: .82rem; opacity: .75; }
+.filter:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+
+/* ---------- Tombola e Settebello ---------- */
+.tgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 440px); gap: clamp(18px, 3vw, 40px); align-items: start; }
+.tball { display: flex; align-items: center; gap: clamp(16px, 3vw, 32px); flex-wrap: wrap; margin: 8px 0 12px; }
+.tball__n { width: clamp(140px, 22vw, 230px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: #FFFFFF; color: #140F2E; font-weight: 800; font-stretch: 75%; font-size: clamp(4.4rem, 11vw, 8rem); line-height: 1; box-shadow: inset 0 -10px 0 rgba(20, 15, 46, .12), 0 8px 0 var(--edge); }
+.tball__voce { display: grid; gap: 4px; max-width: 18ch; }
+.tball__voce strong { font-size: clamp(1.7rem, 4.2vw, 3rem); font-weight: 800; font-stretch: 80%; line-height: 1.02; }
+.tball__voce span { font-size: clamp(1.05rem, 1.8vw, 1.35rem); opacity: .9; }
+.tnews { display: inline-block; background: var(--pop); color: var(--pop-ink); font-weight: 800; font-size: clamp(1.2rem, 2.6vw, 1.8rem); border-radius: 18px; padding: 10px 18px; margin: 6px 0; box-shadow: 0 5px 0 var(--edge); }
+.tnews--phone { font-size: 1.2rem; }
+.prizes { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
+.prize { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: var(--soft); }
+.prize strong { font-size: 1.1rem; }
+.prize.is-next { box-shadow: inset 0 0 0 2px var(--pop); }
+.prize.is-won { background: var(--card); color: var(--card-ink); }
+.tabellone { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.tab__n { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; font-size: .85rem; font-weight: 700; background: rgba(255, 255, 255, .1); color: var(--on); opacity: .55; }
+.tab__n.is-out { background: #FFFFFF; color: #140F2E; opacity: 1; }
+.tab__n.is-last { background: var(--pop); color: var(--pop-ink); outline: 3px solid #FFFFFF; }
+.cartella { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; background: #FFFFFF; border-radius: 14px; padding: 4px; margin: 8px 0; box-shadow: 0 4px 0 var(--edge); }
+.cartella td { height: 38px; text-align: center; font-weight: 800; font-size: 1.05rem; border-radius: 7px; color: #140F2E; }
+.c__empty { background: #F1EEF8; }
+.c__n { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #D6D1E6; }
+.c__n.is-on { background: #B91C1C; color: #FFFFFF; box-shadow: none; }
+.c__n.is-last { outline: 3px solid #F59E0B; outline-offset: -1px; }
+.tlast { display: flex; align-items: center; gap: 14px; font-weight: 700; line-height: 1.2; }
+.tlast__n { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: #FFFFFF; color: #140F2E; font-size: 2.3rem; font-stretch: 75%; flex: none; box-shadow: 0 4px 0 var(--edge); }
+.tlast small { font-weight: 500; opacity: .85; }
+
+.carta { --seme: #140F2E; display: inline-grid; grid-template-rows: auto 1fr; justify-items: center; align-items: center; width: 52px; aspect-ratio: 5 / 7; padding: 4px 2px; border-radius: 8px; background: #FFFFFF; color: #140F2E; box-shadow: inset 0 0 0 1.5px #D6D1E6; }
+.carta__v { font-weight: 800; font-size: 1.05rem; line-height: 1; }
+.carta .suit { width: 70%; height: auto; color: var(--seme); }
+.carta.is-on { background: #FDF3D0; box-shadow: inset 0 0 0 3px var(--seme); }
+.carta.is-on .carta__v { text-decoration: none; }
+.carta.is-last { outline: 3px solid #F59E0B; outline-offset: 1px; }
+.carta--big { width: clamp(110px, 16vw, 170px); border-radius: 16px; padding: 10px 6px; box-shadow: 0 8px 0 var(--edge); }
+.carta--big .carta__v { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.carta__f { font-weight: 700; font-size: .95rem; }
+.tcard { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin: 8px 0 12px; }
+.tcard__name { font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 800; font-stretch: 80%; margin: 0; }
+.recent { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; opacity: .9; }
+.recent .carta { width: 40px; }
+.scart { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 8px; }
+.scart .carta { width: 100%; }
+.scart .carta.is-center { box-shadow: inset 0 0 0 1.5px #D6D1E6, 0 0 0 3px var(--pop); }
+.scart .carta.is-center.is-on { box-shadow: inset 0 0 0 3px var(--seme), 0 0 0 3px var(--pop); }
+.tlast .carta--big { width: 76px; border-radius: 10px; padding: 6px 4px; box-shadow: 0 4px 0 var(--edge); }
+.tlast .carta--big .carta__v { font-size: 1.6rem; }
+.tlast .carta--big .carta__f { font-size: .7rem; }
+
+/* ---------- Storie al buio ---------- */
+.storia { max-width: 60ch; }
+.storia__k { font-weight: 700; margin: 0 0 6px; opacity: .9; }
+.storia__t { font-size: clamp(2.2rem, 6vw, 4.6rem); font-weight: 800; font-stretch: 76%; line-height: .98; margin: 0 0 14px; }
+.storia__scena { font-size: clamp(1.3rem, 2.8vw, 2.1rem); line-height: 1.3; margin: 0 0 18px; text-wrap: pretty; }
+.storia__sol { background: var(--card); color: var(--card-ink); border-radius: var(--r-card); padding: 18px 20px; max-width: 70ch; box-shadow: 0 6px 0 var(--edge); }
+.storia__sol .lead { margin: 0; }
+.ask { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0 14px; }
+.ask__ans { min-width: 7ch; padding: 14px 26px; border-radius: 22px; font-weight: 800; font-size: clamp(1.6rem, 4vw, 3rem); background: var(--soft); text-align: center; }
+.ask__ans.is-si { background: #FFFFFF; color: #14532D; }
+.ask__ans.is-no { background: #140F2E; color: #FFFFFF; }
+.ask__ans.is-nc { background: var(--pop); color: var(--pop-ink); }
+.ask__ans.is-none { font-size: 1.2rem; font-weight: 700; }
+.ask__count { display: grid; line-height: 1; }
+.ask__count strong { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; font-stretch: 78%; }
+.aiuti { margin: 0 0 14px; padding-left: 1.3em; display: grid; gap: 6px; font-size: 1.15rem; }
+.aiuti--phone { font-size: 1rem; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.answers .ans { min-height: 76px; font-size: 1.5rem; border-radius: 22px; }
+.answers .ans--nc { grid-column: 1 / -1; justify-content: center; text-align: center; min-height: 58px; font-size: 1.15rem; }
+.btn--wrap { white-space: normal; text-align: left; justify-content: flex-start; border-radius: 18px; }
+.tokens--pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pickp { appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 14px 4px 4px; border-radius: 999px; background: var(--soft); color: var(--on); font-weight: 700; }
+.pickp:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+.secret summary { font-weight: 800; }
+.taboo--mimo .taboo__word { font-size: clamp(2rem, 9vw, 2.8rem); border: 0; padding-bottom: 8px; }
+.taboo--mimo .taboo__label { margin-top: 0; }
+
+@media (max-width: 860px) {
+  .tgrid { grid-template-columns: 1fr; }
+}
+@media (prefers-color-scheme: dark) {
+  .tab__n { background: rgba(255, 255, 255, .07); }
+}
+
+/* ---------- TV: tutto deve stare in uno schermo ---------- */
+@media (min-width: 1000px) {
+  .picker { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .pick { padding: 12px 12px 12px; min-height: 84px; align-content: space-between; border-radius: 16px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  .pick__name { font-size: 1.08rem; }
+  .pick__blurb { display: none; }
+  .pick__min { margin-top: 2px; font-size: .8rem; }
+  .pick.is-on { outline-width: 3px; }
+  .lobby__panels { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(320px, 420px); }
+}
+.tab__n { aspect-ratio: auto; height: clamp(22px, 4.6vh, 46px); font-size: clamp(.72rem, 1.6vh, 1rem); }
+.tgrid__side .prizes { gap: 4px; }
+.tgrid__side .prize { padding: 7px 12px; }
+/* il fagiolo: le carte coperte si vedono a colpo d'occhio */
+.carta { position: relative; }
+.scart .carta.is-on::after { content: ''; position: absolute; right: 6%; bottom: 6%; width: 34%; aspect-ratio: 1.5; border-radius: 50%; background: radial-gradient(ellipse at 35% 35%, #A0522D, #5C2E12 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); transform: rotate(-20deg); }
+.bar__full { min-height: 44px; }
