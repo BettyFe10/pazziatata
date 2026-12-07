@@ -2,9 +2,9 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Anche in due: Tombola (con la smorfia napoletana), Cinque (cartella di carte napoletane), Fuga (escape room), Storie al buio, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+Anche in due: Tombola (con la smorfia napoletana), Cinque (cartella di carte napoletane), Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
 
-In tanti: Impostore, Mimo, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
+In tanti: Impostore, Mimo, Patata bollente, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
 
 Le storie di Storie al buio sono scritte apposta per questo progetto. Cinque è un gioco nostro: si ispira alle tombole di carte delle feste napoletane, con nome e regole propri.
 

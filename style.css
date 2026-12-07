@@ -32,6 +32,8 @@
 [data-theme="cinque"] { --hue: #166534; --hue-on: #FFFFFF; --pop-l: #FCD34D; --pop-ink-l: var(--ink); }
 [data-theme="storie"]    { --hue: #2E1A47; --hue-on: #FFFFFF; --pop-l: #F0ABFC; --pop-ink-l: var(--ink); }
 [data-theme="mimo"]      { --hue: #9A3412; --hue-on: #FFFFFF; --pop-l: #A7F3D0; --pop-ink-l: var(--ink); }
+[data-theme="patata"]    { --hue: #92400E; --hue-on: #FFFFFF; --pop-l: #FDE047; --pop-ink-l: var(--ink); }
+[data-theme="ncc"]       { --hue: #E8EEF9; --hue-on: #140F2E; --pop-l: #D7263D; --pop-ink-l: #FFFFFF; --pop-d: #FF6B7D; --pop-ink-d: #140F2E; }
 
 /* tema chiaro (default) */
 [data-theme] {
@@ -916,3 +918,61 @@ html[data-mood="festa"] .ticket {
 .carta { position: relative; }
 .scart .carta.is-on::after { content: ''; position: absolute; right: 6%; bottom: 6%; width: 34%; aspect-ratio: 1.5; border-radius: 50%; background: radial-gradient(ellipse at 35% 35%, #A0522D, #5C2E12 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); transform: rotate(-20deg); }
 .bar__full { min-height: 44px; }
+
+/* ---------- Patata bollente ---------- */
+.potato { width: clamp(140px, 22vw, 260px); aspect-ratio: 1.25; margin: 6px auto 10px; border-radius: 58% 42% 47% 53% / 55% 48% 52% 45%;
+  background: radial-gradient(circle at 30% 34%, rgba(60,30,10,.55) 0 3%, transparent 3.5%), radial-gradient(circle at 64% 58%, rgba(60,30,10,.5) 0 2.6%, transparent 3%), radial-gradient(circle at 48% 26%, rgba(60,30,10,.45) 0 2.2%, transparent 2.6%), radial-gradient(ellipse at 35% 30%, #F2C47A, #C98A3E 60%, #9A6328);
+  box-shadow: inset -10px -14px 0 rgba(90,50,15,.25), 0 10px 0 rgba(0,0,0,.25); transform: rotate(-8deg); }
+.potato.is-hot1 { filter: saturate(1.4) hue-rotate(-10deg); box-shadow: inset -10px -14px 0 rgba(90,50,15,.25), 0 0 40px 6px rgba(255,140,40,.55), 0 10px 0 rgba(0,0,0,.25); animation: wobble .5s ease-in-out infinite; }
+.potato.is-hot2 { filter: saturate(1.8) hue-rotate(-22deg); box-shadow: inset -10px -14px 0 rgba(90,50,15,.25), 0 0 70px 14px rgba(255,70,20,.7), 0 10px 0 rgba(0,0,0,.25); animation: wobble .22s ease-in-out infinite; }
+@keyframes wobble { 0%, 100% { transform: rotate(-10deg) translateX(-2px); } 50% { transform: rotate(-5deg) translateX(2px); } }
+.potato--boom { border-radius: 50%; background: radial-gradient(circle, #FFF6C9 0 18%, #FDBA3D 30%, #F05A28 55%, transparent 72%); box-shadow: none; transform: none; animation: boom .5s ease-out; }
+@keyframes boom { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.potato--phone { width: 130px; }
+.di { font-size: clamp(1.4rem, 3.6vw, 2.6rem); margin: 0 0 8px; text-align: center; }
+.di strong { display: block; font-size: 1.45em; font-weight: 800; font-stretch: 80%; line-height: 1.05; }
+.burn { background: #FDE047; color: #140F2E; border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+.passto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pickp--big { min-height: 58px; font-size: 1.05rem; }
+.phone-hot { transition: background-color .6s; border-radius: 24px; }
+.phone-hot.is-hot1 { background: rgba(255, 140, 40, .22); box-shadow: 0 0 0 12px rgba(255, 140, 40, .22); }
+.phone-hot.is-hot2 { background: rgba(240, 60, 20, .4); box-shadow: 0 0 0 12px rgba(240, 60, 20, .4); }
+.is-burnt .phone-title { color: #FDE047; }
+@media (prefers-reduced-motion: reduce) { .potato.is-hot1, .potato.is-hot2, .potato--boom { animation: none; } }
+
+/* ---------- Nomi, cose, città: un quaderno a quadretti ---------- */
+html body[data-theme="ncc"], .sheet[data-theme="ncc"] .sheet__panel {
+  background-image: linear-gradient(rgba(43, 108, 176, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 108, 176, .16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@media (prefers-color-scheme: dark) {
+  html body[data-theme="ncc"] { background-image: linear-gradient(rgba(150, 180, 255, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(150, 180, 255, .08) 1px, transparent 1px); }
+}
+.ncc-letter { display: inline-grid; place-items: center; width: clamp(120px, 18vw, 220px); aspect-ratio: 1; border-radius: 28px; background: var(--pop); color: var(--pop-ink); font-weight: 800; font-size: clamp(5rem, 13vw, 9.5rem); line-height: 1; box-shadow: 0 8px 0 var(--edge); transform: rotate(-3deg); margin: 6px auto 14px; }
+.ncc-letter--phone { width: 70px; border-radius: 16px; font-size: 2.8rem; margin: 0; box-shadow: 0 4px 0 var(--edge); }
+.ncc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.ncc-form { display: grid; gap: 8px; margin-bottom: 14px; }
+.ncc-row { display: grid; gap: 4px; font-weight: 700; }
+.ncc-field { min-height: 50px; }
+.ncc-who { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--soft); font-weight: 700; opacity: .7; }
+.ncc-who.is-done { opacity: 1; background: var(--card); color: var(--card-ink); }
+.ncc-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.ncc-head .ncc-letter { margin: 0; width: 120px; font-size: 5rem; }
+.ncc-wrap { overflow-x: auto; margin: 14px 0; }
+.ncc-table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 620px; }
+.ncc-table thead th { text-align: left; font-size: .95rem; padding: 4px 8px; }
+.ncc-table tbody th { text-align: left; white-space: nowrap; }
+.ncc-cell { background: var(--card); color: var(--card-ink); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: clamp(.95rem, 1.3vw, 1.2rem); vertical-align: top; }
+.ncc-cell small { display: block; font-weight: 600; color: var(--card-sub); font-size: .8rem; }
+.ncc-cell.is-bad span { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: #D7263D; opacity: .6; }
+.ncc-tot { font-weight: 800; font-size: 1.4rem; text-align: center; }
+.ncc-cat { margin-bottom: 6px; }
+.ncc-cat .small-title { margin: 1em 0 .4em; }
+.ncc-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ncc-ans { appearance: none; border: 0; cursor: pointer; text-align: left; padding: 8px 12px; border-radius: 12px; background: var(--card); color: var(--card-ink); font: inherit; min-height: 44px; }
+.ncc-ans span { color: var(--card-sub); font-size: .9rem; }
+.ncc-ans.is-flag { background: #D7263D; color: #FFFFFF; text-decoration: line-through; }
+.ncc-ans.is-flag span { color: #FFFFFF; }
+.ncc-ans.is-bad { cursor: default; opacity: .6; text-decoration: line-through; }
+.ncc-ans:disabled { cursor: default; }
+.ncc-ans:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }

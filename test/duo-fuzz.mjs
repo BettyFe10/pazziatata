@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -12,6 +12,8 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  patata: (gs) => [{ type: 'go', r: gs.round }, { type: 'pass', to: pick([...gs.ids, 'intruso', pick(junk)]), n: Math.random() < 0.8 ? gs.passes : num(), r: gs.round }],
+  ncc: (gs) => [{ type: 'fill', r: gs.round, ans: Math.random() < 0.8 ? Object.fromEntries(gs.cats.map((c) => [c, pick([gs.letter + 'abc', gs.letter.toLowerCase() + 'ola', 'zzz', '', pick(junk), 'x'.repeat(300)])])) : pick(junk), stop: Math.random() < 0.3 }, { type: 'flag', k: pick(gs.ids) + '|' + pick(gs.cats), r: gs.round }, { type: 'flag', k: pick(junk), r: gs.round }],
   tombola: () => [{ type: 'draw', n: 0 }, { type: pick(junk) }],
   cinque: () => [{ type: 'turn', n: 0 }],
   mimo: (gs) => [{ type: 'go' }, { type: 'ok', n: gs.log ? gs.log.length : 0 }, { type: 'pass', n: gs.log ? gs.log.length : 0 }, { type: 'ok', n: num() }],
@@ -23,6 +25,8 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  patata: (gs) => [{ type: 'next', r: gs.round }, { type: 'again' }],
+  ncc: (gs) => [{ type: 'count', r: gs.round }, { type: 'next', r: gs.round }, { type: 'stopnow' }, { type: 'again' }],
   tombola: (gs) => [{ type: 'draw', n: gs.drawn.length }, { type: 'draw', n: gs.drawn.length }, { type: 'draw', n: num() }, { type: 'again' }],
   cinque: (gs) => [{ type: 'turn', n: gs.out.length }, { type: 'turn', n: gs.out.length }, { type: 'turn', n: num() }, { type: 'again' }],
   mimo: () => [{ type: 'next' }, { type: 'stop' }, { type: 'reshuffle' }],
@@ -58,6 +62,8 @@ function leaks(id, gs, pid, v) {
   if (id === 'storie' && pid !== gs.keeper && gs.phase === 'domande' && v.sol) return 'soluzione visibile';
   if (id === 'storie' && pid !== gs.keeper && v.aiuti.length > gs.hints) return 'aiuti non dati visibili';
   if (id === 'mimo' && v.role !== 'giver' && v.card) return 'parola visibile';
+  if (id === 'patata' && (s.includes('boomAt') || s.includes('startAt'))) return 'tempo della patata visibile';
+  if (id === 'ncc' && (gs.phase === 'scrivi' || gs.phase === 'stop') && v.all) return 'risposte altrui visibili';
   if ((id === 'tombola') && s.includes('"bag"')) return 'sacchetto visibile';
   if ((id === 'cinque') && s.includes('"deck"')) return 'mazzo visibile';
   return null;
@@ -110,6 +116,8 @@ for (const [id, g] of Object.entries(games)) {
       if (gs.phase === 'fine' && !gs.won.Tombola) { console.log('tombola: finita senza tombola'); problems++; }
     }
     if (id === 'cinque' && new Set(gs.out).size !== gs.out.length) { console.log('cinque: carta ripetuta'); problems++; }
+    if (id === 'ncc' && gs.pts) for (const id2 of gs.ids) for (const c of gs.cats) if (![0, 5, 10, 20].includes(gs.pts[id2][c])) { console.log('ncc: punti strani'); problems++; }
+    if (id === 'ncc') for (const id2 of gs.ids) for (const c of gs.cats) if (gs.ans[id2][c] !== undefined && (typeof gs.ans[id2][c] !== 'string' || gs.ans[id2][c].length > 40)) { console.log('ncc: risposta non pulita'); problems++; }
     if (id === 'telepatia' && (gs.dial < 0 || gs.dial > 100 || !Number.isFinite(gs.dial))) { console.log('lancetta fuori scala'); problems++; }
   }
 }

@@ -19,8 +19,10 @@ import tombola from './games/tombola.js';
 import cinque from './games/cinque.js';
 import mimo from './games/mimo.js';
 import storie from './games/storie.js';
+import patata from './games/patata.js';
+import ncc from './games/ncc.js';
 
-const GAMES = [tombola, cinque, escape, storie, impostore, mimo, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, cinque, escape, storie, ncc, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -29,7 +31,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
