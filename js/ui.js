@@ -1,0 +1,196 @@
+// Piccoli attrezzi per l'interfaccia, senza framework.
+
+export function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style' && typeof v === 'object') {
+        for (const [sk, sv] of Object.entries(v)) {
+          if (sk.startsWith('--')) el.style.setProperty(sk, sv);
+          else el.style[sk] = sv;
+        }
+      }
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'html') el.innerHTML = v;
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    }
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+// Colori dei gettoni: saturi, distinguibili tra loro, testo leggibile sopra.
+export const TOKEN_COLORS = [
+  { bg: '#FF5A36', fg: '#1B1236' },
+  { bg: '#2E6BFF', fg: '#FFFFFF' },
+  { bg: '#FFC21A', fg: '#1B1236' },
+  { bg: '#0FA37F', fg: '#FFFFFF' },
+  { bg: '#B04BFF', fg: '#FFFFFF' },
+  { bg: '#FF7AB8', fg: '#1B1236' },
+  { bg: '#00B8D9', fg: '#1B1236' },
+  { bg: '#8A5A2B', fg: '#FFFFFF' },
+  { bg: '#9BE15D', fg: '#1B1236' },
+  { bg: '#1B1236', fg: '#FFFFFF' },
+  { bg: '#FF9F1C', fg: '#1B1236' },
+  { bg: '#6C7A89', fg: '#FFFFFF' },
+];
+
+export function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/);
+  const s = parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2);
+  return s.toUpperCase();
+}
+
+// Gettone tondo, come quelli fustellati delle scatole di gioco.
+export function token(p, opts = {}) {
+  const col = TOKEN_COLORS[(p && p.color) % TOKEN_COLORS.length] || TOKEN_COLORS[0];
+  const el = h('span', {
+    class: 'token' + (opts.size ? ' token--' + opts.size : '') + (p && p.connected === false ? ' is-away' : '') + (opts.mark ? ' has-mark' : ''),
+    style: { '--tk': col.bg, '--tk-ink': col.fg },
+    title: p ? p.name : '',
+  }, h('span', { class: 'token__face' }, initials(p && p.name)));
+  if (opts.mark) el.append(h('span', { class: 'token__mark', 'aria-hidden': 'true' }, opts.mark));
+  return el;
+}
+
+export function playerChip(p, opts = {}) {
+  return h('span', { class: 'chip' + (opts.class ? ' ' + opts.class : '') },
+    token(p, { size: 'sm', mark: opts.mark }),
+    h('span', { class: 'chip__name' }, p ? p.name : '?'),
+    opts.after ? h('span', { class: 'chip__after' }, opts.after) : null,
+  );
+}
+
+// Ridisegna un contenitore conservando quello che l'utente sta scrivendo.
+export function renderInto(el, build) {
+  const kept = {};
+  let focusKey = null;
+  let selStart = null;
+  el.querySelectorAll('[data-keep]').forEach((inp) => {
+    kept[inp.dataset.keep] = inp.value;
+    if (document.activeElement === inp) {
+      focusKey = inp.dataset.keep;
+      try { selStart = inp.selectionStart; } catch (e) { /* */ }
+    }
+  });
+  const scroll = el.scrollTop;
+  el.replaceChildren();
+  const node = build();
+  if (node) el.append(node);
+  el.querySelectorAll('[data-keep]').forEach((inp) => {
+    const k = inp.dataset.keep;
+    if (k in kept && !inp.dataset.fresh) inp.value = kept[k];
+    if (k === focusKey) {
+      inp.focus({ preventScroll: true });
+      try { if (selStart !== null) inp.setSelectionRange(selStart, selStart); } catch (e) { /* */ }
+    }
+  });
+  el.scrollTop = scroll;
+}
+
+// La carta segreta: si vede solo tenendo premuto.
+export function holdCard({ label = 'Tieni premuto per vedere', front, back, tone }) {
+  const card = h('button', { class: 'hold' + (tone ? ' hold--' + tone : ''), type: 'button', 'aria-label': label },
+    h('span', { class: 'hold__cover' },
+      h('span', { class: 'hold__pattern', 'aria-hidden': 'true' }),
+      h('span', { class: 'hold__label' }, front || label),
+    ),
+    h('span', { class: 'hold__secret' }, back),
+  );
+  const on = (e) => { e.preventDefault(); card.classList.add('is-open'); if (navigator.vibrate) navigator.vibrate(12); };
+  const off = () => card.classList.remove('is-open');
+  card.addEventListener('pointerdown', on);
+  card.addEventListener('pointerup', off);
+  card.addEventListener('pointerleave', off);
+  card.addEventListener('pointercancel', off);
+  card.addEventListener('contextmenu', (e) => e.preventDefault());
+  card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') on(e); });
+  card.addEventListener('keyup', off);
+  return card;
+}
+
+export function button(label, onClick, opts = {}) {
+  return h('button', {
+    type: 'button',
+    class: 'btn' + (opts.kind ? ' btn--' + opts.kind : '') + (opts.class ? ' ' + opts.class : ''),
+    disabled: opts.disabled || null,
+    onClick,
+  }, label);
+}
+
+// Lista di voto: tocchi un gettone per votare.
+export function voteList(options, myVote, onVote, players) {
+  return h('div', { class: 'votes' }, options.map((id) => {
+    const p = players[id];
+    return h('button', {
+      type: 'button',
+      class: 'vote' + (myVote === id ? ' is-picked' : ''),
+      onClick: () => onVote(id),
+      'aria-pressed': myVote === id ? 'true' : 'false',
+    }, token(p), h('span', { class: 'vote__name' }, p ? p.name : '?'));
+  }));
+}
+
+export function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+export function norm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\b(il|lo|la|i|gli|le|un|uno|una|l|del|della|dei|degli|delle|di)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+let toastTimer = null;
+export function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); }
+  t.textContent = msg;
+  t.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-on'), 2600);
+}
+
+// Conteggio voti condiviso da più giochi.
+export function tally(votes) {
+  const count = {};
+  for (const v of Object.values(votes)) if (v) count[v] = (count[v] || 0) + 1;
+  const max = Math.max(0, ...Object.values(count));
+  const top = Object.keys(count).filter((k) => count[k] === max);
+  return { count, max, top };
+}
+
+// "Nevica, nevica!": fiocchi sullo schermo a fine partita.
+export function snow(ms = 4200) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const old = document.querySelector('.snow');
+  if (old) old.remove();
+  const layer = h('div', { class: 'snow', 'aria-hidden': 'true' });
+  for (let i = 0; i < 70; i++) {
+    const s = 4 + Math.random() * 9;
+    layer.append(h('span', { class: 'flake', style: {
+      '--x': (Math.random() * 100).toFixed(1) + 'vw',
+      '--s': s.toFixed(1) + 'px',
+      '--t': (3 + Math.random() * 3.5).toFixed(2) + 's',
+      '--d': (-Math.random() * 4).toFixed(2) + 's',
+      '--dx': ((Math.random() - 0.5) * 80).toFixed(0) + 'px',
+      '--o': (0.55 + Math.random() * 0.45).toFixed(2),
+    } }));
+  }
+  document.body.append(layer);
+  setTimeout(() => layer.classList.add('is-out'), ms);
+  setTimeout(() => layer.remove(), ms + 900);
+}

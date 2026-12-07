@@ -1,0 +1,12 @@
+// Parole per Impostore e Vietato. Liste originali, ampliabili a piacere.
+export const PAROLE = {
+  'Cibo': ['Lasagna', 'Sushi', 'Pizza fritta', 'Mozzarella', 'Tiramisù', 'Babà', 'Cornetto', 'Carbonara', 'Kebab', 'Hamburger', 'Pop corn', 'Ragù', 'Sfogliatella', 'Gelato', 'Nutella', 'Frittata', 'Parmigiana', 'Patatine', 'Taralli', 'Panettone', 'Cotoletta', 'Polpette', 'Arancino', 'Zeppola', 'Insalata di riso'],
+  'Luoghi': ['Spiaggia', 'Ospedale', 'Aeroporto', 'Discoteca', 'Biblioteca', 'Supermercato', 'Palestra', 'Matrimonio', 'Cinema', 'Stazione', 'Campeggio', 'Ufficio postale', 'Luna park', 'Chiesa', 'Scuola', 'Museo', 'Autogrill', 'Nave da crociera', 'Pizzeria', 'Stadio', 'Barbiere', 'Ascensore', 'Terrazzo', 'Sala d\'attesa', 'Funivia'],
+  'Oggetti di casa': ['Phon', 'Forchetta', 'Divano', 'Lavatrice', 'Ferro da stiro', 'Moka', 'Telecomando', 'Ciabatte', 'Specchio', 'Tostapane', 'Ombrello', 'Cuscino', 'Scopa', 'Frigorifero', 'Candela', 'Tappeto', 'Spazzolino', 'Stendino', 'Microonde', 'Lampadina', 'Appendiabiti', 'Caricabatterie', 'Tenda della doccia', 'Cavatappi', 'Sveglia'],
+  'Animali': ['Giraffa', 'Pinguino', 'Polpo', 'Gatto', 'Zanzara', 'Delfino', 'Canguro', 'Bradipo', 'Leone', 'Gallina', 'Squalo', 'Lumaca', 'Pavone', 'Coccodrillo', 'Criceto', 'Elefante', 'Pappagallo', 'Riccio', 'Cammello', 'Ape', 'Lupo', 'Fenicottero', 'Tartaruga', 'Koala', 'Piccione'],
+  'Mestieri': ['Pompiere', 'Dentista', 'Chef', 'Idraulico', 'Pilota', 'Maestra', 'Influencer', 'Parrucchiere', 'Astronauta', 'Avvocato', 'Barista', 'Postino', 'Veterinario', 'Mago', 'Elettricista', 'Fotografo', 'Bagnino', 'Giardiniere', 'Tassista', 'Wedding planner', 'Sarto', 'Archeologo', 'DJ', 'Farmacista', 'Arbitro'],
+  'Tempo libero': ['Karaoke', 'Calcetto', 'Sudoku', 'Yoga', 'Pesca', 'Escape room', 'Sci', 'Bowling', 'Tombola', 'Giardinaggio', 'Surf', 'Puzzle', 'Uncinetto', 'Videogiochi', 'Trekking', 'Burraco', 'Pilates', 'Padel', 'Ballo latino', 'Cruciverba', 'Fotografia', 'Shopping', 'Serie TV', 'Aperitivo', 'Campeggio'],
+  'Momenti di vita': ['Capodanno', 'Primo appuntamento', 'Esame di guida', 'Trasloco', 'Laurea', 'Colloquio di lavoro', 'Pranzo della domenica', 'Addio al nubilato', 'Black Friday', 'Ferragosto', 'Compleanno a sorpresa', 'Rottura', 'Saldi', 'Gita scolastica', 'Influenza', 'Natale in famiglia', 'Riunione di condominio', 'Viaggio in aereo', 'Battesimo', 'Ultimo giorno di scuola', 'Notte prima degli esami', 'Lunedì mattina', 'Coda alle poste', 'Ingorgo', 'Cena di classe'],
+};
+
+export const CATEGORIE = Object.keys(PAROLE);
