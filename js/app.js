@@ -1,5 +1,5 @@
 import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS } from './ui.js';
-import { createHostNet, createClientNet, netLabel } from './net.js';
+import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -75,6 +75,39 @@ if (params.has('host')) startHost(cleanCode(params.get('host')));
 else if (params.has('r')) startPlayer(cleanCode(params.get('r')));
 else home();
 
+/* ---------- chiave del gruppo ---------- */
+// Serve per aprire le stanze. Arriva dal link del QR (&k=) oppure si scrive una volta.
+function groupKey() {
+  const fromUrl = cleanKey(params.get('k'));
+  if (fromUrl) { store.set('sgx-key', fromUrl); return fromUrl; }
+  return cleanKey(store.get('sgx-key', ''));
+}
+
+function notConfigured() {
+  setTheme('lobby');
+  renderInto(app, () => h('main', { class: 'home' }, h('div', { class: 'home__inner' },
+    h('h1', { class: 'display' }, 'Rete da configurare'),
+    h('p', { class: 'lead' }, 'Manca la configurazione di Firebase in js/config.js. I passaggi sono nel README del progetto.'))));
+}
+
+function keyForm({ title, text, error, onDone }) {
+  const input = h('input', { class: 'field', id: 'gkey', maxlength: '40', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'es. cico-nevica', 'aria-describedby': 'gkey-help' });
+  const go = (e) => {
+    e.preventDefault();
+    const k = cleanKey(input.value);
+    if (!k) { toast('Scrivi la chiave del gruppo.'); return; }
+    store.set('sgx-key', k);
+    onDone(k);
+  };
+  renderInto(app, () => h('main', { class: 'home' }, h('form', { class: 'home__inner home__inner--narrow', onSubmit: go },
+    h('h1', { class: 'display' }, title),
+    h('p', { class: 'lead', id: 'gkey-help' }, text),
+    error ? h('p', { class: 'alert', role: 'alert' }, error) : null,
+    h('label', { class: 'labeled', for: 'gkey' }, h('span', null, 'Chiave del gruppo'), input),
+    h('div', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'submit' }, 'Continua')))));
+  setTimeout(() => input.focus(), 50);
+}
+
 /* ================= HOME ================= */
 
 function home() {
@@ -113,7 +146,23 @@ function home() {
 
 function startHost(code) {
   if (code.length !== 4) { location.href = pageUrl({}); return; }
+  if (!netReady()) { notConfigured(); return; }
+  const gkey = groupKey();
+  if (!gkey) {
+    keyForm({
+      title: 'Chiave del gruppo',
+      text: 'Serve per aprire le stanze, così il gioco resta tra voi. Si scrive una volta sola: questo telefono se la ricorda. Chi entra con il QR non deve scriverla.',
+      onDone: () => location.reload(),
+    });
+    return;
+  }
   const KEY = 'sgx-host-' + code;
+
+  // stanze aperte in passato da questo telefono e mai chiuse: si cancellano dopo 12 ore
+  const mine = store.get('sgx-myrooms', []).filter((r) => r && r.code);
+  const stale = mine.filter((r) => r.code !== code && Date.now() - r.at > 12 * 3600 * 1000);
+  sweepRooms(gkey, stale.map((r) => r.code));
+  store.set('sgx-myrooms', [...mine.filter((r) => r.code !== code && !stale.includes(r)), { code, at: Date.now() }]);
   store.set('sgx-lasthost', code);
 
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
@@ -123,7 +172,7 @@ function startHost(code) {
   const connPid = new Map(); // conn.id -> pid
   let netState = 'connecting';
   let net = null;
-  let attempts = 0;
+  let confirmClose = false;
   let sheetOpen = false;
   let sheetPrev = { view: null };
   let confirmExit = false;
@@ -237,8 +286,8 @@ function startHost(code) {
   /* ---- rete ---- */
   function connectNet() {
     netState = 'connecting';
-    net = createHostNet(code, {
-      onReady() { netState = 'online'; attempts = 0; renderBoard(); },
+    net = createHostNet(code, gkey, {
+      onReady() { netState = 'online'; renderBoard(); },
       onConnect() { /* aspetta il messaggio join */ },
       onData(conn, d) {
         if (!d || typeof d !== 'object') return;
@@ -255,7 +304,7 @@ function startHost(code) {
           return;
         }
         const pid = connPid.get(conn.id);
-        if (!pid) return;
+        if (!pid) { conn.send({ t: 'rejoin' }); return; }
         if (d.t === 'act') playerAct(pid, d.a);
         if (d.t === 'leave') removePlayer(pid);
       },
@@ -271,31 +320,49 @@ function startHost(code) {
         }
       },
       onError(err) {
-        const type = err && err.type;
-        if (type === 'unavailable-id' && attempts < 8) {
-          // capita ricaricando la pagina: il server ricorda ancora la vecchia stanza per qualche secondo
-          attempts += 1;
-          netState = 'connecting';
-          renderBoard();
-          try { net.destroy(); } catch (e) { /* */ }
-          setTimeout(connectNet, 2500);
+        if (err && err.type === 'key') {
+          store.del('sgx-key');
+          keyForm({
+            title: 'Chiave non valida',
+            text: 'Questa chiave non apre stanze. Controlla di averla scritta giusta. Se sei sicura che lo sia, il blocco può venire da App Check: vedi il README.',
+            error: 'La chiave del gruppo non è stata accettata.',
+            onDone: () => location.reload(),
+          });
           return;
         }
-        netState = type === 'unavailable-id' ? 'taken' : 'error';
+        netState = 'error';
         renderBoard();
+        setTimeout(() => { if (netState === 'error') { try { net.destroy(); } catch (e) { /* */ } connectNet(); } }, 4000);
       },
     });
+  }
+
+  async function closeRoom() {
+    if (!confirmClose) {
+      confirmClose = true;
+      renderBoard();
+      setTimeout(() => { confirmClose = false; renderBoard(); }, 3000);
+      return;
+    }
+    for (const c of conns.values()) c.send({ t: 'closed' });
+    await new Promise((r) => setTimeout(r, 300));
+    if (net) await net.closeRoom();
+    store.del(KEY);
+    store.del('sgx-lasthost');
+    store.set('sgx-myrooms', store.get('sgx-myrooms', []).filter((r) => r.code !== code));
+    window.onbeforeunload = null;
+    location.href = pageUrl({});
   }
 
   /* ---- schermo principale ---- */
   function header() {
     const g = S.gameId ? G[S.gameId] : null;
     const hostIn = live().some((p) => p.id === HOST_PID);
-    const dot = { online: 'Stanza aperta', connecting: 'Mi collego…', error: 'Connessione persa', taken: 'Codice occupato' }[netState];
+    const dot = { online: 'Stanza aperta', connecting: 'Mi collego…', error: 'Connessione persa, riprovo' }[netState];
     return h('header', { class: 'bar' },
       h('div', { class: 'bar__left' },
         h('span', { class: 'bar__brand' }, g ? g.name : 'Pazziatata'),
-        h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}, ${netLabel()}`),
+        h('span', { class: 'bar__status is-' + netState }, h('span', { class: 'dot', 'aria-hidden': 'true' }), `${dot}, stanza ${S.code}`),
       ),
       h('div', { class: 'bar__right' },
         g && hostIn ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
@@ -319,7 +386,7 @@ function startHost(code) {
   }
 
   function lobby() {
-    const url = pageUrl({ r: S.code });
+    const url = pageUrl({ r: S.code, k: gkey });
     const qr = qrcode(0, 'M');
     qr.addData(url);
     qr.make();
@@ -350,6 +417,7 @@ function startHost(code) {
         h('p', { class: 'ticket__code', 'aria-label': 'Codice stanza ' + S.code.split('').join(' ') }, S.code),
         h('p', { class: 'note' }, 'Oppure apri questa pagina e scrivi il codice.'),
         button('Copia il link', copy, { kind: 'ghost' }),
+        button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'ticket__close' }),
       ),
       h('div', { class: 'lobby__side' },
         h('h2', { class: 'small-title' }, players.length ? `Al tavolo: ${players.length}` : 'Ancora nessuno al tavolo'),
@@ -418,7 +486,7 @@ function startHost(code) {
   }, 250);
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
-  window.addEventListener('beforeunload', (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } });
+  window.onbeforeunload = (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } };
   keepAwake();
   renderBoard();
   connectNet();
@@ -435,6 +503,7 @@ function startPlayer(code) {
   let pid = store.get(pidKey);
   if (!pid) { pid = rid(); store.set(pidKey, pid); }
   let name = store.get('sgx-name' + slot);
+  let gkey = groupKey();
   let status = 'connecting';
   let lastView = null;
   const prev = { view: null };
@@ -448,12 +517,20 @@ function startPlayer(code) {
       h('h1', { class: 'display' }, title), h('p', { class: 'lead' }, text), extra || null));
   }
 
-  function askName() {
-    const input = h('input', { class: 'field', maxlength: '14', placeholder: 'Il tuo nome', autocomplete: 'nickname', value: name || '', 'aria-label': 'Il tuo nome', enterkeyhint: 'go' });
+  function askName(error) {
+    const input = h('input', { class: 'field', id: 'pname', maxlength: '14', placeholder: 'Il tuo nome', autocomplete: 'nickname', value: name || '', enterkeyhint: 'go' });
+    // la chiave si chiede solo a chi non è entrato dal QR
+    const keyInput = gkey ? null : h('input', { class: 'field', id: 'pkey', maxlength: '40', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'es. cico-nevica', 'aria-describedby': 'pkey-help' });
     const go = (e) => {
       e.preventDefault();
       const n = cleanName(input.value);
       if (!n) { toast('Scrivi un nome, anche solo un soprannome.'); return; }
+      if (keyInput) {
+        const k = cleanKey(keyInput.value);
+        if (!k) { toast('Scrivi la chiave del gruppo.'); return; }
+        gkey = k;
+        store.set('sgx-key', k);
+      }
       name = n;
       store.set('sgx-name' + slot, n);
       connect();
@@ -461,7 +538,10 @@ function startPlayer(code) {
     renderInto(shell, () => h('form', { class: 'phone-stage phone-stage--center', onSubmit: go },
       h('p', { class: 'kicker' }, `Stanza ${code}`),
       h('h1', { class: 'display' }, 'Come ti chiamano?'),
-      input,
+      error ? h('p', { class: 'alert', role: 'alert' }, error) : null,
+      h('label', { class: 'labeled', for: 'pname' }, h('span', null, 'Nome'), input),
+      keyInput ? h('label', { class: 'labeled', for: 'pkey' }, h('span', null, 'Chiave del gruppo'), keyInput) : null,
+      keyInput ? h('p', { class: 'hint', id: 'pkey-help' }, 'Te la dice chi ha aperto la stanza. Se entri inquadrando il QR non serve.') : null,
       h('button', { class: 'btn btn--primary', type: 'submit' }, 'Entra'),
     ));
     setTimeout(() => input.focus(), 50);
@@ -471,13 +551,21 @@ function startPlayer(code) {
 
   function show() {
     if (lastView) renderPhone(shell, lastView, prev, send, status);
-    else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta. Controlla il codice: riprovo da solo ogni pochi secondi.`);
+    else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
+    else if (status === 'bad-key') {
+      if (net) net.destroy();
+      store.del('sgx-key');
+      gkey = '';
+      askName('La chiave del gruppo non è giusta. Riscrivila oppure inquadra di nuovo il QR.');
+    }
     else waiting('Mi collego', `Entro nella stanza ${code}…`);
   }
 
   function connect() {
+    if (!netReady()) { notConfigured(); return; }
+    status = 'connecting';
     show();
-    net = createClientNet(code, {
+    net = createClientNet(code, gkey, {
       onOpen() { net.send({ t: 'join', pid, name }); },
       onStatus(s) {
         const was = status;
@@ -492,6 +580,12 @@ function startPlayer(code) {
         if (!d) return;
         if (d.t === 'view') { lastView = d.v; setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'error') toast(d.msg);
+        if (d.t === 'rejoin') net.send({ t: 'join', pid, name });
+        if (d.t === 'closed') {
+          net.destroy();
+          lastView = null;
+          waiting('Stanza chiusa', 'Chi teneva il telefono madre ha chiuso la stanza. Grazie per aver giocato.');
+        }
         if (d.t === 'full') { net.destroy(); waiting('Stanza piena', 'Ci sono già 16 giocatori. Aspetta il prossimo giro.'); }
         if (d.t === 'removed') {
           net.destroy();
@@ -503,7 +597,7 @@ function startPlayer(code) {
     });
   }
 
-  if (!name) askName();
+  if (!name || !gkey) askName();
   else connect();
 }
 

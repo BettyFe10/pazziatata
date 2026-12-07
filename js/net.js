@@ -1,322 +1,305 @@
-// Rete di Pazziatata.
-// Il telefono madre (host) tiene lo stato. I giocatori parlano solo con lui.
-// Tre trasporti con la stessa interfaccia:
-//  - "peer": collegamento diretto tra telefoni con PeerJS. Nessun account, ma con
-//            reti diverse (per esempio Wi-Fi e dati mobili) a volte non passa.
-//  - "supa": canale in tempo reale di Supabase. Passa sempre da un server, quindi
-//            funziona anche su reti diverse. Si attiva compilando js/config.js.
-//  - "local": BroadcastChannel, per provare tutto in più schede (?net=local).
-//             Con ?net=supamock prova il trasporto Supabase senza server.
+// Rete di Pazziatata, su Firebase Realtime Database.
+//
+// Il telefono madre (host) tiene lo stato del gioco. Firebase fa solo da
+// cassetta della posta tra il tavolo e i telefoni, quindi funziona su
+// qualsiasi rete (Wi-Fi diverse, dati mobili).
+//
+// Struttura dei dati di una stanza:  g/<chiave del gruppo>/r/<CODICE>/
+//   h/on            true finché il tavolo è collegato
+//   p/<telefono>    presenza di ogni telefono, sparisce quando si scollega
+//   u/<id>          messaggi dai telefoni al tavolo (il tavolo li cancella appena letti)
+//   d/<telefono>/<id>  messaggi dal tavolo a un telefono (il telefono li cancella appena letti)
+// Ogni messaggio è JSON in un campo "j": Firebase non conserva liste vuote
+// né valori null, così i dati arrivano identici a come sono partiti.
+//
+// Per provare senza Firebase: ?net=local usa un finto database dentro il
+// browser, condiviso tra le schede.
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { FIREBASE, APP_CHECK_SITE_KEY } from './config.js';
 
-const PREFIX = 'salagiochi-v1-';
+const useMock = () => new URLSearchParams(location.search).get('net') === 'local';
 
-export function netMode() {
-  const p = new URLSearchParams(location.search).get('net');
-  if (p === 'local') return 'local';
-  if (p === 'supamock') return 'supa';
-  if (p === 'peer') return 'peer';
-  return SUPABASE_URL && SUPABASE_ANON_KEY ? 'supa' : 'peer';
+export function netReady() {
+  return useMock() || !!(FIREBASE.apiKey && FIREBASE.databaseURL);
 }
 
-export function netLabel() {
-  return { peer: 'collegamento diretto', supa: 'via server', local: 'prova locale' }[netMode()];
+export function cleanKey(k) {
+  return String(k || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 }
+
+/* ---------------- bus: le poche operazioni che servono ---------------- */
+
+let busPromise = null;
+function getBus() {
+  if (!busPromise) busPromise = useMock() ? Promise.resolve(mockBus()) : firebaseBus();
+  return busPromise;
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = new URL(src, import.meta.url).href;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('script non caricato: ' + src));
+    document.head.append(s);
+  });
+}
+
+async function firebaseBus() {
+  await loadScript('../vendor/firebase/firebase-app-compat.js');
+  await loadScript('../vendor/firebase/firebase-database-compat.js');
+  if (APP_CHECK_SITE_KEY) await loadScript('../vendor/firebase/firebase-app-check-compat.js');
+  const fb = window.firebase;
+  const app = fb.initializeApp(FIREBASE);
+  if (APP_CHECK_SITE_KEY) app.appCheck().activate(APP_CHECK_SITE_KEY, true);
+  const db = app.database();
+  return {
+    set: (path, v) => db.ref(path).set(v),
+    push: (path, v) => db.ref(path).push(v),
+    remove: (path) => db.ref(path).remove(),
+    onChildAdded(path, cb, onErr) {
+      const ref = db.ref(path);
+      const fn = (snap) => cb(snap.key, snap.val());
+      ref.on('child_added', fn, onErr);
+      return () => ref.off('child_added', fn);
+    },
+    onChildRemoved(path, cb, onErr) {
+      const ref = db.ref(path);
+      const fn = (snap) => cb(snap.key, snap.val());
+      ref.on('child_removed', fn, onErr);
+      return () => ref.off('child_removed', fn);
+    },
+    onValue(path, cb, onErr) {
+      const ref = db.ref(path);
+      const fn = (snap) => cb(snap.val());
+      ref.on('value', fn, onErr);
+      return () => ref.off('value', fn);
+    },
+    onDisconnectRemove: (path) => db.ref(path).onDisconnect().remove(),
+    onConnected(cb) {
+      const ref = db.ref('.info/connected');
+      const fn = (snap) => cb(snap.val() === true);
+      ref.on('value', fn);
+      return () => ref.off('value', fn);
+    },
+  };
+}
+
+const isDenied = (err) => !!err && /permission/i.test(String(err.code || err.message || err));
 
 /* ---------------- HOST ---------------- */
 
-export function createHostNet(code, handlers) {
-  const m = netMode();
-  if (m === 'local') return localHost(code, handlers);
-  if (m === 'supa') return supaHost(code, handlers);
-  return peerHost(code, handlers);
-}
-
-function peerHost(code, { onReady, onConnect, onData, onClose, onError }) {
-  const peer = new window.Peer(PREFIX + code, { debug: 1 });
-  let dead = false;
-
-  peer.on('open', () => onReady && onReady());
-  peer.on('connection', (conn) => {
-    const c = {
-      id: conn.connectionId,
-      send: (d) => { try { if (conn.open) conn.send(d); } catch (e) { /* ignora */ } },
-      close: () => conn.close(),
-    };
-    conn.on('open', () => onConnect && onConnect(c));
-    conn.on('data', (d) => onData && onData(c, d));
-    conn.on('close', () => onClose && onClose(c));
-    conn.on('error', () => onClose && onClose(c));
-  });
-  peer.on('disconnected', () => {
-    if (!dead) setTimeout(() => { try { peer.reconnect(); } catch (e) { /* */ } }, 1200);
-  });
-  peer.on('error', (err) => onError && onError(err));
-
-  return { destroy() { dead = true; peer.destroy(); } };
-}
-
-function localHost(code, { onReady, onConnect, onData, onClose }) {
-  const ch = new BroadcastChannel(PREFIX + code);
+export function createHostNet(code, key, { onReady, onConnect, onData, onClose, onError }) {
+  const base = `g/${key}/r/${code}`;
   const conns = new Map();
-  ch.onmessage = (ev) => {
-    const m = ev.data;
-    if (!m || m.to !== 'host') return;
-    let c = conns.get(m.from);
-    if (m.kind === 'hello') {
-      if (!c) {
-        c = { id: m.from, send: (d) => ch.postMessage({ to: m.from, from: 'host', kind: 'data', data: d }), close() {} };
-        conns.set(m.from, c);
-      }
-      ch.postMessage({ to: m.from, from: 'host', kind: 'welcome' });
+  const offs = [];
+  let dead = false;
+  let bus = null;
+
+  function conn(cid) {
+    let c = conns.get(cid);
+    if (!c) {
+      c = { id: cid, send: (d) => { if (bus && !dead) bus.push(`${base}/d/${cid}`, { j: JSON.stringify(d) }).catch(() => {}); }, close() {} };
+      conns.set(cid, c);
       onConnect && onConnect(c);
+    }
+    return c;
+  }
+
+  getBus().then(async (b) => {
+    bus = b;
+    if (dead) return;
+    // La prova della chiave: se le regole rifiutano, la chiave è sbagliata.
+    try {
+      await bus.set(`${base}/h`, { on: true, at: Date.now() });
+    } catch (err) {
+      onError && onError({ type: isDenied(err) ? 'key' : 'network' });
       return;
     }
-    if (m.kind === 'bye' && c) { conns.delete(m.from); onClose && onClose(c); return; }
-    if (m.kind === 'data' && c) onData && onData(c, m.data);
-  };
-  ch.postMessage({ to: '*', from: 'host', kind: 'host-up' });
-  setTimeout(() => onReady && onReady(), 0);
-  return { destroy() { ch.close(); } };
-}
-
-/* ---- Supabase Realtime ----
-   Un canale per stanza. Tutti i messaggi viaggiano in broadcast:
-   - eventi "c2h": dai giocatori al tavolo
-   - eventi "h2c": dal tavolo ai giocatori, con il destinatario in "to"
-   Ogni telefono scarta i messaggi non suoi. Il tavolo si accorge di chi è
-   sparito perché ogni giocatore manda un segnale ogni 5 secondi. */
-
-let sbClient = null;
-async function getSupabase() {
-  if (sbClient) return sbClient;
-  const p = new URLSearchParams(location.search).get('net');
-  if (p === 'supamock') { sbClient = mockSupabase(); return sbClient; }
-  if (!window.supabase) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = new URL('../vendor/supabase.js', import.meta.url).href;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('supabase non caricato'));
-      document.head.append(s);
-    });
-  }
-  sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    realtime: { params: { eventsPerSecond: 30 } },
-  });
-  return sbClient;
-}
-
-function supaHost(code, { onReady, onConnect, onData, onClose, onError }) {
-  const conns = new Map();
-  let ch = null;
-  let dead = false;
-  let sweep = null;
-
-  const out = (payload) => { if (ch) ch.send({ type: 'broadcast', event: 'h2c', payload }); };
-
-  getSupabase().then((sb) => {
-    if (dead) return;
-    ch = sb.channel(PREFIX + code, { config: { broadcast: { self: false, ack: false } } });
-    ch.on('broadcast', { event: 'c2h' }, ({ payload: m }) => {
-      if (!m || !m.from) return;
-      let c = conns.get(m.from);
-      if (m.kind === 'hello') {
-        if (!c) {
-          c = { id: m.from, seen: Date.now(), send: (d) => out({ to: m.from, kind: 'data', data: d }), close() {} };
-          conns.set(m.from, c);
-        }
-        c.seen = Date.now();
-        out({ to: m.from, kind: 'welcome' });
-        onConnect && onConnect(c);
-        return;
-      }
-      if (!c) { out({ to: m.from, kind: 'who' }); return; } // il tavolo non lo conosce: si ripresenti
-      c.seen = Date.now();
-      if (m.kind === 'ping') out({ to: m.from, kind: 'pong' });
-      if (m.kind === 'data') onData && onData(c, m.data);
-      if (m.kind === 'bye') { conns.delete(m.from); onClose && onClose(c); }
-    });
-    ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { out({ to: '*', kind: 'host-up' }); onReady && onReady(); }
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onError && onError({ type: 'network' });
-    });
-    sweep = setInterval(() => {
-      const now = Date.now();
-      for (const [id, c] of conns) if (now - c.seen > 16000) { conns.delete(id); onClose && onClose(c); }
-    }, 4000);
+    bus.onDisconnectRemove(`${base}/h/on`);
+    offs.push(bus.onConnected((ok) => {
+      if (ok && !dead) { bus.set(`${base}/h/on`, true).catch(() => {}); bus.onDisconnectRemove(`${base}/h/on`); }
+    }));
+    offs.push(bus.onChildAdded(`${base}/u`, (id, m) => {
+      bus.remove(`${base}/u/${id}`).catch(() => {});
+      if (!m || !m.f || typeof m.j !== 'string') return;
+      let data;
+      try { data = JSON.parse(m.j); } catch (e) { return; }
+      onData && onData(conn(m.f), data);
+    }));
+    offs.push(bus.onChildRemoved(`${base}/p`, (cid) => {
+      const c = conns.get(cid);
+      if (!c) return;
+      conns.delete(cid);
+      bus.remove(`${base}/d/${cid}`).catch(() => {});
+      onClose && onClose(c);
+    }));
+    onReady && onReady();
   }).catch(() => onError && onError({ type: 'network' }));
 
   return {
-    destroy() { dead = true; clearInterval(sweep); if (ch && sbClient) sbClient.removeChannel(ch); },
+    destroy() { dead = true; offs.forEach((f) => f()); },
+    // Chiude la stanza e cancella tutti i suoi dati.
+    async closeRoom() {
+      dead = true;
+      offs.forEach((f) => f());
+      if (bus) await bus.remove(base).catch(() => {});
+    },
   };
+}
+
+// Cancella le stanze aperte in passato da questo telefono e non chiuse.
+export async function sweepRooms(key, codes) {
+  if (!codes.length || !netReady()) return;
+  const bus = await getBus();
+  await Promise.all(codes.map((c) => bus.remove(`g/${key}/r/${c}`).catch(() => {})));
 }
 
 /* ---------------- GIOCATORE ---------------- */
 
-export function createClientNet(code, handlers) {
-  const m = netMode();
-  if (m === 'local') return localClient(code, handlers);
-  if (m === 'supa') return supaClient(code, handlers);
-  return peerClient(code, handlers);
-}
-
-function peerClient(code, { onOpen, onData, onStatus }) {
-  let peer = null;
-  let conn = null;
+export function createClientNet(code, key, { onOpen, onData, onStatus }) {
+  const base = `g/${key}/r/${code}`;
+  const cid = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+  const offs = [];
+  let bus = null;
+  let hostOn = false;
   let stopped = false;
-  let retryTimer = null;
   const status = (s) => onStatus && onStatus(s);
-
-  function connect() {
-    if (stopped) return;
-    status('connecting');
-    if (!peer || peer.destroyed) {
-      peer = new window.Peer({ debug: 1 });
-      peer.on('open', openConn);
-      peer.on('disconnected', () => { if (!stopped) { try { peer.reconnect(); } catch (e) { /* */ } } });
-      peer.on('error', (err) => {
-        status(err && err.type === 'peer-unavailable' ? 'no-room' : 'error');
-        scheduleRetry();
-      });
-    } else if (peer.open) {
-      openConn();
-    }
-  }
-
-  function openConn() {
-    if (stopped) return;
-    if (conn) { try { conn.close(); } catch (e) { /* */ } }
-    conn = peer.connect(PREFIX + code, { reliable: true });
-    conn.on('open', () => { status('online'); onOpen && onOpen(); });
-    conn.on('data', (d) => onData && onData(d));
-    conn.on('close', () => { status('offline'); scheduleRetry(); });
-    conn.on('error', () => { status('offline'); scheduleRetry(); });
-  }
-
-  function scheduleRetry() {
-    if (stopped || retryTimer) return;
-    retryTimer = setTimeout(() => { retryTimer = null; if (!conn || !conn.open) connect(); }, 2000);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (!conn || !conn.open)) connect();
-  });
-
-  connect();
-  return {
-    send(d) { if (conn && conn.open) conn.send(d); },
-    destroy() { stopped = true; if (peer) peer.destroy(); },
-  };
-}
-
-function localClient(code, { onOpen, onData, onStatus }) {
-  const ch = new BroadcastChannel(PREFIX + code);
-  const me = 'c' + Math.random().toString(36).slice(2, 9);
-  onStatus && onStatus('connecting');
-  ch.onmessage = (ev) => {
-    const m = ev.data;
-    if (!m) return;
-    if (m.kind === 'host-up') { ch.postMessage({ to: 'host', from: me, kind: 'hello' }); return; }
-    if (m.to !== me) return;
-    if (m.kind === 'welcome') { onStatus && onStatus('online'); onOpen && onOpen(); }
-    if (m.kind === 'data') onData && onData(m.data);
-  };
-  ch.postMessage({ to: 'host', from: me, kind: 'hello' });
-  window.addEventListener('pagehide', () => ch.postMessage({ to: 'host', from: me, kind: 'bye' }));
-  return {
-    send(d) { ch.postMessage({ to: 'host', from: me, kind: 'data', data: d }); },
-    destroy() { ch.close(); },
-  };
-}
-
-function supaClient(code, { onOpen, onData, onStatus }) {
-  const me = 'c' + Math.random().toString(36).slice(2, 10);
-  let ch = null;
-  let online = false;
-  let stopped = false;
-  let lastPong = 0;
-  let helloTimer = null;
-  let pingTimer = null;
-  let firstTry = Date.now();
-  const status = (s) => onStatus && onStatus(s);
-  const out = (m) => { if (ch) ch.send({ type: 'broadcast', event: 'c2h', payload: { ...m, from: me } }); };
-
-  function hello() {
-    if (online || stopped) return;
-    out({ kind: 'hello' });
-    if (Date.now() - firstTry > 7000) status('no-room');
-  }
-
-  function goOffline() {
-    if (!online) return;
-    online = false;
-    firstTry = Date.now();
-    status('offline');
-  }
 
   status('connecting');
-  getSupabase().then((sb) => {
+  getBus().then((b) => {
+    bus = b;
     if (stopped) return;
-    ch = sb.channel(PREFIX + code, { config: { broadcast: { self: false, ack: false } } });
-    ch.on('broadcast', { event: 'h2c' }, ({ payload: m }) => {
-      if (!m) return;
-      if (m.to === '*' && m.kind === 'host-up') { online = false; hello(); return; }
-      if (m.to !== me) return;
-      lastPong = Date.now();
-      if (m.kind === 'welcome') {
-        const was = online;
-        online = true;
+    const announce = () => {
+      bus.set(`${base}/p/${cid}`, true).catch(() => {});
+      bus.onDisconnectRemove(`${base}/p/${cid}`);
+    };
+    offs.push(bus.onConnected((ok) => {
+      if (!ok) { status('offline'); return; }
+      announce();
+      if (hostOn) status('online');
+    }));
+    offs.push(bus.onChildAdded(`${base}/d/${cid}`, (id, m) => {
+      bus.remove(`${base}/d/${cid}/${id}`).catch(() => {});
+      if (!m || typeof m.j !== 'string') return;
+      try { onData && onData(JSON.parse(m.j)); } catch (e) { /* messaggio rovinato: ignora */ }
+    }));
+    offs.push(bus.onValue(`${base}/h/on`, (on) => {
+      const was = hostOn;
+      hostOn = on === true;
+      if (hostOn) {
         status('online');
+        // ogni volta che il tavolo (ri)compare, ci si ripresenta
         if (!was) onOpen && onOpen();
-        return;
+      } else {
+        status(was ? 'offline' : 'no-room');
       }
-      if (m.kind === 'who') { online = false; hello(); return; }
-      if (m.kind === 'data') onData && onData(m.data);
-    });
-    ch.subscribe((st) => {
-      if (st === 'SUBSCRIBED') { firstTry = Date.now(); hello(); }
-      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') goOffline();
-    });
-    helloTimer = setInterval(hello, 2500);
-    pingTimer = setInterval(() => {
-      if (!online) return;
-      out({ kind: 'ping' });
-      if (Date.now() - lastPong > 14000) goOffline();
-    }, 5000);
+    }, (err) => status(isDenied(err) ? 'bad-key' : 'error')));
   }).catch(() => status('error'));
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { online = false; firstTry = Date.now(); hello(); }
-  });
-  window.addEventListener('pagehide', () => out({ kind: 'bye' }));
-
   return {
-    send(d) { out({ kind: 'data', data: d }); },
-    destroy() { stopped = true; clearInterval(helloTimer); clearInterval(pingTimer); if (ch && sbClient) sbClient.removeChannel(ch); },
+    send(d) { if (bus && !stopped) bus.push(`${base}/u`, { f: cid, j: JSON.stringify(d) }).catch(() => {}); },
+    destroy() {
+      stopped = true;
+      offs.forEach((f) => f());
+      if (bus) bus.remove(`${base}/p/${cid}`).catch(() => {});
+    },
   };
 }
 
-/* Finto Supabase per le prove: stessa forma dell'API usata sopra, sopra BroadcastChannel. */
-function mockSupabase() {
+/* ---------------- finto Firebase per le prove ----------------
+   Un albero JSON in localStorage, condiviso tra le schede dello stesso browser.
+   Riproduce solo quello che usa questo file: set, push, remove, child_added,
+   child_removed, value, onDisconnect. La chiave "sbagliata" viene rifiutata,
+   per provare la schermata di errore. */
+
+function mockBus() {
+  const KEY = 'pazziatata-mockdb';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  const parts = (p) => p.split('/').filter(Boolean);
+  const getAt = (tree, p) => parts(p).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
+  function setAt(tree, p, v) {
+    const ks = parts(p);
+    const stack = [];
+    let n = tree;
+    for (let i = 0; i < ks.length - 1; i++) {
+      if (!n[ks[i]] || typeof n[ks[i]] !== 'object') n[ks[i]] = {};
+      stack.push([n, ks[i]]);
+      n = n[ks[i]];
+    }
+    const last = ks[ks.length - 1];
+    if (v === null || v === undefined) delete n[last];
+    else n[last] = JSON.parse(JSON.stringify(v));
+    // come Firebase: i nodi vuoti spariscono
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const [parent, k] = stack[i];
+      if (parent[k] && typeof parent[k] === 'object' && !Object.keys(parent[k]).length) delete parent[k];
+    }
+  }
+  const listeners = [];
+  function notify() {
+    const tree = load();
+    for (const l of listeners.slice()) {
+      const cur = getAt(tree, l.path);
+      if (l.type === 'value') {
+        const s = JSON.stringify(cur === undefined ? null : cur);
+        if (s !== l.prev) { l.prev = s; l.cb(cur === undefined ? null : cur); }
+      } else {
+        const obj = cur && typeof cur === 'object' ? cur : {};
+        const keys = Object.keys(obj).sort();
+        if (l.type === 'added') for (const k of keys) if (!l.prev.has(k)) { l.prev.add(k); l.cb(k, obj[k]); }
+        if (l.type === 'removed') for (const k of [...l.prev]) if (!(k in obj)) { l.cb(k, l.vals[k]); }
+        if (l.type === 'added') for (const k of [...l.prev]) if (!(k in obj)) l.prev.delete(k);
+        if (l.type === 'removed') { l.prev = new Set(keys); l.vals = { ...obj }; }
+      }
+    }
+  }
+  window.addEventListener('storage', (e) => { if (e.key === KEY) notify(); });
+  const denied = (p) => /^g\/sbagliata\//.test(p);
+  // Le schede scrivono a turno (Web Locks), altrimenti due scritture insieme si perderebbero.
+  function write(p, v) {
+    if (denied(p)) return Promise.reject({ code: 'PERMISSION_DENIED' });
+    const apply = () => {
+      const tree = load();
+      setAt(tree, p, v);
+      localStorage.setItem(KEY, JSON.stringify(tree));
+      setTimeout(notify, 0);
+    };
+    if (navigator.locks) return navigator.locks.request(KEY, apply);
+    apply();
+    return Promise.resolve();
+  }
+  let seq = 0;
+  const onDisc = new Set();
+  window.addEventListener('pagehide', () => {
+    const tree = load();
+    onDisc.forEach((p) => setAt(tree, p, null));
+    localStorage.setItem(KEY, JSON.stringify(tree));
+  });
+  function listen(type, path, cb, onErr) {
+    if (denied(path)) { setTimeout(() => onErr && onErr({ code: 'PERMISSION_DENIED' }), 0); return () => {}; }
+    const l = { type, path, cb, prev: type === 'value' ? undefined : new Set(), vals: {} };
+    if (type === 'removed') {
+      const cur = getAt(load(), path);
+      const obj = cur && typeof cur === 'object' ? cur : {};
+      l.prev = new Set(Object.keys(obj));
+      l.vals = { ...obj };
+    }
+    listeners.push(l);
+    setTimeout(notify, 0);
+    return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
+  }
   return {
-    channel(name) {
-      const bc = new BroadcastChannel('mock-' + name);
-      const handlers = [];
-      const api = {
-        on(type, filter, cb) { handlers.push({ event: filter.event, cb }); return api; },
-        subscribe(cb) {
-          bc.onmessage = (ev) => { for (const hd of handlers) if (hd.event === ev.data.event) hd.cb({ payload: ev.data.payload }); };
-          setTimeout(() => cb('SUBSCRIBED'), 30);
-          return api;
-        },
-        send({ event, payload }) { bc.postMessage({ event, payload: JSON.parse(JSON.stringify(payload)) }); return Promise.resolve('ok'); },
-        _close() { bc.close(); },
-      };
-      return api;
+    set: write,
+    push(p, v) {
+      const id = Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(4, '0') + Math.random().toString(36).slice(2, 6);
+      return write(`${p}/${id}`, v);
     },
-    removeChannel(ch) { ch._close(); },
+    remove: (p) => write(p, null),
+    onChildAdded: (p, cb, e) => listen('added', p, cb, e),
+    onChildRemoved: (p, cb, e) => listen('removed', p, cb, e),
+    onValue: (p, cb, e) => listen('value', p, cb, e),
+    onDisconnectRemove(p) { onDisc.add(p); return Promise.resolve(); },
+    onConnected(cb) { setTimeout(() => cb(true), 0); return () => {}; },
   };
 }

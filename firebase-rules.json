@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "keys": {
+      ".read": false,
+      ".write": false
+    },
+    "g": {
+      "$key": {
+        "r": {
+          "$code": {
+            ".read": "root.child('keys').child($key).val() === true",
+            ".write": "root.child('keys').child($key).val() === true && $code.matches(/^[A-Z]{4}$/)",
+            "h": {
+              "on": { ".validate": "newData.isBoolean()" },
+              "at": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            },
+            "p": {
+              "$cid": { ".validate": "newData.val() === true && $cid.length <= 24" }
+            },
+            "u": {
+              "$id": {
+                ".validate": "newData.hasChildren(['f', 'j']) && newData.child('f').isString() && newData.child('f').val().length <= 24 && newData.child('j').isString() && newData.child('j').val().length <= 4000",
+                "f": { ".validate": true },
+                "j": { ".validate": true },
+                "$other": { ".validate": false }
+              }
+            },
+            "d": {
+              "$cid": {
+                "$id": {
+                  ".validate": "newData.hasChildren(['j']) && newData.child('j').isString() && newData.child('j').val().length <= 50000",
+                  "j": { ".validate": true },
+                  "$other": { ".validate": false }
+                }
+              }
+            },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

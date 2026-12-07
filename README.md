@@ -15,15 +15,34 @@ Il sito segue il tema del telefono: colori pieni con il tema chiaro, fondo scuro
 
 ## Rete
 
-Di base i telefoni si collegano direttamente tra loro (PeerJS). Sulla stessa Wi-Fi funziona quasi sempre. Con reti diverse, per esempio qualcuno sui dati mobili, a volte il collegamento non passa.
+I telefoni si parlano attraverso Firebase Realtime Database, quindi funziona su qualsiasi rete: Wi-Fi diverse, dati mobili. Il piano gratuito (Spark) basta e non chiede una carta: se un limite venisse superato, il database si fermerebbe fino al mese dopo, senza costi.
 
-Per farlo funzionare su qualsiasi rete si attiva il passaggio via server, gratuito:
+Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata solo dentro Firebase. Chi entra con il QR non deve scriverla, perché viaggia nel link.
 
-1. Crea un progetto su supabase.com (piano Free).
-2. In Project Settings > API copia "Project URL" e la chiave "anon public".
-3. Incollali in `js/config.js` e carica il file su GitHub.
+### Prima configurazione (una volta sola)
 
-Da quel momento tutti i messaggi passano da Supabase Realtime. In alto sul tavolo compare "via server".
+1. Su console.firebase.google.com crea un progetto (Google Analytics non serve).
+2. Nel menu Build apri **Realtime Database** e crea il database: posizione Belgio (europe-west1), modalità bloccata.
+3. Nella scheda **Regole** incolla il contenuto di `firebase-rules.json` e pubblica.
+4. Nella scheda **Dati** crea il nodo della chiave del gruppo: `keys` > `la-vostra-chiave` con valore `true`. Solo lettere minuscole, numeri e trattini.
+5. In Impostazioni progetto > Le tue app aggiungi un'app **Web**. Copia i valori di `firebaseConfig` in `js/config.js`.
+
+Per cambiare la chiave: cancella quella vecchia in `keys` e creane una nuova. I telefoni che avevano la vecchia la richiederanno.
+
+### App Check (consigliato, dopo le prime partite)
+
+Fa rispondere il database solo alle pagine pubblicate su questo indirizzo: chi copia il progetto su un altro sito viene rifiutato.
+
+1. Registra un sito reCAPTCHA v3 per il dominio `bettyfe10.github.io`.
+2. In Firebase, App Check > app Web > reCAPTCHA: incolla la chiave segreta.
+3. Metti la chiave del sito in `APP_CHECK_SITE_KEY` dentro `js/config.js` e pubblica.
+4. Dopo qualche partita, quando App Check mostra richieste verificate, attiva **Applica** per Realtime Database.
+
+Se dopo aver attivato Applica le stanze non si aprono più ("Chiave non valida" con la chiave giusta), il problema è App Check: disattiva Applica e ricontrolla il dominio e le chiavi.
+
+### Chi copia questo progetto
+
+Crea il tuo progetto Firebase seguendo i passaggi sopra e sostituisci i valori in `js/config.js`.
 
 ## Contenuti
 
@@ -37,7 +56,7 @@ Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `ho
 
 Avvia un server locale nella cartella (per esempio `python3 -m http.server`) e apri:
 
-- `http://localhost:8000/?host=PROV&net=local` per il tavolo
-- `http://localhost:8000/?r=PROV&net=local&slot=1`, `...&slot=2`, eccetera, in altre schede per i giocatori
+- `http://localhost:8000/?host=PROV&net=local&k=prova` per il tavolo
+- `http://localhost:8000/?r=PROV&net=local&k=prova&slot=1`, `...&slot=2`, eccetera, in altre schede per i giocatori
 
-Con `net=supamock` al posto di `net=local` si prova il passaggio via server senza un vero server.
+Con `net=local` il database è finto e vive nel browser: non serve Firebase. La chiave `sbagliata` viene rifiutata, per provare l'errore.
