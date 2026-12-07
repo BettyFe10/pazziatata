@@ -141,7 +141,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .field::placeholder { color: var(--card-sub); font-weight: 500; opacity: 1; }
 .field:focus { outline: none; box-shadow: 0 0 0 3px var(--pop); }
-.field--code { font-size: 1.6rem; font-weight: 800; letter-spacing: .25em; text-transform: uppercase; text-align: center; width: 9.5ch; flex: 0 0 auto; }
+.field--code { font-size: 1.5rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; text-align: center; width: 11.5ch; flex: 0 0 auto; }
 .field--select {
   min-height: 48px; font-size: 1rem; padding-right: 2.4em; appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -248,7 +248,7 @@ button, input, select { font: inherit; color: inherit; }
 .ticket__top { font-weight: 700; margin: 4px 0 14px; }
 .qr { width: min(100%, 260px); margin: 0 auto; aspect-ratio: 1; }
 .qr svg { width: 100%; height: 100%; display: block; }
-.ticket__code { font-weight: 800; font-stretch: 75%; font-size: 4.4rem; line-height: 1; letter-spacing: .12em; margin: 14px 0 4px; padding-left: .12em; }
+.ticket__code { font-weight: 800; font-stretch: 75%; font-size: clamp(2.6rem, 11vw, 3.6rem); line-height: 1; letter-spacing: .08em; margin: 14px 0 4px; padding-left: .08em; white-space: nowrap; }
 .ticket .note { color: #4A4566; }
 .ticket .btn--ghost { --b-bg: transparent; --b-ink: #140F2E; margin-top: 8px; position: relative; z-index: 1; }
 .lobby__side .small-title:first-child { margin-top: 0; }
@@ -477,7 +477,6 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 820px) {
   .lobby { grid-template-columns: 1fr; }
   .ticket { position: relative; top: 0; }
-  .ticket__code { font-size: 3.6rem; }
   .teams { gap: 8px; }
   .team__pts { font-size: 1.8rem; }
   .bar { grid-template-columns: 1fr auto; }
@@ -500,3 +499,17 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 700;
 }
 .ticket .ticket__close { margin-top: 4px; min-height: 44px; font-size: .95rem; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* campo della chiave con l'occhio per mostrarla */
+.secret-field { position: relative; }
+.secret-field .field { padding-right: 60px; }
+.field--secret { letter-spacing: .08em; }
+.eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border: 0; border-radius: 12px; cursor: pointer;
+  display: grid; place-items: center; background: transparent; color: var(--card-ink);
+}
+.eye:hover, .eye:focus-visible { background: color-mix(in srgb, var(--card-ink) 10%, transparent); }
+.eye .eye__slash { opacity: 1; }
+.eye.is-on .eye__slash { opacity: 0; }
+.home__inner--narrow .labeled { margin-bottom: 6px; }

@@ -17,7 +17,7 @@ Il sito segue il tema del telefono: colori pieni con il tema chiaro, fondo scuro
 
 I telefoni si parlano attraverso Firebase Realtime Database, quindi funziona su qualsiasi rete: Wi-Fi diverse, dati mobili. Il piano gratuito (Spark) basta e non chiede una carta: se un limite venisse superato, il database si fermerebbe fino al mese dopo, senza costi.
 
-Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata solo dentro Firebase. Chi entra con il QR non deve scriverla, perché viaggia nel link.
+Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata dentro Firebase, dove nessuno la può leggere. La scrive solo il telefono madre, una volta, con i pallini come una password (l'occhio la mostra). Non finisce nel QR né sui telefoni dei giocatori: chi entra conosce solo il codice di 6 lettere della stanza, che smette di valere quando la stanza si chiude.
 
 ### Prima configurazione (una volta sola)
 
@@ -27,7 +27,7 @@ Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata so
 4. Nella scheda **Dati** crea il nodo della chiave del gruppo: `keys` > `la-vostra-chiave` con valore `true`. Solo lettere minuscole, numeri e trattini.
 5. In Impostazioni progetto > Le tue app aggiungi un'app **Web**. Copia i valori di `firebaseConfig` in `js/config.js`.
 
-Per cambiare la chiave: cancella quella vecchia in `keys` e creane una nuova. I telefoni che avevano la vecchia la richiederanno.
+Per cambiare la chiave: cancella quella vecchia in `keys` e creane una nuova. Il telefono madre la richiederà alla prossima stanza.
 
 ### App Check (consigliato, dopo le prime partite)
 
@@ -56,7 +56,7 @@ Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `ho
 
 Avvia un server locale nella cartella (per esempio `python3 -m http.server`) e apri:
 
-- `http://localhost:8000/?host=PROV&net=local&k=prova` per il tavolo
-- `http://localhost:8000/?r=PROV&net=local&k=prova&slot=1`, `...&slot=2`, eccetera, in altre schede per i giocatori
+- `http://localhost:8000/?host=PROVAA&net=local&k=prova` per il tavolo
+- `http://localhost:8000/?r=PROVAA&net=local&slot=1`, `...&slot=2`, eccetera, in altre schede per i giocatori
 
 Con `net=local` il database è finto e vive nel browser: non serve Firebase. La chiave `sbagliata` viene rifiutata, per provare l'errore.
