@@ -2,7 +2,25 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Giochi: Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Obbligo o verità, Due verità e una bugia.
+Giochi: Fuga (escape room), Impostore, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Obbligo o verità, Due verità e una bugia.
+
+## Fuga, l'escape room
+
+Dieci storie (tre di Natale), ognuna in tre livelli:
+
+| Livello | Enigmi | Tempo | Aiuti |
+|---|---|---|---|
+| Facile | 4 | 20 minuti | 3 |
+| Medio | 6 | 35 minuti | 2 |
+| Difficile | 8 | 50 minuti | 1 |
+
+- Gli indizi di ogni enigma sono divisi tra i telefoni della squadra: bisogna parlarsi.
+- Numeri, codici, parole e ordine degli enigmi cambiano a ogni partita, quindi le storie si possono rigiocare.
+- Si gioca tutti insieme contro il tempo, oppure in due squadre in gara sulla stessa storia.
+- Non serve preparare niente. Per il Difficile conviene avere carta e penna.
+- Le risposte non arrivano mai sui telefoni dei giocatori: le conosce solo il telefono madre.
+
+Gli enigmi sono generati e verificati da `test/escape-check.mjs`: per ogni storia e livello genera centinaia di partite e risolve ogni enigma usando solo gli indizi, come farebbero i giocatori.
 
 ## Come si gioca
 
@@ -17,6 +35,8 @@ Il sito segue il tema del telefono: colori pieni con il tema chiaro, fondo scuro
 
 I telefoni si parlano attraverso Firebase Realtime Database, quindi funziona su qualsiasi rete: Wi-Fi diverse, dati mobili. Il piano gratuito (Spark) basta e non chiede una carta: se un limite venisse superato, il database si fermerebbe fino al mese dopo, senza costi.
 
+Ogni telefono entra in Firebase con un'**identità anonima** (nessun dato personale, solo un numero a caso che resta sul telefono). Le regole la usano per fare in modo che solo il telefono madre legga le mosse dei giocatori, che ogni telefono legga solo i messaggi destinati a lui e che nessuno possa giocare a nome di un altro.
+
 Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata dentro Firebase, dove nessuno la può leggere. La scrive solo il telefono madre, una volta, con i pallini come una password (l'occhio la mostra). Non finisce nel QR né sui telefoni dei giocatori: chi entra conosce solo il codice di 6 lettere della stanza, che smette di valere quando la stanza si chiude.
 
 ### Prima configurazione (una volta sola)
@@ -24,8 +44,9 @@ Per aprire una stanza serve la **chiave del gruppo**, scelta da voi e salvata de
 1. Su console.firebase.google.com crea un progetto (Google Analytics non serve).
 2. Nel menu Build apri **Realtime Database** e crea il database: posizione Belgio (europe-west1), modalità bloccata.
 3. Nella scheda **Regole** incolla il contenuto di `firebase-rules.json` e pubblica.
-4. Nella scheda **Dati** crea il nodo della chiave del gruppo: `keys` > `la-vostra-chiave` con valore `true`. Solo lettere minuscole, numeri e trattini.
-5. In Impostazioni progetto > Le tue app aggiungi un'app **Web**. Copia i valori di `firebaseConfig` in `js/config.js`.
+4. Nella scheda **Dati** crea il nodo della chiave del gruppo: `keys` > `la-vostra-chiave` con valore `true` (tipo booleano). Solo lettere minuscole, numeri e trattini.
+5. In **Authentication** > Metodo di accesso attiva **Anonimo**.
+6. In Impostazioni progetto > Le tue app aggiungi un'app **Web**. Copia i valori di `firebaseConfig` in `js/config.js`.
 
 Per cambiare la chiave: cancella quella vecchia in `keys` e creane una nuova. Il telefono madre la richiederà alla prossima stanza.
 

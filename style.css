@@ -411,13 +411,13 @@ button, input, select { font: inherit; color: inherit; }
 .recap__item.is-buzz strong { text-decoration: line-through; text-decoration-thickness: 3px; }
 
 /* ---------- Chi di noi ---------- */
-.bars { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
-.bar { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; align-items: center; gap: 14px; }
-.bar__track { height: 22px; border-radius: 999px; background: var(--soft); overflow: hidden; }
-.bar__fill { display: block; height: 100%; border-radius: 999px; background: var(--on); }
-.bar.is-top .bar__fill { background: var(--pop); }
-.bar__n { font-size: 1.05rem; white-space: nowrap; }
-.bar__voters { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; padding-left: 4px; }
+.vbars { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+.vbar { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; align-items: center; gap: 14px; }
+.vbar__track { height: 22px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.vbar__fill { display: block; height: 100%; border-radius: 999px; background: var(--on); }
+.vbar.is-top .vbar__fill { background: var(--pop); }
+.vbar__n { font-size: 1.05rem; white-space: nowrap; }
+.vbar__voters { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; padding-left: 4px; }
 
 /* ---------- Obbligo o verità ---------- */
 .bigcard { background: var(--card); color: var(--card-ink); border-radius: 28px; padding: 26px 26px 30px; box-shadow: 0 8px 0 var(--edge); max-width: 820px; }
@@ -479,8 +479,8 @@ button, input, select { font: inherit; color: inherit; }
   .ticket { position: relative; top: 0; }
   .teams { gap: 8px; }
   .team__pts { font-size: 1.8rem; }
-  .bar { grid-template-columns: 1fr auto; }
-  .bar__track { grid-column: 1 / -1; grid-row: 2; }
+  .vbar { grid-template-columns: 1fr auto; }
+  .vbar__track { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -513,3 +513,42 @@ button, input, select { font: inherit; color: inherit; }
 .eye .eye__slash { opacity: 1; }
 .eye.is-on .eye__slash { opacity: 0; }
 .home__inner--narrow .labeled { margin-bottom: 6px; }
+
+/* ---------- Fuga (escape room) ---------- */
+[data-theme="escape"] { --hue: #5A3E2B; --hue-on: #FFFFFF; --pop-l: #F2C14E; --pop-ink-l: var(--ink); }
+.lead--story { font-size: clamp(1.15rem, 2vw, 1.6rem); max-width: 46ch; line-height: 1.4; }
+.kit { background: var(--soft); border-radius: 18px; padding: 14px 18px; max-width: 640px; margin-bottom: 22px; }
+.kit p { margin: 4px 0 0; }
+.teams--one { grid-template-columns: 1fr; max-width: 640px; }
+.esc-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.steps { list-style: none; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.steps__dot { width: 22px; height: 22px; border-radius: 50%; background: var(--soft); box-shadow: inset 0 0 0 2px var(--on); }
+.steps__dot.is-done { background: var(--pop); box-shadow: inset 0 0 0 2px var(--pop), 0 3px 0 var(--edge); }
+.steps__dot.is-now { box-shadow: inset 0 0 0 3px var(--pop); }
+.countdown--esc { font-size: clamp(3rem, 8vw, 5.5rem); }
+.esc-card { background: var(--card); color: var(--card-ink); border-radius: 28px; padding: 26px 28px 30px; box-shadow: 0 8px 0 var(--edge); max-width: 980px; }
+.esc-card .kicker { color: var(--card-sub); }
+.esc-card__title { font-size: clamp(2rem, 4.4vw, 3.4rem); font-weight: 800; font-stretch: 80%; line-height: 1; margin: 0 0 12px; }
+.esc-card__text { font-size: clamp(1.1rem, 1.8vw, 1.4rem); margin: 0 0 12px; max-width: 60ch; color: var(--card-sub); }
+.esc-card__prompt { font-size: clamp(1.25rem, 2.2vw, 1.8rem); font-weight: 700; line-height: 1.3; margin: 0; max-width: 46ch; overflow-wrap: anywhere; }
+.esc-hint { background: var(--pop); color: var(--pop-ink); border-radius: 16px; padding: 12px 16px; margin: 16px 0 0; font-weight: 600; }
+.race { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; margin: 10px 0 18px; }
+.race__lane { background: var(--soft); border-radius: 22px; padding: 16px 18px; display: grid; gap: 12px; }
+.race__head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 1.1rem; }
+.esc-phone-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.countdown--escphone { font-size: 2.6rem; }
+.countdown--inline { display: inline; font-size: inherit; font-weight: 800; }
+.esc-count { font-weight: 700; }
+.esc-ok { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--pop); color: var(--pop-ink); font-weight: 700; }
+.esc-pcard { background: var(--card); color: var(--card-ink); border-radius: 22px; padding: 18px 18px 16px; box-shadow: 0 6px 0 var(--edge); }
+.esc-pcard .hint { color: var(--card-sub); }
+.esc-pcard__prompt { margin: 0; font-weight: 700; font-size: 1.1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.esc-frags { background: var(--soft); border-radius: 18px; padding: 14px 16px; }
+.esc-frags__label { margin: 0 0 6px; font-weight: 800; }
+.esc-frags ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 1.1rem; font-weight: 600; }
+.esc-answer { display: grid; gap: 10px; }
+@media (max-width: 820px) { .race { grid-template-columns: 1fr; } }
+.bar__left { flex: 1 1 auto; min-width: 0; }
+.bar__status { white-space: nowrap; }
+.esc-card + .note { margin-top: 18px; }
+@media (max-width: 520px) { .bar__status { white-space: normal; } }

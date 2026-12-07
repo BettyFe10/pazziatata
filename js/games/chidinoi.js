@@ -81,13 +81,13 @@ export default {
     const custom = h('input', { class: 'field', 'data-keep': 'cdn-custom', maxlength: '120', placeholder: 'Scrivi una domanda vostra: ...si dimentichi le chiavi', 'aria-label': 'Domanda personalizzata' });
     const sendCustom = (e) => { e.preventDefault(); ctx.act({ type: 'custom', text: custom.value }); };
     return h('section', { class: 'stage' }, title,
-      h('ol', { class: 'bars' }, rows.map((id) => {
+      h('ol', { class: 'vbars' }, rows.map((id) => {
         const voters = Object.entries(gs.votes).filter(([, v]) => v === id).map(([k]) => k);
-        return h('li', { class: 'bar' + (count[id] === max ? ' is-top' : '') },
+        return h('li', { class: 'vbar' + (count[id] === max ? ' is-top' : '') },
           playerChip(P[id]),
-          h('span', { class: 'bar__track', 'aria-hidden': 'true' }, h('span', { class: 'bar__fill', style: { width: (count[id] / gs.ids.length * 100).toFixed(0) + '%' } })),
-          h('strong', { class: 'bar__n' }, `${count[id]} vot${count[id] === 1 ? 'o' : 'i'}`),
-          open ? h('span', { class: 'bar__voters' }, voters.map((v) => token(P[v], { size: 'sm' }))) : null);
+          h('span', { class: 'vbar__track', 'aria-hidden': 'true' }, h('span', { class: 'vbar__fill', style: { width: (count[id] / gs.ids.length * 100).toFixed(0) + '%' } })),
+          h('strong', { class: 'vbar__n' }, `${count[id]} vot${count[id] === 1 ? 'o' : 'i'}`),
+          open ? h('span', { class: 'vbar__voters' }, voters.map((v) => token(P[v], { size: 'sm' }))) : null);
       })),
       h('div', { class: 'actions' }, button('Prossima domanda', () => ctx.act({ type: 'next' }), { kind: 'primary' })),
       h('form', { class: 'inline inline--custom', onSubmit: sendCustom }, custom, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Usa questa')));

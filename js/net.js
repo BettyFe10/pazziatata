@@ -4,15 +4,20 @@
 // cassetta della posta tra il tavolo e i telefoni, quindi funziona su
 // qualsiasi rete (Wi-Fi diverse, dati mobili).
 //
-// Struttura dei dati di una stanza (CODICE = 6 lettere):  r/<CODICE>/
-//   k               la chiave del gruppo, scritta una volta dal telefono madre.
-//                   Nessuno la può leggere: serve solo alle regole per dire
-//                   "questa stanza l'ha aperta qualcuno del gruppo".
+// Ogni telefono entra in Firebase con un'identità anonima (nessun dato
+// personale: è solo un numero a caso che resta su quel telefono). Le regole
+// usano quell'identità per fare in modo che:
+//   - solo chi ha aperto la stanza (il proprietario) legga i messaggi dei giocatori;
+//   - ogni telefono legga solo i messaggi indirizzati a lui;
+//   - nessuno possa mandare mosse a nome di un altro.
+//
+// Struttura di una stanza (CODICE = 6 lettere):  r/<CODICE>/
+//   k               chiave del gruppo (nessuno la può leggere)
+//   o               identità del proprietario (la legge solo lui)
 //   x/h/on          true finché il tavolo è collegato
-//   x/p/<telefono>  presenza di ogni telefono, sparisce quando si scollega
-//   x/u/<id>        messaggi dai telefoni al tavolo (il tavolo li cancella appena letti)
-//   x/d/<telefono>/<id>  messaggi dal tavolo a un telefono (cancellati appena letti)
-// I giocatori conoscono solo il codice della stanza, mai la chiave del gruppo.
+//   x/p/<id>        presenza di ogni telefono
+//   x/u/<msg>       messaggi dai telefoni al tavolo (li legge solo il proprietario)
+//   x/d/<id>/<msg>  messaggi dal tavolo a un telefono (li legge solo quel telefono)
 // Ogni messaggio è JSON in un campo "j": Firebase non conserva liste vuote
 // né valori null, così i dati arrivano identici a come sono partiti.
 //
@@ -51,13 +56,29 @@ function loadScript(src) {
 
 async function firebaseBus() {
   await loadScript('../vendor/firebase/firebase-app-compat.js');
+  await loadScript('../vendor/firebase/firebase-auth-compat.js');
   await loadScript('../vendor/firebase/firebase-database-compat.js');
   if (APP_CHECK_SITE_KEY) await loadScript('../vendor/firebase/firebase-app-check-compat.js');
   const fb = window.firebase;
   const app = fb.initializeApp(FIREBASE);
   if (APP_CHECK_SITE_KEY) app.appCheck().activate(APP_CHECK_SITE_KEY, true);
+  // identità anonima: resta sul telefono, quindi ricaricando la pagina si è sempre "lo stesso"
+  const auth = app.auth();
+  const user = await new Promise((resolve) => { const off = auth.onAuthStateChanged((u) => { off(); resolve(u); }); });
+  let uid = user && user.uid;
+  if (!uid) {
+    try {
+      const cred = await auth.signInAnonymously();
+      uid = cred.user.uid;
+    } catch (err) {
+      const e = new Error('accesso anonimo non riuscito');
+      e.type = /operation-not-allowed|admin-restricted/.test(String(err && err.code)) ? 'auth-off' : 'network';
+      throw e;
+    }
+  }
   const db = app.database();
   return {
+    uid,
     set: (path, v) => db.ref(path).set(v),
     update: (obj) => db.ref().update(obj),
     get: (path) => db.ref(path).get().then((snap) => snap.val()),
@@ -103,28 +124,31 @@ export function createHostNet(code, key, resume, { onReady, onConnect, onData, o
   let dead = false;
   let bus = null;
 
-  function conn(cid) {
-    let c = conns.get(cid);
+  function conn(uid) {
+    let c = conns.get(uid);
     if (!c) {
-      c = { id: cid, send: (d) => { if (bus && !dead) bus.push(`${base}/d/${cid}`, { j: JSON.stringify(d) }).catch(() => {}); }, close() {} };
-      conns.set(cid, c);
+      c = { id: uid, send: (d) => { if (bus && !dead) bus.push(`${base}/d/${uid}`, { j: JSON.stringify(d) }).catch(() => {}); }, close() {} };
+      conns.set(uid, c);
       onConnect && onConnect(c);
     }
     return c;
   }
 
-  // Registra la stanza con la chiave del gruppo. Le regole accettano solo una chiave valida
-  // e solo se la stanza non esiste già. Se viene rifiutata, capiamo perché.
+  // Registra la stanza: chiave del gruppo + proprietario, in un colpo solo.
+  // Se le regole rifiutano, si capisce perché: stanza nostra (si riprende),
+  // stanza di qualcun altro (codice occupato) o chiave sbagliata.
   async function claim() {
     try {
-      await bus.set(`${room}/k`, key);
+      await bus.update({ [`${room}/k`]: key, [`${room}/o`]: bus.uid });
       return 'ok';
     } catch (err) {
       if (!isDenied(err)) return 'network';
     }
-    let exists = false;
-    try { await bus.get(`${base}/h`); exists = true; } catch (e) { exists = false; }
-    if (exists) return resume ? 'ok' : 'taken';
+    try {
+      const owner = await bus.get(`${room}/o`);
+      if (owner === bus.uid) return 'ok';
+    } catch (e) { /* non è nostra */ }
+    try { await bus.get(`${base}/h`); return 'taken'; } catch (e) { /* la stanza non esiste */ }
     return 'key';
   }
 
@@ -150,23 +174,23 @@ export function createHostNet(code, key, resume, { onReady, onConnect, onData, o
       try { data = JSON.parse(m.j); } catch (e) { return; }
       onData && onData(conn(m.f), data);
     }));
-    offs.push(bus.onChildRemoved(`${base}/p`, (cid) => {
-      const c = conns.get(cid);
+    offs.push(bus.onChildRemoved(`${base}/p`, (uid) => {
+      const c = conns.get(uid);
       if (!c) return;
-      conns.delete(cid);
-      bus.remove(`${base}/d/${cid}`).catch(() => {});
+      conns.delete(uid);
+      bus.remove(`${base}/d/${uid}`).catch(() => {});
       onClose && onClose(c);
     }));
     onReady && onReady();
-  }).catch(() => onError && onError({ type: 'network' }));
+  }).catch((err) => onError && onError({ type: (err && err.type) || 'network' }));
 
   return {
     destroy() { dead = true; offs.forEach((f) => f()); },
-    // Chiude la stanza e cancella tutti i suoi dati, chiave compresa.
+    // Chiude la stanza e cancella tutti i suoi dati, chiave e proprietario compresi.
     async closeRoom() {
       dead = true;
       offs.forEach((f) => f());
-      if (bus) await bus.update({ [`${room}/x`]: null, [`${room}/k`]: null }).catch(() => {});
+      if (bus) await bus.update({ [`${room}/x`]: null, [`${room}/k`]: null, [`${room}/o`]: null }).catch(() => {});
     },
   };
 }
@@ -174,22 +198,29 @@ export function createHostNet(code, key, resume, { onReady, onConnect, onData, o
 // Cancella le stanze aperte in passato da questo telefono e non chiuse.
 export async function sweepRooms(codes) {
   if (!codes.length || !netReady()) return;
-  const bus = await getBus();
-  await Promise.all(codes.map((c) => bus.update({ [`r/${c}/x`]: null, [`r/${c}/k`]: null }).catch(() => {})));
+  try {
+    const bus = await getBus();
+    await Promise.all(codes.map((c) => bus.update({ [`r/${c}/x`]: null, [`r/${c}/k`]: null, [`r/${c}/o`]: null }).catch(() => {})));
+  } catch (e) { /* si riproverà la prossima volta */ }
 }
 
 /* ---------------- GIOCATORE ---------------- */
 
 export function createClientNet(code, { onOpen, onData, onStatus }) {
   const base = `r/${code}/x`;
-  const cid = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
   const offs = [];
   let bus = null;
+  let me = null;
   let hostOn = false;
   let stopped = false;
   let hostOff = null;
+  let inboxOff = null;
   let retry = null;
   const status = (s) => onStatus && onStatus(s);
+
+  function announce() {
+    bus.set(`${base}/p/${me}`, true).then(() => bus.onDisconnectRemove(`${base}/p/${me}`)).catch(() => {});
+  }
 
   // Ascolta se il tavolo è collegato. Se la stanza non esiste (ancora) le regole
   // rifiutano la lettura: si riprova ogni pochi secondi, così si entra appena apre.
@@ -200,6 +231,7 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
       const was = hostOn;
       hostOn = on === true;
       if (hostOn) {
+        if (!was) { announce(); watchInbox(); }
         status('online');
         if (!was) onOpen && onOpen();
       } else {
@@ -210,16 +242,15 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
       hostOn = false;
       status(was ? 'offline' : 'no-room');
       clearTimeout(retry);
-      retry = setTimeout(() => { watchInbox(); watchHost(); }, 3000);
+      retry = setTimeout(watchHost, 3000);
     });
   }
 
-  let inboxOff = null;
   function watchInbox() {
     if (stopped) return;
     if (inboxOff) inboxOff();
-    inboxOff = bus.onChildAdded(`${base}/d/${cid}`, (id, m) => {
-      bus.remove(`${base}/d/${cid}/${id}`).catch(() => {});
+    inboxOff = bus.onChildAdded(`${base}/d/${me}`, (id, m) => {
+      bus.remove(`${base}/d/${me}/${id}`).catch(() => {});
       if (!m || typeof m.j !== 'string') return;
       try { onData && onData(JSON.parse(m.j)); } catch (e) { /* messaggio rovinato: ignora */ }
     }, () => {});
@@ -228,21 +259,19 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
   status('connecting');
   getBus().then((b) => {
     bus = b;
+    me = b.uid;
     if (stopped) return;
     offs.push(bus.onConnected((ok) => {
       if (!ok) { status('offline'); return; }
-      bus.set(`${base}/p/${cid}`, true).then(() => bus.onDisconnectRemove(`${base}/p/${cid}`)).catch(() => {});
-      if (hostOn) status('online');
+      if (hostOn) { announce(); status('online'); }
     }));
-    watchInbox();
     watchHost();
-  }).catch(() => status('error'));
+  }).catch((err) => status(err && err.type === 'auth-off' ? 'auth-off' : 'error'));
 
   return {
     send(d) {
       if (!bus || stopped) return;
-      bus.set(`${base}/p/${cid}`, true).catch(() => {});
-      bus.push(`${base}/u`, { f: cid, j: JSON.stringify(d) }).catch(() => {});
+      bus.push(`${base}/u`, { f: me, j: JSON.stringify(d) }).catch(() => {});
     },
     destroy() {
       stopped = true;
@@ -250,20 +279,21 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
       offs.forEach((f) => f());
       if (hostOff) hostOff();
       if (inboxOff) inboxOff();
-      if (bus) bus.remove(`${base}/p/${cid}`).catch(() => {});
+      if (bus && me) bus.remove(`${base}/p/${me}`).catch(() => {});
     },
   };
 }
 
 /* ---------------- finto Firebase per le prove ----------------
    Un albero JSON in localStorage, condiviso tra le schede dello stesso browser.
-   Riproduce quello che usa questo file e le regole principali:
-   - la chiave della stanza si scrive solo se valida e se la stanza non esiste
-     (sono valide tutte le chiavi tranne "sbagliata");
-   - i dati di una stanza si leggono e si scrivono solo se la stanza esiste. */
+   Ogni scheda ha la sua identità (come un telefono diverso). Riproduce le
+   stesse regole di firebase-rules.json, così i test verificano anche quelle.
+   Chiave valida: qualsiasi tranne "sbagliata". */
 
 function mockBus() {
   const KEY = 'pazziatata-mockdb';
+  let uid = sessionStorage.getItem('pazziatata-mock-uid');
+  if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 12); sessionStorage.setItem('pazziatata-mock-uid', uid); }
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const parts = (p) => p.split('/').filter(Boolean);
   const getAt = (tree, p) => parts(p).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
@@ -284,24 +314,60 @@ function mockBus() {
       if (parent[k] && typeof parent[k] === 'object' && !Object.keys(parent[k]).length) delete parent[k];
     }
   }
-  const roomOf = (p) => { const m = /^r\/([A-Z]{6})\/(k|x)(\/|$)/.exec(p); return m ? { code: m[1], part: m[2] } : null; };
-  function allowed(tree, p, v) {
-    const r = roomOf(p);
-    if (!r) return false;
-    const k = getAt(tree, `r/${r.code}/k`);
-    if (r.part === 'k') {
-      if (v === null) return true;
-      return k === undefined && typeof v === 'string' && v !== 'sbagliata';
+  const has = (x) => x !== undefined && x !== null;
+
+  // Stesse condizioni delle regole vere (firebase-rules.json).
+  function canWrite(old, neu, p, v) {
+    const m = /^r\/([A-Z]{6})\/(.*)$/.exec(p);
+    if (!m) return false;
+    const R = `r/${m[1]}`;
+    const rest = m[2];
+    const owner = getAt(old, `${R}/o`);
+    const isOwner = owner === uid;
+    const kOld = getAt(old, `${R}/k`);
+    if (rest === 'k') {
+      if (!has(kOld)) return typeof v === 'string' && v !== 'sbagliata' && v.length <= 40 && getAt(neu, `${R}/o`) === uid;
+      return v === null && isOwner;
     }
-    return k !== undefined || v === null;
+    if (rest === 'o') {
+      if (!has(owner)) return v === uid && has(getAt(neu, `${R}/k`));
+      return v === null && isOwner;
+    }
+    if (rest === 'x') return v === null && isOwner;
+    let q;
+    if (/^x\/h(\/.*)?$/.test(rest)) return isOwner;
+    if ((q = /^x\/p\/([^/]+)$/.exec(rest))) return q[1] === uid && (v === true ? has(kOld) : v === null);
+    if (/^x\/u\/([^/]+)$/.test(rest)) {
+      if (v === null) return isOwner;
+      return has(kOld) && !has(getAt(old, `${R}/${rest}`)) && !!v && v.f === uid && typeof v.j === 'string' && v.j.length <= 4000;
+    }
+    if (/^x\/d\/([^/]+)$/.test(rest)) return v === null && isOwner;
+    if ((q = /^x\/d\/([^/]+)\/([^/]+)$/.exec(rest))) {
+      if (v === null) return isOwner || q[1] === uid;
+      return isOwner && typeof v.j === 'string' && v.j.length <= 50000;
+    }
+    return false;
   }
-  const readable = (p) => { const r = roomOf(p); return !!r && r.part === 'x' && getAt(load(), `r/${r.code}/k`) !== undefined; };
+  function canRead(p) {
+    const tree = load();
+    const m = /^r\/([A-Z]{6})\/(.*)$/.exec(p);
+    if (!m) return false;
+    const R = `r/${m[1]}`;
+    const rest = m[2];
+    const isOwner = getAt(tree, `${R}/o`) === uid;
+    if (rest === 'o') return isOwner;
+    if (/^x\/h(\/.*)?$/.test(rest)) return has(getAt(tree, `${R}/k`));
+    if (/^x\/(u|p)(\/.*)?$/.test(rest)) return isOwner;
+    const d = /^x\/d\/([^/]+)(\/.*)?$/.exec(rest);
+    if (d) return d[1] === uid;
+    return false;
+  }
 
   const listeners = [];
   function notify() {
     const tree = load();
     for (const l of listeners.slice()) {
-      if (!readable(l.path)) {
+      if (!canRead(l.path)) {
         // come Firebase: se i permessi spariscono, l'ascolto viene annullato con un errore
         const i = listeners.indexOf(l);
         if (i >= 0) listeners.splice(i, 1);
@@ -331,14 +397,11 @@ function mockBus() {
   // Le schede scrivono a turno (Web Locks), altrimenti due scritture insieme si perderebbero.
   function writeMany(entries) {
     const apply = () => {
-      const tree = load();
-      // come un update di Firebase: si controllano tutte le scritture prima di applicarle
-      const probe = JSON.parse(JSON.stringify(tree));
-      for (const [p, v] of entries) {
-        if (!allowed(probe, p, v)) throw { code: 'PERMISSION_DENIED' };
-        setAt(probe, p, v);
-      }
-      localStorage.setItem(KEY, JSON.stringify(probe));
+      const old = load();
+      const neu = JSON.parse(JSON.stringify(old));
+      for (const [p, v] of entries) setAt(neu, p, v);
+      for (const [p, v] of entries) if (!canWrite(old, neu, p, v)) throw { code: 'PERMISSION_DENIED' };
+      localStorage.setItem(KEY, JSON.stringify(neu));
       setTimeout(notify, 0);
     };
     if (navigator.locks) return navigator.locks.request(KEY, apply);
@@ -353,7 +416,7 @@ function mockBus() {
   });
   function listen(type, path, cb, onErr) {
     const l = { type, path, cb, onErr, prev: type === 'value' ? undefined : new Set(), vals: {} };
-    if (!readable(path)) { setTimeout(() => onErr && onErr({ code: 'PERMISSION_DENIED' }), 0); return () => {}; }
+    if (!canRead(path)) { setTimeout(() => onErr && onErr({ code: 'PERMISSION_DENIED' }), 0); return () => {}; }
     if (type === 'removed') {
       const cur = getAt(load(), path);
       const obj = cur && typeof cur === 'object' ? cur : {};
@@ -365,10 +428,11 @@ function mockBus() {
     return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
   }
   return {
+    uid,
     set: (p, v) => writeMany([[p, v]]),
     update: (obj) => writeMany(Object.entries(obj)),
     get(p) {
-      if (!readable(p)) return Promise.reject({ code: 'PERMISSION_DENIED' });
+      if (!canRead(p)) return Promise.reject({ code: 'PERMISSION_DENIED' });
       const v = getAt(load(), p);
       return Promise.resolve(v === undefined ? null : v);
     },
@@ -384,3 +448,6 @@ function mockBus() {
     onConnected(cb) { setTimeout(() => cb(true), 0); return () => {}; },
   };
 }
+
+// Solo per le prove automatiche (test/): dà accesso diretto al database finto.
+export const _testBus = () => (useMock() ? getBus() : Promise.reject(new Error('solo con ?net=local')));

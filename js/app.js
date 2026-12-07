@@ -9,13 +9,19 @@ import vietato from './games/vietato.js';
 import chidinoi from './games/chidinoi.js';
 import obbligo from './games/obbligo.js';
 import dueverita from './games/dueverita.js';
+import escape from './games/escape.js';
 
-const GAMES = [impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita];
+const GAMES = [escape, impostore, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica' };
-const isFinale = (gameId, phase) => !!gameId && FINALE[gameId] === phase;
+// (per l'escape room nevica solo se si esce, non quando scade il tempo)
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso' };
+const isFinale = (gameId, st) => {
+  const f = gameId && FINALE[gameId];
+  if (!f || !st) return false;
+  return typeof f === 'function' ? f(st) : f === st.phase;
+};
 const HOST_PID = 'H';
 
 const app = document.getElementById('app');
@@ -258,7 +264,8 @@ function startHost(code) {
   function startGame() {
     const g = G[S.selected];
     const ids = ctx().activeIds();
-    if (ids.length < g.min) { toast(`Per ${g.name} servono almeno ${g.min} giocatori.`); return; }
+    const min = g.minFor ? g.minFor(settingsFor(g.id)) : g.min;
+    if (ids.length < min) { toast(`Per ${g.name} così servono almeno ${min} giocatori.`); return; }
     S.gameId = g.id;
     S.gs = g.setup(ids, settingsFor(g.id), ctx());
     commit();
@@ -314,7 +321,7 @@ function startHost(code) {
         if (!d || typeof d !== 'object') return;
         if (d.t === 'join') {
           const pid = String(d.pid || '').slice(0, 40);
-          if (!pid || pid === HOST_PID) return;
+          if (!/^[a-z0-9]{6,40}$/.test(pid)) return;
           const r = addOrReturn(pid, d.name);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
@@ -349,6 +356,13 @@ function startHost(code) {
             error: 'La chiave del gruppo non è stata accettata.',
             onDone: () => location.reload(),
           });
+          return;
+        }
+        if (err && err.type === 'auth-off') {
+          setTheme('lobby');
+          renderInto(app, () => h('main', { class: 'home' }, h('div', { class: 'home__inner home__inner--narrow' },
+            h('h1', { class: 'display' }, 'Manca un interruttore'),
+            h('p', { class: 'lead' }, 'In Firebase va attivato l\'accesso anonimo: Authentication > Metodo di accesso > Anonimo > Attiva. I passaggi sono nel README.'))));
           return;
         }
         if (err && err.type === 'taken') {
@@ -422,6 +436,7 @@ function startHost(code) {
     const players = live();
     const g = G[S.selected];
     const ready = players.filter((p) => p.connected).length;
+    const gmin = g.minFor ? g.minFor(settingsFor(g.id)) : g.min;
     const hostIn = players.some((p) => p.id === HOST_PID);
 
     const hostName = h('input', { class: 'field', 'data-keep': 'host-name', maxlength: '14', placeholder: 'Il tuo nome', autocomplete: 'off' });
@@ -466,7 +481,7 @@ function startHost(code) {
         }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, `da ${x.min} giocatori`)))),
 
         (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
-          const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; save(); } },
+          const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; commit(); } },
             st.options.map(([v, l]) => h('option', { value: v, selected: settingsFor(g.id)[st.key] === v ? true : null }, l)));
           return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
         })) : null,
@@ -474,8 +489,8 @@ function startHost(code) {
         h('details', { class: 'rules' }, h('summary', null, `Come si gioca a ${g.name}`), h('ol', null, g.rules.map((r) => h('li', null, r)))),
 
         h('div', { class: 'actions' },
-          button(`Inizia ${g.name}`, startGame, { kind: 'primary', disabled: ready < g.min }),
-          ready < g.min ? h('p', { class: 'note' }, `Servono almeno ${g.min} giocatori collegati. Adesso: ${ready}.`) : null),
+          button(`Inizia ${g.name}`, startGame, { kind: 'primary', disabled: ready < gmin }),
+          ready < gmin ? h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`) : null),
       ),
     );
   }
@@ -483,7 +498,7 @@ function startHost(code) {
   let lastFinale = null;
   function renderBoard() {
     setTheme(S.gameId || 'lobby');
-    const fin = S.gs && isFinale(S.gameId, S.gs.phase) ? `${S.gameId}:${S.gs.round || 0}:${S.gs.word || S.gs.pair || ''}` : null;
+    const fin = S.gs && isFinale(S.gameId, S.gs) ? `${S.gameId}:${S.gs.round || 0}:${S.gs.word || S.gs.pair || ''}` : null;
     if (fin && fin !== lastFinale) snow();
     lastFinale = fin;
     renderInto(app, () => h('div', { class: 'board' },
@@ -568,6 +583,7 @@ function startPlayer(code) {
 
   function show() {
     if (lastView) renderPhone(shell, lastView, prev, send, status);
+    else if (status === 'auth-off') waiting('Gioco non ancora pronto', 'Chi ha creato il gioco deve completare la configurazione di Firebase. Riprova più tardi.');
     else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
 
     else waiting('Mi collego', `Entro nella stanza ${code}…`);
@@ -620,8 +636,8 @@ function renderPhone(root, v, prev, send, status) {
     const g = G[v.gameId];
     if (g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { prev.view = v; return; }
   }
-  const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view.phase);
-  if (v.view && isFinale(v.gameId, v.view.phase) && !wasFinale) snow();
+  const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view);
+  if (v.view && isFinale(v.gameId, v.view) && !wasFinale) snow();
   prev.view = v;
   const me = v.P[v.me];
   root.dataset.theme = v.gameId || 'lobby';
