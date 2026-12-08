@@ -369,10 +369,12 @@ function startHost(code) {
     const t = S.players.find((x) => x.id === target);
     if (!t || t.removed) { commit(); return; }
     // il nuovo telefono prende il vecchio posto; il posto provvisorio sparisce
-    const tmp = S.players.find((x) => x.id === c.from);
-    if (tmp && !(S.gs && S.gs.ids && S.gs.ids.includes(c.from))) S.players = S.players.filter((x) => x.id !== c.from);
-    else if (tmp) { tmp.removed = true; tmp.connected = false; }
-    conns.delete(c.from);
+    if (c.from) {
+      const tmp = S.players.find((x) => x.id === c.from);
+      if (tmp && !(S.gs && S.gs.ids && S.gs.ids.includes(c.from))) S.players = S.players.filter((x) => x.id !== c.from);
+      else if (tmp) { tmp.removed = true; tmp.connected = false; }
+      conns.delete(c.from);
+    }
     S.own[target] = c.uid;
     connPid.set(conn.id, target);
     conns.set(target, conn);
@@ -387,7 +389,7 @@ function startHost(code) {
       const t = S.players.find((p) => p.id === c.target);
       return h('div', { class: 'claims__item' },
         token(t, { size: 'sm' }),
-        h('p', null, `Un altro telefono vuole riprendere il posto di ${t.name}. È davvero ${t.name}?`),
+        h('p', null, c.from ? `Un altro telefono vuole riprendere il posto di ${t.name}. È davvero ${t.name}?` : `${t.name} vuole rientrare, ma il telefono non viene riconosciuto. È davvero ${t.name}?`),
         button('Sì, è lui', () => answerSeat(c.target, true), { kind: 'primary' }),
         button('No', () => answerSeat(c.target, false), { kind: 'dark' }));
     }));
@@ -419,7 +421,19 @@ function startHost(code) {
           // un posto appartiene al telefono che l'ha preso: nessuno può entrare al posto di un altro
           // copiandone il codice. Da un altro telefono si rientra solo con il sì di chi tiene il tavolo.
           if (!S.own) S.own = {};
-          if (S.own[pid] && S.own[pid] !== conn.id) { conn.send({ t: 'seat-taken' }); return; }
+          if (S.own[pid] && S.own[pid] !== conn.id) {
+            // stesso posto, telefono che il gioco non riconosce più (succede se il browser
+            // cancella i suoi dati mentre il telefono è bloccato): se il posto è libero, decide il tavolo
+            const was = S.players.find((x) => x.id === pid);
+            if (was && !was.removed && !was.connected && pid !== HOST_PID) {
+              S.claims = (S.claims || []).filter((c) => c.target !== pid);
+              S.claims.push({ target: pid, from: null, uid: conn.id });
+              claimConns.set(pid, conn);
+              conn.send({ t: 'seat-wait' });
+              commit();
+            } else conn.send({ t: 'seat-taken' });
+            return;
+          }
           const r = addOrReturn(pid, d.name);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
@@ -836,6 +850,7 @@ function startPlayer(code) {
         if (d.t === 'error') toast(d.msg);
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
+        if (d.t === 'seat-wait') waiting('Un attimo', 'Il telefono è stato fuori per un po\': chi tiene il tavolo deve confermare che sei tu. Poi riprendi da dove eri.');
         if (d.t === 'seat-taken') { net.destroy(); store.del(pidKey); waiting('Questo posto è già occupato', 'Ricarica la pagina per entrare come nuovo giocatore: da lì potrai chiedere di riprendere il tuo posto.', button('Ricarica', () => location.reload(), { kind: 'primary' })); }
         if (d.t === 'closed') {
           net.destroy();
