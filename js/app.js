@@ -39,6 +39,7 @@ const isFinale = (gameId, st) => {
   return typeof f === 'function' ? f(st) : f === st.phase;
 };
 const HOST_PID = 'H';
+let rawSend = null; // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
 
 // Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
 const MOODS = [
@@ -274,7 +275,7 @@ function startHost(code) {
   }
 
   function viewFor(pid) {
-    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood };
+    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood, seats: S.players.filter((p) => !p.removed && !p.connected && p.id !== pid && p.id !== HOST_PID).map((p) => p.id) };
     if (!S.gameId) return { ...base, screen: 'lobby', selected: S.selected };
     return { ...base, screen: 'game', view: G[S.gameId].view(S.gs, pid, ctx()) };
   }
@@ -347,6 +348,51 @@ function startHost(code) {
     return { p };
   }
 
+  // Rientro da un altro telefono: chi tiene il tavolo deve dire di sì.
+  const claimConns = new Map(); // posto richiesto -> collegamento del nuovo telefono
+  function askSeat(from, conn, target) {
+    const t = S.players.find((x) => x.id === target);
+    if (!t || t.removed || t.connected || target === from || target === HOST_PID) { conn.send({ t: 'error', msg: 'Questo posto non si può riprendere adesso.' }); return; }
+    S.claims = (S.claims || []).filter((c) => c.target !== target && c.from !== from);
+    S.claims.push({ target, from, uid: conn.id });
+    claimConns.set(target, conn);
+    conn.send({ t: 'error', msg: `Richiesta inviata: deve confermare chi tiene il tavolo.` });
+    commit();
+  }
+  function answerSeat(target, ok) {
+    const c = (S.claims || []).find((x) => x.target === target);
+    S.claims = (S.claims || []).filter((x) => x.target !== target);
+    const conn = claimConns.get(target);
+    claimConns.delete(target);
+    if (!c || !conn) { commit(); return; }
+    if (!ok) { conn.send({ t: 'error', msg: 'Chi tiene il tavolo ha detto di no.' }); commit(); return; }
+    const t = S.players.find((x) => x.id === target);
+    if (!t || t.removed) { commit(); return; }
+    // il nuovo telefono prende il vecchio posto; il posto provvisorio sparisce
+    const tmp = S.players.find((x) => x.id === c.from);
+    if (tmp && !(S.gs && S.gs.ids && S.gs.ids.includes(c.from))) S.players = S.players.filter((x) => x.id !== c.from);
+    else if (tmp) { tmp.removed = true; tmp.connected = false; }
+    conns.delete(c.from);
+    S.own[target] = c.uid;
+    connPid.set(conn.id, target);
+    conns.set(target, conn);
+    t.connected = true;
+    conn.send({ t: 'seat', pid: target });
+    commit();
+  }
+  function claimsBar() {
+    const list = (S.claims || []).filter((c) => S.players.some((p) => p.id === c.target));
+    if (!list.length) return null;
+    return h('div', { class: 'claims', role: 'alert' }, list.map((c) => {
+      const t = S.players.find((p) => p.id === c.target);
+      return h('div', { class: 'claims__item' },
+        token(t, { size: 'sm' }),
+        h('p', null, `Un altro telefono vuole riprendere il posto di ${t.name}. È davvero ${t.name}?`),
+        button('Sì, è lui', () => answerSeat(c.target, true), { kind: 'primary' }),
+        button('No', () => answerSeat(c.target, false), { kind: 'dark' }));
+    }));
+  }
+
   function removePlayer(pid) {
     const p = S.players.find((x) => x.id === pid);
     if (!p) return;
@@ -370,10 +416,15 @@ function startHost(code) {
           const pid = String(d.pid || '').slice(0, 40);
           // solo lettere minuscole e cifre, e mai nomi interni di JavaScript come "constructor"
           if (!/^[a-z0-9]{6,40}$/.test(pid) || pid in Object.prototype) return;
+          // un posto appartiene al telefono che l'ha preso: nessuno può entrare al posto di un altro
+          // copiandone il codice. Da un altro telefono si rientra solo con il sì di chi tiene il tavolo.
+          if (!S.own) S.own = {};
+          if (S.own[pid] && S.own[pid] !== conn.id) { conn.send({ t: 'seat-taken' }); return; }
           const r = addOrReturn(pid, d.name);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
           if (old && old.id !== conn.id) connPid.delete(old.id);
+          S.own[pid] = conn.id;
           conns.set(pid, conn);
           connPid.set(conn.id, pid);
           commit();
@@ -381,6 +432,7 @@ function startHost(code) {
         }
         const pid = connPid.get(conn.id);
         if (!pid) { conn.send({ t: 'rejoin' }); return; }
+        if (d.t === 'claim') { askSeat(pid, conn, String(d.target || '')); return; }
         if (d.t === 'act') playerAct(pid, d.a);
         if (d.t === 'leave') removePlayer(pid);
       },
@@ -457,6 +509,7 @@ function startHost(code) {
       ),
       h('div', { class: 'bar__right' },
         stuckBtn(),
+        miniQr(),
         document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
         g && hostIn && wide() && S.dock === false ? button('Mostra il mio gioco', () => { S.dock = true; commit(); }, { kind: 'dark' }) : null,
         g && hostIn && !wide() ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
@@ -489,11 +542,35 @@ function startHost(code) {
     return h('footer', { class: 'scores', 'aria-label': 'Punteggi' }, ids.map((id) => playerChip(Pm[id], { after: String(S.gs.score[id]) })));
   }
 
+  let qrCache = null;
+  function qrSvg() {
+    if (!qrCache) {
+      const qr = qrcode(0, 'M');
+      qr.addData(pageUrl({ r: S.code }));
+      qr.make();
+      qrCache = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    }
+    return qrCache;
+  }
+  // Durante il gioco il QR resta sempre in un angolo: chi arriva tardi entra senza fermare nessuno.
+  let qrBig = false;
+  function miniQr() {
+    if (!S.gameId) return null;
+    return h('button', { type: 'button', class: 'miniqr', 'aria-label': `Fai entrare qualcuno: codice ${S.code.split('').join(' ')}`, onClick: () => { qrBig = true; renderBoard(); } },
+      h('span', { class: 'miniqr__img', html: qrSvg() }), h('span', { class: 'miniqr__code' }, 'Entra', h('br'), S.code));
+  }
+  function bigQr() {
+    if (!qrBig) return null;
+    return h('div', { class: 'qrbig', role: 'dialog', 'aria-label': 'Codice per entrare', onClick: () => { qrBig = false; renderBoard(); } },
+      h('div', { class: 'ticket qrbig__ticket' },
+        h('p', { class: 'ticket__top' }, 'Inquadra e entra'),
+        h('div', { class: 'qr', html: qrSvg() }),
+        h('p', { class: 'ticket__code' }, S.code),
+        h('p', { class: 'note' }, 'Chi entra adesso gioca dal prossimo giro. Tocca per chiudere.')));
+  }
+
   function lobby() {
-    const url = pageUrl({ r: S.code });
-    const qr = qrcode(0, 'M');
-    qr.addData(url);
-    qr.make();
+    const qr = { createSvgTag: () => qrSvg() };
     const players = live();
     const g = G[S.selected];
     const ready = players.filter((p) => p.connected).length;
@@ -624,6 +701,8 @@ function startHost(code) {
     boardFlashK = bk;
     renderInto(app, () => h('div', { class: 'board' },
       header(),
+      claimsBar(),
+      bigQr(),
       h('main', { class: 'board__main' }, S.gameId ? G[S.gameId].board(S.gs, ctx()) : lobby()),
       S.gameId ? scoreStrip() : null,
     ));
@@ -738,6 +817,7 @@ function startPlayer(code) {
     if (!netReady()) { notConfigured(); return; }
     status = 'connecting';
     show();
+    rawSend = (d) => { if (net) net.send(d); };
     net = createClientNet(code, {
       onOpen() { net.send({ t: 'join', pid, name }); },
       onStatus(s) {
@@ -755,6 +835,8 @@ function startPlayer(code) {
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'error') toast(d.msg);
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name });
+        if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
+        if (d.t === 'seat-taken') { net.destroy(); store.del(pidKey); waiting('Questo posto è già occupato', 'Ricarica la pagina per entrare come nuovo giocatore: da lì potrai chiedere di riprendere il tuo posto.', button('Ricarica', () => location.reload(), { kind: 'primary' })); }
         if (d.t === 'closed') {
           net.destroy();
           lastView = null;
@@ -807,6 +889,15 @@ function phoneFlash(v, prev) {
   prev.flashK = k;
 }
 
+// Chi era già al tavolo con un altro telefono (o un altro browser) può chiedere di riprendere il suo posto.
+function seatOffer(v) {
+  const seats = (v.seats || []).filter((id) => v.P[id]);
+  if (!seats.length || !rawSend) return null;
+  return h('div', { class: 'seats' },
+    h('p', { class: 'small-title' }, 'Eri già al tavolo con un altro telefono? Tocca il tuo nome'),
+    h('div', { class: 'tokens tokens--pick' }, seats.map((id) => h('button', { type: 'button', class: 'pickp', onClick: () => rawSend({ t: 'claim', target: id }) }, token(v.P[id], { size: 'sm' }), h('span', null, v.P[id].name)))));
+}
+
 function phoneBody(v, send) {
   if (v.screen === 'lobby') {
     const g = G[v.selected];
@@ -821,12 +912,14 @@ function phoneBody(v, send) {
         h('p', { class: 'kicker' }, 'Prossimo gioco'),
         h('h2', { class: 'phone-title' }, g.name),
         h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r)))),
+      seatOffer(v),
     );
   }
   if (!v.view) {
     return h('div', { class: 'phone-stage phone-stage--center' },
       h('h1', { class: 'display' }, 'Entri al prossimo giro'),
-      h('p', { class: 'lead' }, 'Questo round è già partito. Guarda lo schermo e preparati.'));
+      h('p', { class: 'lead' }, 'Questo round è già partito. Guarda lo schermo e preparati.'),
+      seatOffer(v));
   }
   return G[v.gameId].phone(v.view, send, { P: v.P, me: v.me });
 }

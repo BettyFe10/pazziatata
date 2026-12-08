@@ -1091,3 +1091,18 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .panariello { width: clamp(120px, 16vw, 180px); aspect-ratio: 1.5; border-radius: 0 0 50% 50% / 0 0 80% 80%; background: repeating-linear-gradient(45deg, #C68B4E 0 8px, #A8703A 8px 16px), #B67B42; box-shadow: inset 0 10px 0 rgba(0, 0, 0, .2), 0 8px 0 var(--edge); }
 @media (prefers-reduced-motion: reduce) { .tball.is-new .tball__n, .tball.is-new .tball__voce, .tlast.is-new .tlast__n, .segno.is-fresh, .c__n.is-no { animation: none; } }
 .segno.is-helped { opacity: .55; filter: grayscale(.4); }
+
+/* QR sempre in un angolo durante il gioco */
+.miniqr { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 0; border-radius: 14px; background: #FFFFFF; color: #140F2E; cursor: pointer; box-shadow: 0 5px 0 rgba(20, 15, 46, .45); }
+.miniqr__img { display: block; width: clamp(52px, 4.4vw, 76px); }
+.miniqr__img svg { display: block; width: 100%; height: auto; }
+.miniqr__code { font-weight: 800; font-size: .85rem; letter-spacing: .06em; line-height: 1.15; text-align: left; }
+.miniqr:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+@media (max-width: 999px) { .miniqr { display: none; } }
+.qrbig { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 8, 25, .7); padding: 20px; }
+.qrbig__ticket { width: min(420px, 90vw); position: relative; }
+/* rientro da un altro telefono */
+.claims { position: fixed; z-index: 55; top: 16px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(760px, 92vw); }
+.claims__item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #FFFFFF; color: #140F2E; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 0 rgba(20, 15, 46, .45), 0 20px 50px rgba(0, 0, 0, .3); }
+.claims__item p { flex: 1; min-width: 200px; margin: 0; font-weight: 700; }
+.seats { margin-top: 18px; }
