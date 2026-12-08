@@ -251,3 +251,22 @@ export function splitTeams(ids) {
   return { A: mixed.slice(0, half), B: mixed.slice(half) };
 }
 export const TEAM_NAMES = { A: 'Squadra Sole', B: 'Squadra Luna' };
+
+// Messaggio grande al centro dello schermo ("Colpito!", "Centro per Betty!"):
+// sta sopra a tutto, non sposta niente, sparisce da solo e lo legge anche il lettore di schermo.
+let flashLayer = null;
+let flashTimer = null;
+export function flash(msg, opts = {}) {
+  if (!msg) return;
+  if (!flashLayer) {
+    flashLayer = h('div', { class: 'flash', 'aria-live': 'assertive', 'aria-atomic': 'true' });
+    document.body.append(flashLayer);
+  }
+  clearTimeout(flashTimer);
+  flashLayer.replaceChildren(h('div', { class: 'flash__box is-' + (opts.tone || 'info') + (opts.side ? ' flash__box--side' : '') },
+    h('strong', null, msg.text), msg.sub ? h('span', null, msg.sub) : null));
+  flashLayer.classList.remove('is-on');
+  void flashLayer.offsetWidth; // riparte l'animazione anche se il messaggio arriva subito dopo un altro
+  flashLayer.classList.add('is-on');
+  flashTimer = setTimeout(() => flashLayer.classList.remove('is-on'), opts.ms || 2200);
+}

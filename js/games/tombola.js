@@ -113,11 +113,20 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
+  boardFlash(gs, ctx) {
+    if (!gs.news || !gs.news.length) return null;
+    const names = (ids) => ids.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ');
+    const x = gs.news[gs.news.length - 1];
+    return { k: gs.drawn.length, text: `${x.name}!`, sub: names(x.who), tone: 'big' };
+  },
+
   view(gs, pid) {
     if (!gs.cards[pid]) return null;
     const next = nextPrize(gs);
     const mine = gs.cards[pid].map((g) => count(gs, g));
+    const nw = gs.news.length ? gs.news[gs.news.length - 1] : null;
     return {
+      flash: nw ? { k: gs.drawn.length, text: nw.who.includes(pid) ? `${nw.name}! Tuo` : nw.name, sub: nw.who.includes(pid) ? '' : 'per un altro', tone: nw.who.includes(pid) ? 'big' : 'calm' } : null,
       phase: gs.phase,
       cards: gs.cards[pid],
       drawn: gs.drawn,

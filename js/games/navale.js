@@ -112,6 +112,14 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
+  boardFlash(gs, ctx) {
+    const L = gs.last;
+    if (!L) return null;
+    const n = Object.keys(gs.shots.A).length + Object.keys(gs.shots.B).length;
+    const text = L.res === 'acqua' ? 'Acqua' : L.res === 'colpito' ? 'Colpito!' : `Affondata la nave da ${L.len}!`;
+    return { k: n, text, sub: coord(L.cell), tone: L.res === 'acqua' ? 'calm' : L.res === 'colpito' ? 'hit' : 'big' };
+  },
+
   view(gs, pid) {
     const t = this.teamOf(gs, pid);
     if (!t) return null;
@@ -125,6 +133,13 @@ export default {
       myTurn: gs.phase === 'gioco' && gs.turn === t,
       last: gs.last,
       winner: gs.winner,
+      flash: gs.last ? (() => {
+        const L = gs.last;
+        const mine = L.by === t;
+        const n = Object.keys(gs.shots.A).length + Object.keys(gs.shots.B).length;
+        const text = L.res === 'acqua' ? (mine ? 'Acqua' : 'Ti hanno mancato') : L.res === 'colpito' ? (mine ? 'Colpito!' : 'Ti hanno colpito') : (mine ? 'Affondata!' : 'Ti hanno affondato una nave');
+        return { k: n, text, sub: coord(L.cell), tone: L.res === 'acqua' ? 'calm' : mine ? (L.res === 'colpito' ? 'hit' : 'big') : 'bad' };
+      })() : null,
       left: gs.fleets[other(t)].filter((s) => !s.cells.every((c) => gs.shots[t][c])).map((s) => s.len),
       two: gs.teams.A.length + gs.teams.B.length > 2,
     };

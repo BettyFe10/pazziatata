@@ -120,10 +120,19 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
+  boardFlash(gs, ctx) {
+    if (!gs.news || !gs.news.length) return null;
+    const names = (ids) => ids.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ');
+    const x = gs.news[gs.news.length - 1];
+    return { k: gs.out.length, text: `${x.name}!`, sub: names(x.who), tone: 'big' };
+  },
+
   view(gs, pid) {
     if (!gs.carts[pid]) return null;
     const nx = nextCombo(gs);
-    return { phase: gs.phase, cart: gs.carts[pid], out: gs.out, last: gs.last, news: gs.news, won: gs.won, next: nx ? nx.name : null, score: gs.score[pid] || 0 };
+    const nw = gs.news.length ? gs.news[gs.news.length - 1] : null;
+    const fl = nw ? { k: gs.out.length, text: nw.who.includes(pid) ? `${nw.name}! Tuo` : `${nw.name}`, sub: nw.who.includes(pid) ? '' : 'per un altro', tone: nw.who.includes(pid) ? 'big' : 'calm' } : null;
+    return { flash: fl, phase: gs.phase, cart: gs.carts[pid], out: gs.out, last: gs.last, news: gs.news, won: gs.won, next: nx ? nx.name : null, score: gs.score[pid] || 0 };
   },
 
   board(gs, ctx) {

@@ -1,4 +1,5 @@
-import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS } from './ui.js';
+import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash,
+} from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
 import impostore from './games/impostore.js';
@@ -457,7 +458,8 @@ function startHost(code) {
       h('div', { class: 'bar__right' },
         stuckBtn(),
         document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
-        g && hostIn ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
+        g && hostIn && wide() && S.dock === false ? button('Mostra il mio gioco', () => { S.dock = true; commit(); }, { kind: 'dark' }) : null,
+        g && hostIn && !wide() ? button('Il mio telefono', () => { sheetOpen = true; renderSheet(); }, { kind: 'dark' }) : null,
         g ? button(confirmExit ? 'Sicuro? Tocca ancora' : 'Torna alla sala', () => {
           clearTimeout(exitTimer);
           if (confirmExit) { toLobby(); return; }
@@ -548,6 +550,7 @@ function startHost(code) {
         : h('p', { class: 'note' }, 'Fate inquadrare il QR. I nomi compaiono qui.'),
       hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
         hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
+      hostIn ? null : h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo. Se lo schermo lo vedono anche gli altri, entra con il telefono.'),
       h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'),
       moodPick,
       button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
@@ -593,16 +596,38 @@ function startHost(code) {
   }
 
   let lastFinale = null;
+  let boardFlashK;
+  // Su un computer, chi tiene il tavolo e gioca vede il suo gioco accanto al tavolo, senza aprire niente.
+  const wide = () => window.matchMedia('(min-width: 1100px)').matches;
+  const docked = () => !!S.gameId && live().some((p) => p.id === HOST_PID) && wide() && S.dock !== false;
   function renderBoard() {
     setTheme(S.gameId || 'lobby');
+    const dk = docked();
+    document.body.classList.toggle('has-dock', dk);
+    sheet.classList.toggle('sheet--dock', dk);
+    const mode = dk ? 'dock' : 'over';
+    if (sheet.dataset.mode !== mode) {
+      // si passa dal pannello accanto al foglio a scomparsa o viceversa: si ridisegna da capo
+      if (sheet.dataset.mode === 'dock') sheetOpen = false;
+      sheet.replaceChildren();
+      sheetPrev = { view: null, noFlash: dk };
+      sheet.dataset.mode = mode;
+      if (!sheetOpen) sheet.hidden = true;
+    }
+    if (dk) sheetOpen = true;
     const fin = S.gs && isFinale(S.gameId, S.gs) ? `${S.gameId}:${S.gs.round || 0}:${S.gs.word || S.gs.pair || ''}` : null;
     if (fin && fin !== lastFinale) snow();
     lastFinale = fin;
+    const bf = S.gameId && G[S.gameId].boardFlash ? G[S.gameId].boardFlash(S.gs, ctx()) : null;
+    const bk = bf ? S.gameId + ':' + bf.k : null;
+    if (bk && boardFlashK !== undefined && bk !== boardFlashK) flash(bf, { tone: bf.tone });
+    boardFlashK = bk;
     renderInto(app, () => h('div', { class: 'board' },
       header(),
       h('main', { class: 'board__main' }, S.gameId ? G[S.gameId].board(S.gs, ctx()) : lobby()),
       S.gameId ? scoreStrip() : null,
     ));
+    if (dk) renderSheet();
   }
 
   function renderSheet() {
@@ -612,10 +637,13 @@ function startHost(code) {
     const v = viewFor(HOST_PID);
     let body = sheet.querySelector('.sheet__body');
     if (!body) {
+      const isDock = sheet.dataset.mode === 'dock';
       renderInto(sheet, () => h('div', { class: 'sheet__panel' },
         h('div', { class: 'sheet__top' },
-          h('span', { class: 'small-title' }, 'Solo per i tuoi occhi'),
-          button('Chiudi', () => { sheetOpen = false; sheet.hidden = true; sheetPrev = { view: null }; sheet.replaceChildren(); }, { kind: 'dark' })),
+          h('span', { class: 'small-title' }, isDock ? 'Il tuo gioco' : 'Solo per i tuoi occhi'),
+          isDock
+            ? button('Nascondi', () => { S.dock = false; commit(); }, { kind: 'dark' })
+            : button('Chiudi', () => { sheetOpen = false; sheet.hidden = true; sheetPrev = { view: null }; sheet.replaceChildren(); }, { kind: 'dark' })),
         h('div', { class: 'sheet__body phone' })));
       body = sheet.querySelector('.sheet__body');
     }
@@ -628,6 +656,7 @@ function startHost(code) {
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
   document.addEventListener('fullscreenchange', () => renderBoard());
+  window.matchMedia('(min-width: 1100px)').addEventListener('change', () => renderBoard());
   window.onbeforeunload = (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } };
   keepAwake();
   renderBoard();
@@ -751,8 +780,9 @@ function startPlayer(code) {
 function renderPhone(root, v, prev, send, status) {
   if (v.screen === 'game' && prev.view && prev.view.screen === 'game' && prev.view.gameId === v.gameId && v.view && prev.view.view) {
     const g = G[v.gameId];
-    if (g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { prev.view = v; return; }
+    if (g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); prev.view = v; return; }
   }
+  phoneFlash(v, prev);
   const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view);
   if (v.view && isFinale(v.gameId, v.view) && !wasFinale) snow();
   prev.view = v;
@@ -766,6 +796,15 @@ function renderPhone(root, v, prev, send, status) {
     h('main', { class: 'pbody' }, phoneBody(v, send)),
   ));
   announce(root);
+}
+
+// Gli eventi importanti del gioco (un colpo, un premio) compaiono grandi al centro.
+// Al primo disegno non si mostra niente: chi rientra non deve rivedere l'ultimo messaggio.
+function phoneFlash(v, prev) {
+  const f = v.screen === 'game' && v.view && v.view.flash;
+  const k = f ? v.gameId + ':' + f.k : null;
+  if (k && prev.flashK !== undefined && k !== prev.flashK && !prev.noFlash) flash(f, { tone: f.tone });
+  prev.flashK = k;
 }
 
 function phoneBody(v, send) {

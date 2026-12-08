@@ -37,6 +37,8 @@ function fresh(ids, s) {
     wrong: { A: 0, B: 0 },
     lockUntil: { A: 0, B: 0 },
     skipped: { A: 0, B: 0 },
+    later: { A: [], B: [] }, // enigmi saltati, ancora da risolvere
+    cur: { A: null, B: null }, // enigma saltato su cui si sta tornando (null = si va avanti)
     doneAt: { A: null, B: null },
     phase: 'intro',
     startedAt: null,
@@ -114,15 +116,34 @@ export default {
     if (gs.doneAt[t]) return;
     // "idx" è l'enigma che il telefono aveva davanti: se la squadra è già andata avanti
     // (due risposte giuste quasi insieme, doppio tocco) la richiesta viene ignorata, senza contare un errore.
-    if (a.idx !== gs.prog[t]) return;
+    if (!gs.later) { gs.later = { A: [], B: [] }; gs.cur = { A: null, B: null }; }
+    // tornare a un enigma saltato, o riprendere da dove si era
+    if (a.type === 'open') {
+      if (gs.later[t].includes(a.idx)) gs.cur[t] = a.idx;
+      return;
+    }
+    if (a.type === 'back') { gs.cur[t] = null; return; }
+    const target = gs.cur[t] !== null ? gs.cur[t] : gs.prog[t];
+    if (a.idx !== target) return;
     if (a.type === 'answer') {
       if (gs.lockUntil[t] > now) return { error: `Pausa: ancora ${Math.ceil((gs.lockUntil[t] - now) / 1000)} secondi.` };
-      const z = gs.run[gs.prog[t]];
+      const z = gs.run[target];
       const text = String(a.text || '').slice(0, 60);
       if (!text.trim()) return;
       if (isRight(text, z.answers)) {
+        if (gs.cur[t] !== null) {
+          // enigma saltato risolto: torna indietro un minuto, e si riprende da dove si era
+          gs.later[t] = gs.later[t].filter((x) => x !== target);
+          gs.cur[t] = null;
+          gs.wrong[t] = 0;
+          gs.skipped[t] = Math.max(0, gs.skipped[t] - 1);
+          if (gs.endsAt) gs.endsAt += SKIP_MS / 2;
+          gs.lastLater = { t, title: z.title };
+          return;
+        }
         gs.prog[t] += 1;
         gs.wrong[t] = 0;
+        gs.lastLater = null;
         if (gs.prog[t] >= gs.run.length) {
           gs.doneAt[t] = now;
           if (!gs.two || gs.doneAt.A || gs.doneAt.B) finish(gs, now);
@@ -138,7 +159,7 @@ export default {
       return { error: 'Non è questa. Riprovate.' };
     }
     if (a.type === 'hint') {
-      const i = gs.prog[t];
+      const i = target;
       if (gs.hintShown[t][i] || gs.hintsLeft[t] <= 0) return;
       gs.hintsLeft[t] -= 1;
       gs.hintShown[t][i] = true;
@@ -161,7 +182,9 @@ export default {
       gs.startedAt = now;
       gs.endsAt = now + LEVELS[gs.level].minutes * 60000;
     }
-    if (a.type === 'skip' && gs.phase === 'gioco' && !gs.two && !gs.doneAt.A && a.idx === gs.prog.A) {
+    if (!gs.later) { gs.later = { A: [], B: [] }; gs.cur = { A: null, B: null }; }
+    if (a.type === 'skip' && gs.phase === 'gioco' && !gs.two && !gs.doneAt.A && gs.cur.A === null && a.idx === gs.prog.A) {
+      gs.later.A.push(gs.prog.A);
       gs.prog.A += 1;
       gs.skipped.A += 1;
       gs.endsAt -= SKIP_MS;
@@ -187,8 +210,10 @@ export default {
     const t = teamOf(gs, pid);
     if (!t) return null;
     const story = storyOf(gs);
-    const i = gs.prog[t];
-    const z = gs.run[i];
+    const later = (gs.later && gs.later[t]) || [];
+    const cur = gs.cur ? gs.cur[t] : null;
+    const i = cur !== null && cur !== undefined ? cur : gs.prog[t];
+    const z = gs.run[Math.min(i, gs.run.length - 1)];
     const now = Date.now();
     const base = {
       phase: gs.phase, two: gs.two, team: t, story: story.name, level: LEVELS[gs.level].label,
@@ -208,8 +233,10 @@ export default {
       hint: !done && gs.hintShown[t][i] ? z.hint : null,
       hintsLeft: gs.hintsLeft[t],
       lockLeft: Math.max(0, gs.lockUntil[t] - now),
-      notebook: gs.run.slice(0, i).map((x) => ({ title: x.title, code: x.shown })),
-      lastSolved: i > 0 ? gs.run[i - 1].title : null,
+      notebook: gs.run.slice(0, gs.prog[t]).map((x, k) => ({ title: x.title, code: later.includes(k) ? null : x.shown })),
+      lastSolved: gs.lastLater && gs.lastLater.t === t ? gs.lastLater.title : (gs.prog[t] > 0 && !later.includes(gs.prog[t] - 1) ? gs.run[gs.prog[t] - 1].title : null),
+      later: later.map((k) => ({ idx: k, title: gs.run[k].title })),
+      back: cur !== null && cur !== undefined, mainIdx: gs.prog[t],
       other: gs.two ? gs.prog[t === 'A' ? 'B' : 'A'] : null,
     };
   },
@@ -266,21 +293,23 @@ export default {
           h('div', { class: 'tokens tokens--tight' }, gs.teams[t].map((id) => token(P[id], { size: 'sm' })))))),
         h('p', { class: 'lead lead--center' }, 'Gli enigmi sono sui vostri telefoni. Parlate piano: gli altri ascoltano.'));
     }
-    const i = gs.prog.A;
+    const later = (gs.later && gs.later.A) || [];
+    const back = gs.cur && gs.cur.A !== null;
+    const i = back ? gs.cur.A : gs.prog.A;
     const z = gs.run[i];
     return h('section', { class: 'stage stage--esc' },
       h('div', { class: 'esc-top' },
-        h('ol', { class: 'steps', 'aria-label': `Enigma ${i + 1} di ${gs.run.length}` }, gs.run.map((x, k) => h('li', { class: 'steps__dot' + (k < i ? ' is-done' : k === i ? ' is-now' : '') }, h('span', { class: 'sr-only' }, k < i ? 'risolto' : 'da fare')))),
+        h('ol', { class: 'steps', 'aria-label': `Enigma ${i + 1} di ${gs.run.length}` }, gs.run.map((x, k) => h('li', { class: 'steps__dot' + (later.includes(k) ? ' is-skip' : k < gs.prog.A ? ' is-done' : '') + (k === i ? ' is-now' : '') }, h('span', { class: 'sr-only' }, later.includes(k) ? 'saltato' : k < gs.prog.A ? 'risolto' : 'da fare')))),
         clock),
       h('div', { class: 'esc-card' },
-        h('p', { class: 'kicker' }, `Enigma ${i + 1} di ${gs.run.length}`),
+        h('p', { class: 'kicker' }, back ? `Enigma saltato (${i + 1} di ${gs.run.length}): se lo risolvete vi ridà un minuto` : `Enigma ${i + 1} di ${gs.run.length}`),
         h('h1', { class: 'esc-card__title' }, z.title),
         h('p', { class: 'esc-card__text' }, z.text),
         h('p', { class: 'esc-card__prompt' }, z.prompt),
         z.grid ? gridEl(z.grid) : null,
         gs.hintShown.A[i] ? h('p', { class: 'esc-hint' }, h('strong', null, 'Aiuto: '), z.hint) : null),
-      h('p', { class: 'note' }, `Gli indizi sono divisi tra i vostri telefoni. Aiuti rimasti: ${gs.hintsLeft.A}.`),
-      h('div', { class: 'actions' }, button('Salta questo enigma (−2 minuti)', () => ctx.act({ type: 'skip', idx: i }), { kind: 'ghost' })));
+      h('p', { class: 'note' }, `Gli indizi sono divisi tra i vostri telefoni. Aiuti rimasti: ${gs.hintsLeft.A}.${later.length ? ` Enigmi saltati da riprendere: ${later.length}, si riaprono dal telefono.` : ''}`),
+      back ? null : h('div', { class: 'actions' }, button('Salta questo enigma (−2 minuti, si può riprendere dopo)', () => ctx.act({ type: 'skip', idx: i }), { kind: 'ghost' })));
   },
 
   phone(v, send) {
@@ -301,16 +330,18 @@ export default {
     }
     const timer = h('div', { class: 'esc-phone-top' },
       countdown(v.left, 'countdown--escphone'),
-      h('span', { class: 'esc-count' }, v.done ? 'Fuori!' : `Enigma ${v.idx + 1} di ${v.total}`),
+      h('span', { class: 'esc-count' }, v.done ? 'Fuori!' : v.back ? `Saltato, ${v.idx + 1} di ${v.total}` : `Enigma ${v.idx + 1} di ${v.total}`),
       v.two ? h('span', { class: 'esc-count' }, `Avversari: ${v.other} di ${v.total}`) : null);
     if (v.done) {
       return h('div', { class: 'phone-stage' }, timer, h('h2', { class: 'phone-title' }, 'Siete usciti!'), h('p', { class: 'hint' }, 'Aspettate l\'altra squadra.'));
     }
-    const input = h('input', { class: 'field', 'data-keep': 'esc-ans-' + v.idx, id: 'esc-ans', maxlength: '60', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', placeholder: 'La risposta della squadra', disabled: v.lockLeft > 0 ? true : null });
+    const input = h('input', { class: 'field', 'data-keep': 'esc-ans-' + v.idx + (v.back ? 'b' : ''), id: 'esc-ans', maxlength: '60', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', placeholder: 'La risposta della squadra', disabled: v.lockLeft > 0 ? true : null });
     const submit = (e) => { e.preventDefault(); if (input.value.trim()) send({ type: 'answer', text: input.value, idx: v.idx }); };
     return h('div', { class: 'phone-stage' },
       timer,
-      v.lastSolved ? h('p', { class: 'esc-ok', role: 'status' }, `Risolto: ${v.lastSolved}`) : null,
+      v.lastSolved && !v.back ? h('p', { class: 'esc-ok', role: 'status' }, `Risolto: ${v.lastSolved}`) : null,
+      v.back ? h('div', { class: 'esc-back' }, h('p', null, 'State riprovando un enigma saltato. Se lo risolvete vi torna un minuto.'),
+        button('Torna all\'enigma di prima', () => send({ type: 'back' }), { kind: 'ghost' })) : null,
       h('div', { class: 'esc-pcard' },
         h('h2', { class: 'phone-title' }, v.puzzle.title),
         h('p', { class: 'hint' }, v.puzzle.text),
@@ -326,7 +357,10 @@ export default {
         v.lockLeft > 0 ? h('p', { class: 'hint', role: 'status' }, 'Pausa per troppi errori: ', countdown(v.lockLeft, 'countdown--inline'), ' secondi.') : null,
         h('button', { class: 'btn btn--primary', type: 'submit', disabled: v.lockLeft > 0 ? true : null }, 'Prova')),
       !v.hint ? hintButton(v, send) : null,
+      !v.back && v.later && v.later.length ? h('div', { class: 'esc-later' },
+        h('p', { class: 'small-title' }, 'Enigmi saltati'),
+        v.later.map((x) => button(`Riprova «${x.title}»`, () => send({ type: 'open', idx: x.idx }), { kind: 'option' }))) : null,
       v.notebook.length ? h('details', { class: 'rules' }, h('summary', null, 'Taccuino: codici trovati'),
-        h('ul', { class: 'rules-list' }, v.notebook.map((n) => h('li', null, `${n.title}: ${n.code}`)))) : null);
+        h('ul', { class: 'rules-list' }, v.notebook.map((n) => h('li', null, `${n.title}: ${n.code === null ? 'saltato, ancora da trovare' : n.code}`)))) : null);
   },
 };

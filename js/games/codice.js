@@ -131,6 +131,15 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
+  boardFlash(gs) {
+    const n = gs.guesses.A.length + gs.guesses.B.length;
+    if (!n) return null;
+    const t = gs.guesses.A.length > gs.guesses.B.length ? 'A' : gs.guesses.B.length > gs.guesses.A.length ? 'B' : (gs.first === 'A' ? 'B' : 'A');
+    const g = gs.guesses[t][gs.guesses[t].length - 1];
+    if (!g) return null;
+    return { k: n, text: g.black === LEN ? 'Codice trovato!' : `${g.black} giust${g.black === 1 ? 'o' : 'i'}, ${g.white} spostat${g.white === 1 ? 'o' : 'i'}`, tone: g.black === LEN ? 'big' : 'calm' };
+  },
+
   view(gs, pid) {
     const t = this.teamOf(gs, pid);
     if (!t) return null;
@@ -144,6 +153,7 @@ export default {
       solved: gs.solved,
       winner: gs.winner,
       reveal: gs.phase === 'fine' ? gs.codes[other(t)] : null,
+      flash: gs.guesses[t].length ? (() => { const g = gs.guesses[t][gs.guesses[t].length - 1]; return { k: 'm' + gs.guesses[t].length, text: g.black === LEN ? 'Codice trovato!' : `${g.black} giust${g.black === 1 ? 'o' : 'i'}, ${g.white} spostat${g.white === 1 ? 'o' : 'i'}`, tone: g.black === LEN ? 'big' : 'calm' }; })() : null,
       two: gs.teams.A.length + gs.teams.B.length > 2,
     };
   },
