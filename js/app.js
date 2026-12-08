@@ -916,17 +916,24 @@ function seatOffer(v) {
 function phoneBody(v, send) {
   if (v.screen === 'lobby') {
     const g = G[v.selected];
-    const others = Object.values(v.P).filter((p) => !p.removed && p.id !== v.me);
+    const all = Object.values(v.P).filter((p) => !p.removed);
     const me = v.P[v.me];
-    return h('div', { class: 'phone-stage' },
-      h('div', { class: 'spot' }, token(me, { size: 'xl' })),
-      h('h1', { class: 'display' }, `Ci sei, ${me.name}.`),
-      h('p', { class: 'lead' }, (MOOD_GREET[v.mood] ? MOOD_GREET[v.mood] + ' ' : '') + 'Si parte dallo schermo principale quando ci sono tutti.'),
-      others.length ? h('div', { class: 'tokens tokens--tight' }, others.map((p) => token(p, { size: 'sm' }))) : null,
-      h('div', { class: 'next-game', 'data-game': g.id },
-        h('p', { class: 'kicker' }, 'Prossimo gioco'),
-        h('h2', { class: 'phone-title' }, g.name),
-        h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r)))),
+    return h('div', { class: 'phone-stage plobby' },
+      h('div', { class: 'plobby__me' },
+        token(me, { size: 'lg' }),
+        h('div', null,
+          h('h1', { class: 'plobby__hi' }, `Ci sei, ${me.name}.`),
+          h('p', { class: 'plobby__sub' }, MOOD_GREET[v.mood] || 'Si parte dallo schermo principale.'))),
+      h('div', { class: 'plobby__table' },
+        h('p', { class: 'small-title' }, `Al tavolo: ${all.length}`),
+        h('ul', { class: 'plobby__list' }, all.map((p) => h('li', { class: p.connected === false ? 'is-away' : '' }, token(p, { size: 'sm' }), h('span', null, p.id === v.me ? `${p.name} (tu)` : p.name))))),
+      h('div', { class: 'next-game', 'data-theme': g.id },
+        h('p', { class: 'next-game__k' }, 'Si gioca a'),
+        h('h2', { class: 'next-game__name' }, g.name),
+        h('p', { class: 'next-game__blurb' }, g.blurb),
+        h('details', { class: 'next-game__rules', open: true }, h('summary', null, 'Come si gioca'),
+          h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r))))),
+      h('p', { class: 'plobby__wait' }, 'Si parte quando chi tiene il tavolo preme Inizia.'),
       seatOffer(v),
     );
   }
