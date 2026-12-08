@@ -1,4 +1,4 @@
-import { h, button, token, shuffle } from '../ui.js';
+import { h, button, token, shuffle, waitFor } from '../ui.js';
 import { CARTE } from '../content/obbligo.js';
 
 function deckFor(lvl, kind) {
@@ -98,12 +98,12 @@ export default {
       if (v.mine) {
         return h('div', { class: 'phone-stage' },
           h('h2', { class: 'phone-title' }, 'Tocca a te'),
-          h('div', { class: 'choice' },
+          h('div', { class: 'choice phone-actions' },
             button('Verità', () => send({ type: 'pick', kind: 'verita' }), { kind: 'option', class: 'choice__btn' }),
             button('Obbligo', () => send({ type: 'pick', kind: 'obbligo' }), { kind: 'option', class: 'choice__btn' })),
           h('p', { class: 'hint' }, `I tuoi punti: ${v.score}`));
       }
-      return h('div', { class: 'phone-stage phone-stage--mid' }, h('p', { class: 'hint hint--big' }, `Tocca a ${P[v.turn].name}.`), h('p', { class: 'hint' }, `I tuoi punti: ${v.score}`));
+      return h('div', { class: 'phone-stage phone-stage--mid' }, waitFor(P[v.turn], `Tocca a ${P[v.turn].name}`, 'Sta scegliendo tra verità e obbligo.'), h('p', { class: 'hint wait__foot' }, `I tuoi punti: ${v.score}`));
     }
     if (v.mine) {
       return h('div', { class: 'phone-stage' },
@@ -111,6 +111,6 @@ export default {
         v.swapped ? h('p', { class: 'hint' }, 'Hai già cambiato carta in questo turno.') : button('Cambia carta (una volta)', () => send({ type: 'swap' }), { kind: 'ghost' }),
         h('p', { class: 'hint' }, 'Il gruppo decide dallo schermo principale se l\'hai fatto bene.'));
     }
-    return h('div', { class: 'phone-stage phone-stage--mid' }, h('p', { class: 'hint hint--big' }, `${P[v.turn].name} ha la sua carta. Guarda lo schermo.`));
+    return h('div', { class: 'phone-stage phone-stage--mid' }, waitFor(P[v.turn], `${P[v.turn].name} ha pescato`, null, h('div', { class: 'bigcard bigcard--small bigcard--' + v.kind }, h('span', { class: 'bigcard__kind' }, v.kind === 'verita' ? 'Verità' : 'Obbligo'), h('p', { class: 'bigcard__text' }, v.text))));
   },
 };

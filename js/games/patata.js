@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
 
 // Cose da dire prima di passare la patata: una risposta a testa, senza ripetere quelle già dette.
 export const DI = [
@@ -143,9 +143,8 @@ export default {
       return h('div', { class: 'phone-stage phone-stage--mid' + (me ? ' is-burnt' : '') }, h('h2', { class: 'phone-title' }, me ? 'BUM! Ti sei bruciato' : 'Salvo!'), h('p', { class: 'hint' }, `Bruciature: ${v.burnt}`));
     }
     if (!v.mine) {
-      return h('div', { class: 'phone-stage phone-stage--mid' },
-        h('p', { class: 'hint hint--big' }, `Ce l'ha ${P[v.holder].name}. Tieniti pronto.`),
-        h('p', { class: 'hint' }, `Si dice ${v.di}.`));
+      return h('div', { class: 'phone-stage phone-stage--mid' + (v.hot ? ' phone-hot is-hot' + v.hot : '') },
+        waitFor(P[v.holder], `Ce l'ha ${P[v.holder].name}`, `Si dice ${v.di}. Tieniti pronto: può arrivare a te.`, h('div', { class: 'potato potato--phone potato--small' + (v.hot ? ' is-hot' + v.hot : ''), 'aria-hidden': 'true' })));
     }
     if (v.phase === 'pronti') {
       return h('div', { class: 'phone-stage' },
@@ -157,9 +156,9 @@ export default {
     return h('div', { class: 'phone-stage phone-hot' + (v.hot ? ' is-hot' + v.hot : '') },
       h('div', { class: 'potato potato--phone', 'aria-hidden': 'true' }),
       h('h2', { class: 'phone-title' }, `Di' ${v.di}!`),
-      h('p', { class: 'hint' }, 'Poi tocca a chi la passi:'),
+      h('div', { class: 'phone-actions' }, h('p', { class: 'hint' }, 'Poi tocca a chi la passi:'),
       h('div', { class: 'passto' }, v.others.filter((id) => P[id] && !P[id].removed).map((id) => h('button', {
         type: 'button', class: 'pickp pickp--big', onClick: () => send({ type: 'pass', to: id, n: v.passes, r: v.round }),
-      }, token(P[id], { size: 'sm' }), h('span', null, P[id].name)))));
+      }, token(P[id], { size: 'sm' }), h('span', null, P[id].name))))));
   },
 };

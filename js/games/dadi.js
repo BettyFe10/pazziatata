@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
 
 const NOMI = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei'];
 const PLURALI = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei'];
@@ -129,6 +129,7 @@ export default {
       total: totalDice(gs),
       last: gs.last,
       winner: gs.winner || null,
+      table: gs.order.map((id) => ({ id, n: gs.count[id] })),
     };
   },
 
@@ -185,8 +186,10 @@ export default {
     const head = h('div', null, h('p', { class: 'kicker' }, 'I tuoi dadi (solo tu li vedi)'), mine);
     if (!v.myTurn) {
       return h('div', { class: 'phone-stage' }, head,
-        v.bid ? h('p', { class: 'hint hint--big' }, `Puntata: almeno ${bidText(v.bid)}.`) : null,
-        h('p', { class: 'hint' }, `Tocca a ${P[v.turn].name}. In tutto ci sono ${v.total} dadi${v.jolly ? ', gli uno sono jolly' : ''}.`));
+        waitFor(P[v.turn], `Tocca a ${P[v.turn].name}`, v.bid ? `Puntata da battere: almeno ${bidText(v.bid)}` : 'Deve fare la prima puntata',
+          v.bid ? h('div', { class: 'bid bid--phone' }, h('strong', { class: 'bid__q' }, String(v.bid.q)), die(v.bid.f)) : null),
+        v.table ? h('ul', { class: 'cups cups--phone' }, v.table.map((x) => h('li', { class: 'cup' + (x.id === v.turn ? ' is-turn' : '') + (x.n <= 0 ? ' is-out' : '') }, token(P[x.id], { size: 'sm' }), h('span', { class: 'cup__name' }, P[x.id].name), h('strong', { class: 'cup__n' }, x.n > 0 ? String(x.n) : 'fuori')))) : null,
+        h('p', { class: 'hint wait__foot' }, `In tutto ci sono ${v.total} dadi${v.jolly ? ', gli uno sono jolly' : ''}.`));
     }
     // scelta della puntata: si parte dalla più bassa valida
     const minF = v.jolly ? 2 : 1;
@@ -221,7 +224,7 @@ export default {
     return h('div', { class: 'phone-stage' }, head,
       h('h2', { class: 'phone-title' }, 'Tocca a te'),
       v.bid ? h('p', { class: 'hint' }, `Puntata da battere: almeno ${bidText(v.bid)}. In tutto ci sono ${v.total} dadi.`) : h('p', { class: 'hint' }, `Prima puntata. In tutto ci sono ${v.total} dadi.`),
-      stepper, faces, bidBtn,
-      v.bid ? button('Bugiardo!', () => send({ type: 'call', round: v.round }), { kind: 'danger', class: 'btn--huge' }) : null);
+      h('div', { class: 'phone-actions' }, stepper, faces, bidBtn,
+        v.bid ? button('Bugiardo!', () => send({ type: 'call', round: v.round }), { kind: 'danger', class: 'btn--huge' }) : null));
   },
 };

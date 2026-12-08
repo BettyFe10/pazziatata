@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
 import { SCALE } from '../content/scale.js';
 import { dialSVG } from './onda.js';
 
@@ -147,7 +147,7 @@ export default {
         h('h2', { class: 'phone-title' }, v.phase === 'rivela' ? `+${v.got} punti` : 'Zitto e muto'),
         dialSVG({ dial: v.dial, target: v.target, showTarget: true, small: true }), ends(v.spec));
     }
-    if (v.phase === 'indizio') return h('div', { class: 'phone-stage phone-stage--mid' }, h('p', { class: 'hint hint--big' }, `Aspetta l'indizio di ${P[v.psychic].name}.`));
+    if (v.phase === 'indizio') return h('div', { class: 'phone-stage phone-stage--mid' }, waitFor(P[v.psychic], `Indizio in arrivo`, `${P[v.psychic].name} sta pensando a una parola tra ${SCALE[v.spec][0]} e ${SCALE[v.spec][1]}.`));
     if (v.phase === 'rivela') {
       return h('div', { class: 'phone-stage' }, h('h2', { class: 'phone-title' }, `+${v.got} punti`), dialSVG({ dial: v.dial, target: v.target, showTarget: true, small: true }), ends(v.spec));
     }
@@ -163,8 +163,8 @@ export default {
     range.addEventListener('change', () => { push(); delete range.dataset.dragging; });
     return h('div', { class: 'phone-stage' },
       v.clue ? h('div', { class: 'qcard qcard--small' }, `“${v.clue}”`) : h('p', { class: 'hint' }, 'Indizio detto a voce.'),
-      dialSVG({ dial: v.dial, small: true }), ends(v.spec), range,
-      button('Confermo qui', () => send({ type: 'lock', round: v.round }), { kind: 'primary' }));
+      dialSVG({ dial: v.dial, small: true }), ends(v.spec),
+      h('div', { class: 'phone-actions' }, range, button('Confermo qui', () => send({ type: 'lock', round: v.round }), { kind: 'primary' })));
   },
 
   // come in Onda: mentre la lancetta si muove non si ridisegna tutto

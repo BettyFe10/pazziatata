@@ -1019,3 +1019,27 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .esc-later { display: grid; gap: 8px; margin: 14px 0; }
 .esc-later .small-title { margin: 0; }
 .sheet__body .pwrap::before { display: none; }
+
+/* ---------- telefono: niente mezzo schermo vuoto ---------- */
+/* le decisioni stanno in basso, dove arriva il pollice */
+.phone-actions { margin-top: auto; display: grid; gap: 10px; padding-top: 12px; }
+.phone-actions > .btn { width: 100%; }
+.split.phone-actions { display: grid; grid-template-columns: 1fr 1fr; }
+/* le attese: chi sta giocando, grande e al centro */
+.phone-stage--mid { justify-content: center; text-align: center; }
+.phone-stage--mid .phone-title { font-size: clamp(2rem, 9vw, 2.8rem); }
+.phone-stage--mid .hint--big { font-size: clamp(1.4rem, 6vw, 1.8rem); }
+.wait { flex: 1; display: grid; justify-items: center; align-content: center; gap: 10px; text-align: center; padding: 8px 0; }
+.wait .token--xl { margin-bottom: 6px; }
+.wait__title { margin: 0; font-weight: 800; font-stretch: 80%; font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.02; text-wrap: balance; }
+.wait__sub { margin: 0; font-size: 1.15rem; line-height: 1.35; max-width: 30ch; opacity: .92; }
+.wait__foot { text-align: center; }
+.wait .bigcard { width: 100%; text-align: left; margin-top: 8px; }
+.bid--phone { justify-content: center; margin: 4px 0 0; }
+.bid--phone .bid__q { font-size: 4rem; }
+.bid--phone .die { width: 70px; height: 70px; }
+.cups--phone { margin: 0; gap: 8px; justify-content: center; }
+.cups--phone .cup { padding: 4px 12px 4px 4px; }
+.potato--small { width: 110px; margin: 10px auto 0; }
+.phone-hot > .potato--phone { width: clamp(150px, 46vw, 210px); margin-top: 12px; }
+.phone-actions .hint { margin: 0; }

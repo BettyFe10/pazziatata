@@ -175,7 +175,7 @@ export default {
           h('ul', { class: 'taboo__list', 'aria-labelledby': 'vietate' }, v.card.no.map((n) => h('li', null, n))));
         if (v.role === 'giver') {
           return h('div', { class: 'phone-stage' }, timer, card,
-            h('div', { class: 'split' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
+            h('div', { class: 'split phone-actions' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
         }
         return h('div', { class: 'phone-stage' }, timer, card,
           button('Parola vietata!', () => send({ type: 'buzz', n: v.n }), { kind: 'danger', class: 'btn--huge' }));

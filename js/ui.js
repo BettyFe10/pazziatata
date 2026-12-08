@@ -270,3 +270,12 @@ export function flash(msg, opts = {}) {
   flashLayer.classList.add('is-on');
   flashTimer = setTimeout(() => flashLayer.classList.remove('is-on'), opts.ms || 2200);
 }
+
+// Schermata di attesa sul telefono: chi sta giocando, in grande, al centro dello schermo.
+export function waitFor(p, title, sub, extra) {
+  return h('div', { class: 'wait' },
+    p ? token(p, { size: 'xl' }) : null,
+    h('p', { class: 'wait__title' }, title),
+    sub ? h('p', { class: 'wait__sub' }, sub) : null,
+    extra || null);
+}

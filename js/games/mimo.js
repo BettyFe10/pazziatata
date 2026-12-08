@@ -171,7 +171,7 @@ export default {
         const card = h('div', { class: 'taboo taboo--mimo' }, h('p', { class: 'taboo__label' }, 'Mima'), h('strong', { class: 'taboo__word' }, v.card));
         if (v.role === 'giver') {
           return h('div', { class: 'phone-stage' }, timer, card,
-            h('div', { class: 'split' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
+            h('div', { class: 'split phone-actions' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
         }
       }
       return h('div', { class: 'phone-stage phone-stage--mid' }, timer,

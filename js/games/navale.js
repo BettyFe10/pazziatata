@@ -174,7 +174,7 @@ export default {
         seaGrid({ fleet: v.fleet, shots: {}, small: true }),
         v.ready
           ? h('p', { class: 'hint hint--big' }, v.otherReady ? 'Si parte!' : 'Pronti. Aspettate l\'altro.')
-          : h('div', { class: 'split' }, button('Rimescola', () => send({ type: 'shuffle' }), { kind: 'option' }), button('Pronti', () => send({ type: 'ready' }), { kind: 'primary' })));
+          : h('div', { class: 'split phone-actions' }, button('Rimescola', () => send({ type: 'shuffle' }), { kind: 'option' }), button('Pronti', () => send({ type: 'ready' }), { kind: 'primary' })));
     }
     const L = v.last;
     const news = L ? (L.by === v.team
