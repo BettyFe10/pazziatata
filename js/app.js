@@ -550,7 +550,7 @@ function startHost(code) {
         : h('p', { class: 'note' }, 'Fate inquadrare il QR. I nomi compaiono qui.'),
       hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
         hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
-      hostIn ? null : h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo. Se lo schermo lo vedono anche gli altri, entra con il telefono.'),
+      hostIn ? null : h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo.'),
       h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'),
       moodPick,
       button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
