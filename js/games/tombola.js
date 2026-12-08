@@ -71,13 +71,34 @@ function checkPrizes(gs) {
   return news.length > 0;
 }
 
+// Prima di estrarre il numero nuovo, il tavolo copre quelli che qualcuno si è dimenticato.
+// I premi che ne escono valgono, ma solo se nessuno li ha fatti prima.
+function catchUp(gs) {
+  let any = false;
+  for (const id of gs.ids) {
+    (gs.cards[id] || []).forEach((g, ci) => {
+      const m = gs.marks[id][ci];
+      for (const n of values(g)) {
+        if (gs.drawn.includes(n) && !m.includes(n)) {
+          m.push(n);
+          (gs.helped[id] || (gs.helped[id] = {}))[ci + ':' + n] = true;
+          any = true;
+        }
+      }
+    });
+  }
+  if (any) checkPrizes(gs);
+}
+
 function draw(gs) {
   if (gs.phase !== 'gioco' || !gs.bag.length) return;
+  let caught = [];
+  if (!gs.auto && gs.aiuto) { gs.news = []; catchUp(gs); caught = gs.news; if (gs.phase !== 'gioco') return; }
   const n = gs.bag.pop();
   gs.drawn.push(n);
   gs.last = n;
   gs.lastAt = Date.now();
-  gs.news = [];
+  gs.news = caught;
   if (gs.auto) checkPrizes(gs);
 }
 
@@ -97,15 +118,15 @@ function begin(gs) {
 
 /* ---------- disegni ---------- */
 // Il segnalino sopra al numero: un po' storto, ogni volta in modo diverso ma sempre uguale per lo stesso numero.
-function segno(kind, n, fresh) {
+function segno(kind, n, fresh, helped) {
   const rot = ((n * 47) % 70) - 35;
-  return h('span', { class: `segno segno--${kind}${fresh ? ' is-fresh' : ''}`, style: { '--rot': rot + 'deg' }, 'aria-hidden': 'true' });
+  return h('span', { class: `segno segno--${kind}${fresh ? ' is-fresh' : ''}${helped ? ' is-helped' : ''}`, style: { '--rot': rot + 'deg' }, 'aria-hidden': 'true' });
 }
 let lastSeenN = null; // ultimo numero già visto sul telefono
 const seen = new Set(); // segni già visti sul telefono: l'animazione parte solo per quelli nuovi
 
 function cartellaEl(grid, opts = {}) {
-  const { on = new Set(), drawn = new Set(), last, kind, onTap, label, small, key = '' } = opts;
+  const { on = new Set(), drawn = new Set(), last, kind, onTap, label, small, key = '', helped = () => false } = opts;
   return h('table', { class: 'cartella' + (small ? ' cartella--small' : ''), 'aria-label': label },
     h('tbody', null, grid.map((row) => h('tr', null, row.map((n) => {
       if (!n) return h('td', { class: 'c__empty', 'aria-hidden': 'true' });
@@ -114,7 +135,7 @@ function cartellaEl(grid, opts = {}) {
       const sk = key + ':' + n;
       const fresh = isOn && !seen.has(sk);
       if (isOn) seen.add(sk);
-      const inner = [h('span', { class: 'c__num' }, String(n)), isOn && kind ? segno(kind, n, fresh) : null];
+      const inner = [h('span', { class: 'c__num' }, String(n)), isOn && kind ? segno(kind, n, fresh, helped(n)) : null];
       if (onTap && !isOn) {
         return h('td', { class: cls }, h('button', { type: 'button', class: 'c__tap', 'aria-label': drawn.has(n) ? `Segna il ${n}` : `${n}, non è ancora uscito`, onClick: (e) => onTap(n, e.currentTarget) }, inner));
       }
@@ -132,12 +153,12 @@ export default {
   rules: [
     'Prima si scelgono le cartelle sul telefono, e il segnalino: nocciolina, scorza di mandarino o fagiolo.',
     'Chi tiene il tavolo estrae i numeri. Sulla TV compare anche la smorfia napoletana.',
-    'Ognuno si segna da solo i numeri usciti, toccandoli sulla cartella. Chi si distrae e non segna rischia che un altro faccia il premio prima di lui.',
+    'Ognuno si segna da solo i numeri usciti, toccandoli sulla cartella. Chi si distrae rischia che un altro faccia il premio prima di lui: i numeri dimenticati li copre il tavolo solo quando esce quello dopo.',
     'Premi in ordine: ambo, terno, quaterna e cinquina sulla stessa riga, poi tombola con tutta la cartella. Li controlla il tavolo: si può segnare solo un numero uscito.',
   ],
   settings: [
     { key: 'cart', label: 'Cartelle al massimo', def: '3', options: [['1', '1'], ['2', '2'], ['3', '3'], ['6', '6']] },
-    { key: 'segna', label: 'Numeri', def: 'mano', options: [['mano', 'Ognuno se li segna da solo'], ['auto', 'Si segnano da soli']] },
+    { key: 'segna', label: 'Numeri', def: 'mano', options: [['mano', 'Ognuno se li segna; quelli dimenticati li copre il tavolo al numero dopo'], ['severa', 'Ognuno se li segna, e chi si dimentica peggio per lui'], ['auto', 'Si segnano da soli']] },
     { key: 'smorfia', label: 'Smorfia', def: 'tutta', options: [['tutta', 'Tutta, come a casa'], ['famiglie', 'Per famiglie, senza doppi sensi'], ['no', 'Senza smorfia']] },
   ],
 
@@ -146,6 +167,8 @@ export default {
       ids, s,
       max: Math.max(1, Math.min(6, Number(s.cart) || 3)),
       auto: s.segna === 'auto',
+      aiuto: s.segna !== 'severa' && s.segna !== 'auto',
+      helped: {},
       famiglie: s.smorfia === 'famiglie',
       smorfia: s.smorfia !== 'no',
       offers: Object.fromEntries(ids.map((id) => [id, Array.from({ length: OFFERTE }, cartella)])),
@@ -220,6 +243,8 @@ export default {
       phase: gs.phase, auto: gs.auto, seg: gs.seg[pid],
       cards: gs.cards[pid] || [],
       marks: gs.auto ? null : gs.marks[pid],
+      helped: gs.helped ? gs.helped[pid] || {} : {},
+      aiuto: !!gs.aiuto,
       drawn: gs.drawn,
       last: gs.last,
       voce: gs.smorfia && gs.last ? voce(gs, gs.last) : null,
@@ -320,7 +345,7 @@ export default {
     };
     const cards = v.cards.map((g, ci) => cartellaEl(g, {
       on: v.auto ? drawn : new Set(v.marks[ci]), drawn, last: v.last, kind: v.auto ? 'auto' : v.seg,
-      onTap: v.auto || v.phase === 'fine' ? null : tap(ci), label: `Cartella ${ci + 1}`, key: ctx.me + ci,
+      onTap: v.auto || v.phase === 'fine' ? null : tap(ci), label: `Cartella ${ci + 1}`, key: ctx.me + ci, helped: (n) => !!(v.helped && v.helped[ci + ':' + n]),
     }));
     if (v.phase === 'fine') {
       return h('div', { class: 'phone-stage' }, h('h2', { class: 'phone-title' }, 'Tombola!'), h('p', { class: 'hint hint--big' }, `Hai fatto ${v.score} punti.`), cards);
@@ -329,7 +354,7 @@ export default {
       v.last
         ? h('div', { class: 'tlast' + (v.last !== lastSeenN ? ' is-new' : '') }, h('strong', { class: 'tlast__n' }, String(v.last)), v.voce ? h('span', null, v.voce.n, h('br'), h('small', null, v.voce.it)) : null)
         : h('p', { class: 'hint hint--big' }, 'Si aspetta il primo numero.'),
-      h('p', { class: 'hint' }, v.next ? `Si gioca per: ${v.next}.${v.auto ? '' : ' Tocca i numeri usciti per segnarli.'}` : ''),
+      h('p', { class: 'hint' }, v.next ? `Si gioca per: ${v.next}.${v.auto ? '' : v.aiuto ? ' Tocca i numeri usciti: quelli che ti scappano li copre il tavolo al numero dopo.' : ' Tocca i numeri usciti per segnarli.'}` : ''),
       h('div', { class: 'cards' }, cards), (() => { if (fresh) setTimeout(() => { lastSeenN = v.last; }, 0); return null; })());
   },
 };
