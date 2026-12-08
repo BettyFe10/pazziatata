@@ -113,12 +113,12 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
   },
 
-  view(gs, pid) {
+  view(gs, pid, ctx) {
     if (!gs.ids.includes(pid)) return null;
     const writing = gs.phase === 'scrivi' || gs.phase === 'stop';
     return {
       phase: gs.phase, round: gs.round, rounds: gs.rounds, letter: gs.letter, cats: gs.cats,
-      left: writing ? gs.endsAt - Date.now() : 0, stopBy: gs.stopBy,
+      left: writing ? gs.endsAt - Date.now() : 0, stopBy: gs.stopBy, stopByName: gs.stopBy && ctx && ctx.P && ctx.P[gs.stopBy] ? ctx.P[gs.stopBy].name : null,
       mine: gs.ans[pid],
       // le risposte degli altri si vedono solo quando si è smesso di scrivere
       all: writing ? null : gs.ans,
@@ -182,16 +182,16 @@ export default {
       let timer = null;
       const collect = () => Object.fromEntries(v.cats.map((c) => [c, inputs[c].value]));
       const push = (stop) => { clearTimeout(timer); send({ type: 'fill', r: v.round, ans: collect(), stop: !!stop }); };
-      const stopBtn = button('Stop!', () => push(true), { kind: 'primary', class: 'btn--huge' });
+      const stopBtn = button('Stop!', () => push(true), { kind: 'primary', class: 'btn--huge ncc-stopbtn' });
       const check = () => {
         const all = v.cats.every((c) => valida(inputs[c].value, v.letter));
-        stopBtn.disabled = !all || v.phase === 'stop';
+        stopBtn.disabled = !all || v.phase === 'stop' || stopBtn.dataset.locked === '1';
       };
       const fields = v.cats.map((c, i) => {
         const id = `ncc-${v.round}-${i}`;
         const inp = h('input', { class: 'field ncc-field', id, 'data-keep': id, maxlength: '40', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: i === v.cats.length - 1 ? 'done' : 'next', placeholder: `${c} con la ${v.letter}` });
         if (v.mine && typeof v.mine[c] === 'string' && !inp.value) inp.value = v.mine[c];
-        inp.addEventListener('input', () => { check(); clearTimeout(timer); timer = setTimeout(() => push(false), 500); });
+        inp.addEventListener('input', () => { check(); clearTimeout(timer); timer = setTimeout(() => push(false), v.phase === 'stop' || stopBtn.dataset.locked === '1' ? 150 : 500); });
         inp.addEventListener('blur', () => push(false));
         inputs[c] = inp;
         return h('label', { class: 'ncc-row', for: id }, h('span', null, c), inp);
@@ -199,7 +199,7 @@ export default {
       queueMicrotask(check);
       return h('div', { class: 'phone-stage' },
         h('div', { class: 'ncc-top' }, h('span', { class: 'ncc-letter ncc-letter--phone' }, v.letter), countdown(v.left, 'countdown--phone')),
-        v.phase === 'stop' ? h('p', { class: 'alert', role: 'alert' }, `${P[v.stopBy].name} ha detto Stop! Hai 10 secondi.`) : null,
+        v.phase === 'stop' ? h('p', { class: 'alert ncc-stop', role: 'alert' }, `${v.stopByName || P[v.stopBy].name} ha detto Stop! Hai 10 secondi.`) : null,
         h('div', { class: 'ncc-form' }, fields),
         stopBtn,
         h('p', { class: 'hint' }, 'Stop si accende quando hai riempito tutte le colonne con la lettera giusta.'));
@@ -224,9 +224,21 @@ export default {
   },
 
   // mentre si scrive, gli aggiornamenti degli altri non devono ridisegnare i campi
+  // Mentre si scrive (anche negli ultimi 10 secondi dopo lo Stop) i campi non si ridisegnano mai:
+  // ridisegnarli chiuderebbe la tastiera a chi sta scrivendo.
   patchPhone(root, v, prev) {
-    if (!prev || prev.phase !== v.phase || prev.round !== v.round) return false;
-    if (v.phase === 'scrivi') return true;
-    return false;
+    const writing = (x) => x.phase === 'scrivi' || x.phase === 'stop';
+    if (!prev || prev.round !== v.round || !writing(prev) || !writing(v)) return false;
+    const cd = root.querySelector('.countdown');
+    if (cd) cd.dataset.deadline = String(Date.now() + Math.max(0, v.left));
+    if (v.phase === 'stop' && !root.querySelector('.ncc-stop')) {
+      const who = v.stopByName || 'Qualcuno';
+      const top = root.querySelector('.ncc-top');
+      const al = h('p', { class: 'alert ncc-stop', role: 'alert' }, `${who} ha detto Stop! Hai 10 secondi.`);
+      if (top) top.after(al);
+      const st = root.querySelector('.ncc-stopbtn');
+      if (st) { st.dataset.locked = '1'; st.disabled = true; }
+    }
+    return true;
   },
 };
