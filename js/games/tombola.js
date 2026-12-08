@@ -1,4 +1,4 @@
-import { h, button, playerChip, shuffle } from '../ui.js';
+import { h, button, playerChip, shuffle, token } from '../ui.js';
 import { SMORFIA } from '../content/smorfia.js';
 
 export const PREMI = [
@@ -9,60 +9,76 @@ export const PREMI = [
   { k: 15, name: 'Tombola', pts: 6 },
 ];
 
+// Segnalini per coprire i numeri, come sul tavolo di casa.
+export const SEGNI = [
+  { id: 'nocciolina', name: 'Nocciolina' },
+  { id: 'mandarino', name: 'Scorza di mandarino' },
+  { id: 'fagiolo', name: 'Fagiolo' },
+];
+const OFFERTE = 6; // cartelle tra cui scegliere
+
 // Cartella classica: 3 righe e 9 colonne, 5 numeri per riga; la colonna dice la decina
 // (1-9, 10-19, ... 80-90).
-export function cartella(rand = Math.random) {
-  for (;;) {
-    const rows = [0, 1, 2].map(() => shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5).sort((a, b) => a - b));
-    const grid = [[], [], []].map(() => Array(9).fill(0));
-    let ok = true;
-    for (let c = 0; c < 9 && ok; c++) {
-      const lo = c === 0 ? 1 : c * 10;
-      const hi = c === 8 ? 90 : c * 10 + 9;
-      const who = [0, 1, 2].filter((r) => rows[r].includes(c));
-      if (!who.length) continue;
-      const pool = shuffle(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, who.length).sort((a, b) => a - b);
-      who.forEach((r, i) => { grid[r][c] = pool[i]; });
-    }
-    if (ok) return grid;
+export function cartella() {
+  const rows = [0, 1, 2].map(() => shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5).sort((a, b) => a - b));
+  const grid = [[], [], []].map(() => Array(9).fill(0));
+  for (let c = 0; c < 9; c++) {
+    const lo = c === 0 ? 1 : c * 10;
+    const hi = c === 8 ? 90 : c * 10 + 9;
+    const who = [0, 1, 2].filter((r) => rows[r].includes(c));
+    if (!who.length) continue;
+    const pool = shuffle(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, who.length).sort((a, b) => a - b);
+    who.forEach((r, i) => { grid[r][c] = pool[i]; });
   }
+  return grid;
 }
 
 const values = (grid) => grid.flat().filter(Boolean);
 
-// quanti numeri usciti ha la riga migliore, e quanti in tutto
-function count(gs, grid) {
+// numeri coperti su una cartella: segnati a mano, oppure tutti quelli usciti se si gioca in automatico
+function covered(gs, id, ci) {
+  if (gs.auto) return new Set(gs.drawn);
+  return new Set((gs.marks[id] && gs.marks[id][ci]) || []);
+}
+function count(gs, id, ci) {
+  const grid = gs.cards[id][ci];
+  const on = covered(gs, id, ci);
   let best = 0;
-  for (const row of grid) best = Math.max(best, row.filter((n) => n && gs.drawn.includes(n)).length);
-  const all = values(grid).filter((n) => gs.drawn.includes(n)).length;
-  return { best, all };
+  for (const row of grid) best = Math.max(best, row.filter((n) => n && on.has(n)).length);
+  return { best, all: values(grid).filter((n) => on.has(n)).length };
 }
 
 function nextPrize(gs) { return PREMI.find((p) => !gs.won[p.name]); }
+
+// Assegna i premi maturati. In manuale vince chi segna per primo: chi si distrae, perde il turno.
+function checkPrizes(gs) {
+  const news = [];
+  for (;;) {
+    const p = nextPrize(gs);
+    if (!p) break;
+    const winners = gs.ids.filter((id) => gs.cards[id] && gs.cards[id].some((g, ci) => {
+      const { best, all } = count(gs, id, ci);
+      return (p.k === 15 ? all : best) >= p.k;
+    }));
+    if (!winners.length) break;
+    gs.won[p.name] = { who: winners, n: gs.last };
+    winners.forEach((id) => { gs.score[id] = (gs.score[id] || 0) + p.pts; });
+    news.push({ name: p.name, who: winners });
+    gs.prizeN = (gs.prizeN || 0) + 1;
+    if (p.k === 15) { gs.phase = 'fine'; break; }
+  }
+  if (news.length) gs.news = news;
+  return news.length > 0;
+}
 
 function draw(gs) {
   if (gs.phase !== 'gioco' || !gs.bag.length) return;
   const n = gs.bag.pop();
   gs.drawn.push(n);
   gs.last = n;
+  gs.lastAt = Date.now();
   gs.news = [];
-  // un premio va a tutti quelli che lo fanno con lo stesso numero; poi si passa al successivo
-  for (;;) {
-    const p = nextPrize(gs);
-    if (!p) break;
-    const winners = [];
-    for (const id of gs.ids) {
-      for (let c = 0; c < gs.cards[id].length; c++) {
-        const { best, all } = count(gs, gs.cards[id][c]);
-        if ((p.k === 15 ? all : best) >= p.k && !winners.includes(id)) winners.push(id);
-      }
-    }
-    if (!winners.length) break;
-    gs.won[p.name] = { who: winners, n };
-    winners.forEach((id) => { gs.score[id] = (gs.score[id] || 0) + p.pts; });
-    gs.news.push({ name: p.name, who: winners });
-    if (p.k === 15) { gs.phase = 'fine'; break; }
-  }
+  if (gs.auto) checkPrizes(gs);
 }
 
 const voce = (gs, n) => {
@@ -71,80 +87,162 @@ const voce = (gs, n) => {
   return v;
 };
 
+function begin(gs) {
+  for (const id of gs.ids) {
+    if (!gs.cards[id]) gs.cards[id] = [gs.offers[id][0]];
+    gs.marks[id] = gs.cards[id].map(() => []);
+  }
+  gs.phase = 'gioco';
+}
+
+/* ---------- disegni ---------- */
+// Il segnalino sopra al numero: un po' storto, ogni volta in modo diverso ma sempre uguale per lo stesso numero.
+function segno(kind, n, fresh) {
+  const rot = ((n * 47) % 70) - 35;
+  return h('span', { class: `segno segno--${kind}${fresh ? ' is-fresh' : ''}`, style: { '--rot': rot + 'deg' }, 'aria-hidden': 'true' });
+}
+let lastSeenN = null; // ultimo numero già visto sul telefono
+const seen = new Set(); // segni già visti sul telefono: l'animazione parte solo per quelli nuovi
+
+function cartellaEl(grid, opts = {}) {
+  const { on = new Set(), drawn = new Set(), last, kind, onTap, label, small, key = '' } = opts;
+  return h('table', { class: 'cartella' + (small ? ' cartella--small' : ''), 'aria-label': label },
+    h('tbody', null, grid.map((row) => h('tr', null, row.map((n) => {
+      if (!n) return h('td', { class: 'c__empty', 'aria-hidden': 'true' });
+      const isOn = on.has(n);
+      const cls = 'c__n' + (isOn ? ' is-on' : '') + (n === last ? ' is-last' : '');
+      const sk = key + ':' + n;
+      const fresh = isOn && !seen.has(sk);
+      if (isOn) seen.add(sk);
+      const inner = [h('span', { class: 'c__num' }, String(n)), isOn && kind ? segno(kind, n, fresh) : null];
+      if (onTap && !isOn) {
+        return h('td', { class: cls }, h('button', { type: 'button', class: 'c__tap', 'aria-label': drawn.has(n) ? `Segna il ${n}` : `${n}, non è ancora uscito`, onClick: (e) => onTap(n, e.currentTarget) }, inner));
+      }
+      return h('td', { class: cls, 'aria-label': isOn ? `${n}, segnato` : String(n) }, inner);
+    })))));
+}
+
 export default {
   id: 'tombola',
   name: 'Tombola',
-  blurb: 'Quella di Natale, con le cartelle sul telefono e la smorfia sulla TV.',
+  blurb: 'Quella di Natale: ti scegli le cartelle, ti segni i numeri con la nocciolina, e la smorfia esce sulla TV.',
   min: 2,
   max: 16,
   duo: true,
   rules: [
-    'Ognuno ha le sue cartelle sul telefono. I numeri usciti si segnano da soli.',
+    'Prima si scelgono le cartelle sul telefono, e il segnalino: nocciolina, scorza di mandarino o fagiolo.',
     'Chi tiene il tavolo estrae i numeri. Sulla TV compare anche la smorfia napoletana.',
-    'Premi in ordine: ambo, terno, quaterna e cinquina sulla stessa riga, poi tombola con tutta la cartella.',
-    'Li controlla il tavolo: niente discussioni. Se due fanno lo stesso premio con lo stesso numero, vincono tutti e due.',
+    'Ognuno si segna da solo i numeri usciti, toccandoli sulla cartella. Chi si distrae e non segna rischia che un altro faccia il premio prima di lui.',
+    'Premi in ordine: ambo, terno, quaterna e cinquina sulla stessa riga, poi tombola con tutta la cartella. Li controlla il tavolo: si può segnare solo un numero uscito.',
   ],
   settings: [
-    { key: 'cart', label: 'Cartelle a testa', def: '2', options: [['1', '1'], ['2', '2'], ['3', '3']] },
+    { key: 'cart', label: 'Cartelle al massimo', def: '3', options: [['1', '1'], ['2', '2'], ['3', '3'], ['6', '6']] },
+    { key: 'segna', label: 'Numeri', def: 'mano', options: [['mano', 'Ognuno se li segna da solo'], ['auto', 'Si segnano da soli']] },
     { key: 'smorfia', label: 'Smorfia', def: 'tutta', options: [['tutta', 'Tutta, come a casa'], ['famiglie', 'Per famiglie, senza doppi sensi'], ['no', 'Senza smorfia']] },
   ],
 
   setup(ids, s) {
-    const nc = Math.max(1, Math.min(3, Number(s.cart) || 2));
     return {
       ids, s,
+      max: Math.max(1, Math.min(6, Number(s.cart) || 3)),
+      auto: s.segna === 'auto',
       famiglie: s.smorfia === 'famiglie',
       smorfia: s.smorfia !== 'no',
-      cards: Object.fromEntries(ids.map((id) => [id, Array.from({ length: nc }, () => cartella())])),
+      offers: Object.fromEntries(ids.map((id) => [id, Array.from({ length: OFFERTE }, cartella)])),
+      picked: Object.fromEntries(ids.map((id) => [id, [0]])),
+      seg: Object.fromEntries(ids.map((id, i) => [id, SEGNI[i % SEGNI.length].id])),
+      cards: Object.fromEntries(ids.map((id) => [id, null])),
+      marks: {},
+      ready: {},
       bag: shuffle(Array.from({ length: 90 }, (_, i) => i + 1)),
-      drawn: [],
-      last: null,
-      news: [],
-      won: {},
+      drawn: [], last: null, lastAt: 0, news: [], won: {}, prizeN: 0,
       score: Object.fromEntries(ids.map((id) => [id, 0])),
-      phase: 'gioco',
+      phase: 'scelta',
     };
   },
 
-  action() { /* i giocatori guardano e basta: estrae il tavolo */ },
+  action(gs, pid, a) {
+    if (!gs.ids.includes(pid)) return;
+    if (gs.phase === 'scelta' && !gs.ready[pid]) {
+      if (a.type === 'pick' && Number.isInteger(a.i) && a.i >= 0 && a.i < OFFERTE) {
+        const p = gs.picked[pid];
+        const k = p.indexOf(a.i);
+        if (k >= 0) { if (p.length > 1) p.splice(k, 1); } else if (p.length < gs.max) p.push(a.i);
+        else return { error: `Al massimo ${gs.max} cartell${gs.max === 1 ? 'a' : 'e'}.` };
+      }
+      if (a.type === 'reroll') { gs.offers[pid] = Array.from({ length: OFFERTE }, cartella); gs.picked[pid] = [0]; }
+      if (a.type === 'seg' && SEGNI.some((x) => x.id === a.seg)) gs.seg[pid] = a.seg;
+      if (a.type === 'ready') {
+        gs.cards[pid] = gs.picked[pid].slice().sort((x, y) => x - y).map((i) => gs.offers[pid][i]);
+        gs.ready[pid] = true;
+        if (gs.ids.every((id) => gs.ready[id])) begin(gs);
+      }
+      return;
+    }
+    if (a.type === 'seg' && SEGNI.some((x) => x.id === a.seg)) { gs.seg[pid] = a.seg; return; }
+    if (a.type === 'mark' && gs.phase === 'gioco' && !gs.auto) {
+      const ci = a.c;
+      const n = a.n;
+      if (!Number.isInteger(ci) || !gs.cards[pid] || !gs.cards[pid][ci] || !Number.isInteger(n)) return;
+      if (!values(gs.cards[pid][ci]).includes(n)) return;
+      if (!gs.drawn.includes(n)) return { error: `Il ${n} non è ancora uscito.` };
+      const m = gs.marks[pid][ci];
+      if (m.includes(n)) return;
+      m.push(n);
+      gs.news = [];
+      checkPrizes(gs);
+    }
+  },
 
   host(gs, a, ctx) {
+    if (a.type === 'begin' && gs.phase === 'scelta') begin(gs);
     if (a.type === 'draw' && a.n === gs.drawn.length) draw(gs);
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
   },
 
   boardFlash(gs, ctx) {
-    if (!gs.news || !gs.news.length) return null;
+    if (!gs.news || !gs.news.length || !gs.prizeN) return null;
     const names = (ids) => ids.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ');
     const x = gs.news[gs.news.length - 1];
-    return { k: gs.drawn.length, text: `${x.name}!`, sub: names(x.who), tone: 'big' };
+    return { k: gs.prizeN, text: `${x.name}!`, sub: names(x.who), tone: 'big' };
   },
 
   view(gs, pid) {
-    if (!gs.cards[pid]) return null;
-    const next = nextPrize(gs);
-    const mine = gs.cards[pid].map((g) => count(gs, g));
+    if (!gs.ids.includes(pid)) return null;
+    if (gs.phase === 'scelta') {
+      return { phase: 'scelta', offers: gs.offers[pid], picked: gs.picked[pid], max: gs.max, ready: !!gs.ready[pid], seg: gs.seg[pid], auto: gs.auto, waiting: gs.ids.filter((id) => !gs.ready[id]) };
+    }
+    const nx = nextPrize(gs);
+    const mine = (gs.cards[pid] || []).map((g, ci) => count(gs, pid, ci));
     const nw = gs.news.length ? gs.news[gs.news.length - 1] : null;
     return {
-      flash: nw ? { k: gs.drawn.length, text: nw.who.includes(pid) ? `${nw.name}! Tuo` : nw.name, sub: nw.who.includes(pid) ? '' : 'per un altro', tone: nw.who.includes(pid) ? 'big' : 'calm' } : null,
-      phase: gs.phase,
-      cards: gs.cards[pid],
+      flash: nw && gs.prizeN ? { k: gs.prizeN, text: nw.who.includes(pid) ? `${nw.name}! Tuo` : nw.name, sub: nw.who.includes(pid) ? '' : 'per un altro', tone: nw.who.includes(pid) ? 'big' : 'calm' } : null,
+      phase: gs.phase, auto: gs.auto, seg: gs.seg[pid],
+      cards: gs.cards[pid] || [],
+      marks: gs.auto ? null : gs.marks[pid],
       drawn: gs.drawn,
       last: gs.last,
       voce: gs.smorfia && gs.last ? voce(gs, gs.last) : null,
-      next: next ? next.name : null,
-      news: gs.news,
-      won: gs.won,
+      next: nx ? nx.name : null,
       best: mine.reduce((m, x) => Math.max(m, x.best), 0),
-      all: mine.reduce((m, x) => Math.max(m, x.all), 0),
       score: gs.score[pid] || 0,
     };
   },
 
   board(gs, ctx) {
     const P = ctx.P;
-    const v = gs.smorfia && gs.last ? voce(gs, gs.last) : null;
     const names = (ids) => ids.map((id) => (P[id] ? P[id].name : '?')).join(' e ');
+    if (gs.phase === 'scelta') {
+      return h('section', { class: 'stage' },
+        h('h1', { class: 'display' }, 'Sceglietevi le cartelle'),
+        h('p', { class: 'lead' }, `Dal telefono: fino a ${gs.max} cartell${gs.max === 1 ? 'a' : 'e'} a testa${gs.auto ? '' : ', e il segnalino per coprire i numeri'}.`),
+        h('ul', { class: 'cups' }, gs.ids.filter((id) => P[id]).map((id) => h('li', { class: 'cup' + (gs.ready[id] ? ' is-turn' : '') },
+          token(P[id]), h('span', { class: 'cup__name' }, P[id].name), h('strong', { class: 'cup__n' }, gs.ready[id] ? `pronto, ${gs.cards[id].length} cartell${gs.cards[id].length === 1 ? 'a' : 'e'}` : 'sceglie')))),
+        h('div', { class: 'actions' }, button('Si parte', () => ctx.act({ type: 'begin' }), { kind: 'primary' }),
+          h('p', { class: 'note' }, 'Chi non ha ancora scelto gioca con una cartella a caso.')));
+    }
+    const v = gs.smorfia && gs.last ? voce(gs, gs.last) : null;
+    const isNew = gs.last && Date.now() - gs.lastAt < 1500;
     const prizes = h('ol', { class: 'prizes' }, PREMI.map((p) => {
       const w = gs.won[p.name];
       return h('li', { class: 'prize' + (w ? ' is-won' : '') + (!w && nextPrize(gs) === p ? ' is-next' : '') },
@@ -152,18 +250,17 @@ export default {
     }));
     const tab = h('div', { class: 'tabellone', role: 'img', 'aria-label': `Numeri usciti: ${gs.drawn.length} su 90` },
       Array.from({ length: 90 }, (_, i) => i + 1).map((n) => h('span', { class: 'tab__n' + (gs.drawn.includes(n) ? ' is-out' : '') + (n === gs.last ? ' is-last' : '') }, String(n))));
-    const news = gs.news.length ? h('p', { class: 'tnews', role: 'status' }, gs.news.map((x) => `${x.name} per ${names(x.who)}!`).join(' ')) : null;
 
     const ball = gs.last
-      ? h('div', { class: 'tball' },
+      ? h('div', { class: 'tball' + (isNew ? ' is-new' : '') },
         h('div', { class: 'tball__n', 'aria-live': 'polite' }, String(gs.last)),
         v ? h('div', { class: 'tball__voce' }, h('strong', null, v.n), h('span', null, v.it)) : null)
-      : h('div', { class: 'tball tball--empty' }, h('p', { class: 'lead' }, 'Mescolate il panariello: il primo numero lo estrae chi tiene il tavolo.'));
+      : h('div', { class: 'tball tball--empty' }, h('div', { class: 'panariello', 'aria-hidden': 'true' }), h('p', { class: 'lead' }, 'Il panariello è pronto: il primo numero lo estrae chi tiene il tavolo.'));
 
     if (gs.phase === 'fine') {
       const top = Object.entries(gs.score).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]);
       return h('section', { class: 'stage' },
-        h('p', { class: 'kicker' }, `Tombola con il ${gs.won.Tombola.n}, dopo ${gs.drawn.length} numeri`),
+        h('p', { class: 'kicker' }, `Tombola dopo ${gs.drawn.length} numeri`),
         h('h1', { class: 'display display--huge' }, `Tombola! ${names(gs.won.Tombola.who)}`),
         prizes,
         h('ol', { class: 'order' }, top.map(([id, pts]) => h('li', null, playerChip(P[id], { after: `${pts} punti` })))),
@@ -171,31 +268,68 @@ export default {
     }
     return h('section', { class: 'stage stage--tombola' },
       h('div', { class: 'tgrid' },
-        h('div', { class: 'tgrid__main' }, ball, news,
+        h('div', { class: 'tgrid__main' }, ball,
           h('div', { class: 'actions' },
             button(gs.drawn.length ? 'Estrai il prossimo' : 'Estrai il primo numero', () => ctx.act({ type: 'draw', n: gs.drawn.length }), { kind: 'primary', class: 'btn--huge' }),
-            h('p', { class: 'note' }, `Usciti ${gs.drawn.length} su 90`))),
+            h('p', { class: 'note' }, `Usciti ${gs.drawn.length} su 90${gs.auto ? '' : '. Ognuno si segna i numeri dal telefono.'}`))),
         h('div', { class: 'tgrid__side' }, prizes, tab)));
   },
 
-  phone(v) {
-    const lastSet = new Set(v.drawn);
-    const cards = v.cards.map((g, ci) => h('table', { class: 'cartella', 'aria-label': `Cartella ${ci + 1}` },
-      h('tbody', null, g.map((row) => h('tr', null, row.map((n) => {
-        if (!n) return h('td', { class: 'c__empty', 'aria-hidden': 'true' });
-        const on = lastSet.has(n);
-        return h('td', { class: 'c__n' + (on ? ' is-on' : '') + (n === v.last ? ' is-last' : ''), 'aria-label': on ? `${n}, uscito` : String(n) }, String(n));
-      }))))));
-    const yay = v.news.length ? h('p', { class: 'tnews tnews--phone', role: 'status' }, v.news.map((x) => x.name).join(', ') + '!') : null;
+  phone(v, send, ctx) {
+    const segPick = (cur) => h('div', { class: 'segpick', role: 'radiogroup', 'aria-label': 'Segnalino' }, SEGNI.map((x) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': cur === x.id ? 'true' : 'false', class: 'segpick__b' + (cur === x.id ? ' is-on' : ''),
+      onClick: () => send({ type: 'seg', seg: x.id }),
+    }, h('span', { class: 'segpick__demo' }, segno(x.id, 7, false)), h('span', null, x.name))));
+
+    if (v.phase === 'scelta') {
+      if (v.ready) {
+        return h('div', { class: 'phone-stage phone-stage--mid' },
+          h('h2', { class: 'phone-title' }, 'Cartelle prese'),
+          h('p', { class: 'hint hint--big' }, v.waiting.length ? 'Si aspettano gli altri.' : 'Si parte!'));
+      }
+      return h('div', { class: 'phone-stage' },
+        h('h2', { class: 'phone-title' }, 'Scegliti le cartelle'),
+        h('p', { class: 'hint' }, `Toccane fino a ${v.max}. Prese: ${v.picked.length}.`),
+        h('div', { class: 'offers' }, v.offers.map((g, i) => {
+          const on = v.picked.includes(i);
+          return h('button', { type: 'button', class: 'offer' + (on ? ' is-on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': `Cartella ${i + 1}${on ? ', presa' : ''}`, onClick: () => send({ type: 'pick', i }) },
+            cartellaEl(g, { small: true, label: `Cartella ${i + 1}` }), on ? h('span', { class: 'offer__ok', 'aria-hidden': 'true' }, '✓') : null);
+        })),
+        v.auto ? null : h('p', { class: 'small-title' }, 'Con cosa ti segni i numeri?'),
+        v.auto ? null : segPick(v.seg),
+        h('div', { class: 'phone-actions' },
+          button('Altre cartelle', () => send({ type: 'reroll' }), { kind: 'ghost' }),
+          button(`Prendo ${v.picked.length === 1 ? 'questa' : 'queste ' + v.picked.length}`, () => send({ type: 'ready' }), { kind: 'primary' })));
+    }
+
+    const drawn = new Set(v.drawn);
+    const fresh = v.last !== lastSeenN;
+    const tap = (ci) => (n, el) => {
+      const td = el.closest('td');
+      if (!drawn.has(n)) {
+        td.classList.remove('is-no');
+        void td.offsetWidth;
+        td.classList.add('is-no');
+        return;
+      }
+      // il segnalino compare subito, poi arriva la conferma del tavolo
+      td.classList.add('is-on');
+      el.append(segno(v.seg, n, true));
+      seen.add(ctx.me + ci + ':' + n);
+      send({ type: 'mark', c: ci, n });
+    };
+    const cards = v.cards.map((g, ci) => cartellaEl(g, {
+      on: v.auto ? drawn : new Set(v.marks[ci]), drawn, last: v.last, kind: v.auto ? 'auto' : v.seg,
+      onTap: v.auto || v.phase === 'fine' ? null : tap(ci), label: `Cartella ${ci + 1}`, key: ctx.me + ci,
+    }));
     if (v.phase === 'fine') {
       return h('div', { class: 'phone-stage' }, h('h2', { class: 'phone-title' }, 'Tombola!'), h('p', { class: 'hint hint--big' }, `Hai fatto ${v.score} punti.`), cards);
     }
     return h('div', { class: 'phone-stage' },
       v.last
-        ? h('div', { class: 'tlast' }, h('strong', { class: 'tlast__n' }, String(v.last)), v.voce ? h('span', null, v.voce.n, h('br'), h('small', null, v.voce.it)) : null)
+        ? h('div', { class: 'tlast' + (v.last !== lastSeenN ? ' is-new' : '') }, h('strong', { class: 'tlast__n' }, String(v.last)), v.voce ? h('span', null, v.voce.n, h('br'), h('small', null, v.voce.it)) : null)
         : h('p', { class: 'hint hint--big' }, 'Si aspetta il primo numero.'),
-      yay,
-      h('p', { class: 'hint' }, v.next ? `Si gioca per: ${v.next}. La tua riga migliore ne ha ${v.best}.` : ''),
-      cards);
+      h('p', { class: 'hint' }, v.next ? `Si gioca per: ${v.next}.${v.auto ? '' : ' Tocca i numeri usciti per segnarli.'}` : ''),
+      h('div', { class: 'cards' }, cards), (() => { if (fresh) setTimeout(() => { lastSeenN = v.last; }, 0); return null; })());
   },
 };

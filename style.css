@@ -1043,3 +1043,50 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .potato--small { width: 110px; margin: 10px auto 0; }
 .phone-hot > .potato--phone { width: clamp(150px, 46vw, 210px); margin-top: 12px; }
 .phone-actions .hint { margin: 0; }
+
+/* ---------- Tombola: cartelle scelte e segnalini ---------- */
+.cards { display: grid; gap: 10px; }
+.cartella td { position: relative; padding: 0; }
+.c__num { position: relative; z-index: 1; }
+.c__tap { appearance: none; border: 0; background: none; width: 100%; height: 100%; min-height: 38px; font: inherit; font-weight: 800; color: inherit; cursor: pointer; display: grid; place-items: center; position: relative; }
+.c__tap:focus-visible { outline: 3px solid #2B3FE0; outline-offset: -2px; border-radius: 7px; }
+.c__n.is-on { background: #FFFFFF; color: #140F2E; box-shadow: inset 0 0 0 1.5px #D6D1E6; }
+.cartella td.c__n { display: table-cell; }
+.c__n.is-no { animation: nope .4s; }
+@keyframes nope { 0%, 100% { background: #FFFFFF; } 20%, 60% { transform: translateX(-3px); background: #FFD5CC; } 40%, 80% { transform: translateX(3px); background: #FFD5CC; } }
+/* segnalini disegnati a mano con il CSS */
+.segno { position: absolute; z-index: 2; left: 58%; top: 60%; pointer-events: none; transform: translate(-50%, -50%) rotate(var(--rot)) scale(.82); }
+.segno.is-fresh { animation: drop .32s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes drop { from { transform: translate(-50%, -120%) rotate(calc(var(--rot) - 40deg)) scale(1.3); opacity: 0; } }
+.segno--nocciolina { width: 30px; height: 17px; border-radius: 50% / 60%; background:
+  radial-gradient(circle at 30% 50%, transparent 0 0), radial-gradient(ellipse 9px 8px at 26% 50%, #D9A86A 0 98%, transparent), radial-gradient(ellipse 9px 8px at 74% 50%, #D9A86A 0 98%, transparent), linear-gradient(#CE9A5B, #CE9A5B) center / 10px 11px no-repeat;
+  filter: drop-shadow(0 1.5px 1px rgba(60, 30, 10, .45)); }
+.segno--nocciolina::after { content: ''; position: absolute; inset: 3px 4px; border-radius: inherit; background: repeating-linear-gradient(90deg, rgba(120, 70, 20, .35) 0 1px, transparent 1px 4px); opacity: .7; }
+.segno--mandarino { width: 30px; height: 24px; border-radius: 55% 45% 60% 40% / 50% 60% 40% 50%; background: radial-gradient(circle at 40% 35%, #FFB347, #F57C00 70%); box-shadow: inset 0 -3px 0 rgba(160, 60, 0, .35), inset 3px 3px 0 #FFE0B2; filter: drop-shadow(0 1.5px 1px rgba(120, 50, 0, .45)); }
+.segno--mandarino::after { content: ''; position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(160, 60, 0, .5); left: 60%; top: 40%; box-shadow: -8px 4px 0 rgba(160, 60, 0, .5), 4px 7px 0 rgba(160, 60, 0, .5); }
+.segno--fagiolo { width: 24px; height: 15px; border-radius: 60% 60% 45% 45% / 70% 70% 40% 40%; background: radial-gradient(ellipse at 35% 35%, #B5653A, #6B2F12 75%); filter: drop-shadow(0 1.5px 1px rgba(40, 15, 0, .5)); }
+.segno--auto { width: 26px; height: 26px; border-radius: 50%; background: rgba(185, 28, 28, .85); }
+.c__n.is-on .segno ~ * { opacity: 1; }
+.c__n.is-on .c__num { opacity: .8; }
+.c__n.is-last:not(.is-on) { box-shadow: inset 0 0 0 3px #F59E0B; }
+/* scelta delle cartelle */
+.offers { display: grid; gap: 10px; }
+.offer { appearance: none; border: 0; padding: 4px; border-radius: 16px; background: transparent; cursor: pointer; position: relative; box-shadow: inset 0 0 0 3px transparent; }
+.offer.is-on { box-shadow: inset 0 0 0 4px var(--pop); background: color-mix(in srgb, var(--pop) 25%, transparent); }
+.offer:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+.offer .cartella { margin: 0; pointer-events: none; }
+.offer__ok { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pop); color: var(--pop-ink); font-weight: 800; box-shadow: 0 3px 0 var(--edge); }
+.cartella--small td { height: 26px; font-size: .85rem; }
+.segpick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.segpick__b { appearance: none; border: 0; cursor: pointer; display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--soft); color: var(--on); font-weight: 700; font-size: .85rem; }
+.segpick__b.is-on { background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--edge); }
+.segpick__demo { position: relative; width: 44px; height: 32px; border-radius: 8px; background: #FFFFFF; }
+/* l'estrazione: la pallina rotola dentro */
+.tball.is-new .tball__n { animation: roll-in .7s cubic-bezier(.2, .9, .3, 1.15); }
+.tball.is-new .tball__voce { animation: voce-in .7s .25s both; }
+@keyframes roll-in { from { transform: translateX(-60vw) rotate(-540deg); } }
+@keyframes voce-in { from { opacity: 0; transform: translateY(10px); } }
+.tlast.is-new .tlast__n { animation: roll-in-small .5s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes roll-in-small { from { transform: translateX(-90px) rotate(-360deg); } }
+.panariello { width: clamp(120px, 16vw, 180px); aspect-ratio: 1.5; border-radius: 0 0 50% 50% / 0 0 80% 80%; background: repeating-linear-gradient(45deg, #C68B4E 0 8px, #A8703A 8px 16px), #B67B42; box-shadow: inset 0 10px 0 rgba(0, 0, 0, .2), 0 8px 0 var(--edge); }
+@media (prefers-reduced-motion: reduce) { .tball.is-new .tball__n, .tball.is-new .tball__voce, .tlast.is-new .tlast__n, .segno.is-fresh, .c__n.is-no { animation: none; } }

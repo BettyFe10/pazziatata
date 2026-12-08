@@ -14,7 +14,7 @@ const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0
 const ACTS = {
   patata: (gs) => [{ type: 'go', r: gs.round }, { type: 'pass', to: pick([...gs.ids, 'intruso', pick(junk)]), n: Math.random() < 0.8 ? gs.passes : num(), r: gs.round }],
   ncc: (gs) => [{ type: 'fill', r: gs.round, ans: Math.random() < 0.8 ? Object.fromEntries(gs.cats.map((c) => [c, pick([gs.letter + 'abc', gs.letter.toLowerCase() + 'ola', 'zzz', '', pick(junk), 'x'.repeat(300)])])) : pick(junk), stop: Math.random() < 0.3 }, { type: 'flag', k: pick(gs.ids) + '|' + pick(gs.cats), r: gs.round }, { type: 'flag', k: pick(junk), r: gs.round }],
-  tombola: () => [{ type: 'draw', n: 0 }, { type: pick(junk) }],
+  tombola: (gs) => [{ type: 'pick', i: Math.floor(Math.random() * 8) - 1 }, { type: 'reroll' }, { type: 'seg', seg: pick(['nocciolina', 'mandarino', 'x']) }, { type: 'ready' }, { type: 'mark', c: Math.floor(Math.random() * 3), n: Math.random() < 0.7 && gs.drawn.length ? pick(gs.drawn) : Math.floor(Math.random() * 95) }, { type: 'mark', c: pick(junk), n: pick(junk) }, { type: pick(junk) }],
   cinque: () => [{ type: 'turn', n: 0 }],
   mimo: (gs) => [{ type: 'go' }, { type: 'ok', n: gs.log ? gs.log.length : 0 }, { type: 'pass', n: gs.log ? gs.log.length : 0 }, { type: 'ok', n: num() }],
   storie: (gs) => [{ type: 'ans', v: pick(['si', 'no', 'nc', 'x', pick(junk)]), n: Math.random() < 0.8 ? gs.asked : num(), r: gs.round }, { type: 'hint', h: gs.hints, r: gs.round }, { type: 'solved', who: pick([...gs.ids, 'intruso', '__proto__', pick(junk)]), r: gs.round }, { type: 'giveup', r: gs.round }],
@@ -27,7 +27,7 @@ const ACTS = {
 const HOST = {
   patata: (gs) => [{ type: 'next', r: gs.round }, { type: 'again' }],
   ncc: (gs) => [{ type: 'count', r: gs.round }, { type: 'next', r: gs.round }, { type: 'stopnow' }, { type: 'again' }],
-  tombola: (gs) => [{ type: 'draw', n: gs.drawn.length }, { type: 'draw', n: gs.drawn.length }, { type: 'draw', n: num() }, { type: 'again' }],
+  tombola: (gs) => [{ type: 'begin' }, { type: 'draw', n: gs.drawn.length }, { type: 'draw', n: gs.drawn.length }, { type: 'draw', n: num() }, { type: 'again' }],
   cinque: (gs) => [{ type: 'turn', n: gs.out.length }, { type: 'turn', n: gs.out.length }, { type: 'turn', n: num() }, { type: 'again' }],
   mimo: () => [{ type: 'next' }, { type: 'stop' }, { type: 'reshuffle' }],
   storie: (gs) => [{ type: 'next', r: gs.round }, { type: 'skip', r: gs.round }, { type: 'again' }],
@@ -65,6 +65,7 @@ function leaks(id, gs, pid, v) {
   if (id === 'patata' && (s.includes('boomAt') || s.includes('startAt'))) return 'tempo della patata visibile';
   if (id === 'ncc' && (gs.phase === 'scrivi' || gs.phase === 'stop') && v.all) return 'risposte altrui visibili';
   if ((id === 'tombola') && s.includes('"bag"')) return 'sacchetto visibile';
+  if (id === 'tombola' && gs.phase !== 'scelta' && s.includes('"offers"')) return 'offerte visibili';
   if ((id === 'cinque') && s.includes('"deck"')) return 'mazzo visibile';
   return null;
 }
@@ -107,7 +108,8 @@ for (const [id, g] of Object.entries(games)) {
     }
     if (id === 'tombola') {
       if (new Set(gs.drawn).size !== gs.drawn.length || gs.drawn.length > 90) { console.log('tombola: numeri ripetuti'); problems++; }
-      for (const id2 of gs.ids) for (const c of gs.cards[id2]) {
+      for (const id2 of gs.ids) for (const [ci, mk] of (gs.marks[id2] || []).entries()) if (mk.some((n) => !gs.drawn.includes(n) || !gs.cards[id2][ci].flat().includes(n))) { console.log('tombola: segnato un numero non valido'); problems++; }
+      for (const id2 of gs.ids) for (const c of (gs.cards[id2] || [])) {
         if (c.some((r) => r.filter(Boolean).length !== 5)) { console.log('tombola: riga senza 5 numeri'); problems++; }
         const vals = c.flat().filter(Boolean);
         if (new Set(vals).size !== 15 || vals.some((x, i) => { const col = c.findIndex(() => false); return false; })) { console.log('tombola: cartella sbagliata'); problems++; }
