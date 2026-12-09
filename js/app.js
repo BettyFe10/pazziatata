@@ -311,6 +311,18 @@ function startHost(code) {
     commit();
   }
 
+  function safeBoard() {
+    try {
+      return G[S.gameId].board(S.gs, ctx());
+    } catch (err) {
+      console.error(err);
+      return h('section', { class: 'stage' },
+        h('h1', { class: 'display' }, 'Qualcosa si è inceppato'),
+        h('p', { class: 'lead' }, String(err && err.message || err).slice(0, 160)),
+        h('div', { class: 'actions' }, button('Ricarica', () => location.reload(), { kind: 'primary' }), button('Torna alla sala', () => toLobby(), { kind: 'ghost' })));
+    }
+  }
+
   function toLobby() { clearTimeout(exitTimer); tab = 'gioco'; S.gameId = null; S.gs = null; confirmExit = false; commit(); }
 
   function startGame() {
@@ -721,7 +733,7 @@ function startHost(code) {
       header(),
       claimsBar(),
       bigQr(),
-      h('main', { class: 'board__main' }, S.gameId ? G[S.gameId].board(S.gs, ctx()) : lobby()),
+      h('main', { class: 'board__main' }, S.gameId ? safeBoard() : lobby()),
       S.gameId ? scoreStrip() : null,
     ));
     if (dk) renderSheet();
@@ -881,7 +893,7 @@ function startPlayer(code) {
 function renderPhone(root, v, prev, send, status) {
   if (v.screen === 'game' && prev.view && prev.view.screen === 'game' && prev.view.gameId === v.gameId && v.view && prev.view.view) {
     const g = G[v.gameId];
-    if (g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); prev.view = v; return; }
+    if (g && g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); prev.view = v; return; }
   }
   phoneFlash(v, prev);
   const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view);
@@ -920,6 +932,7 @@ function seatOffer(v) {
 function phoneBody(v, send) {
   if (v.screen === 'lobby') {
     const g = G[v.selected];
+    if (!g) return staleBody();
     const all = Object.values(v.P).filter((p) => !p.removed);
     const me = v.P[v.me];
     return h('div', { class: 'phone-stage plobby' },
@@ -947,5 +960,28 @@ function phoneBody(v, send) {
       h('p', { class: 'lead' }, 'Questo round è già partito. Guarda lo schermo e preparati.'),
       seatOffer(v));
   }
-  return G[v.gameId].phone(v.view, send, { P: v.P, me: v.me });
+  if (!G[v.gameId]) return staleBody();
+  try {
+    return G[v.gameId].phone(v.view, send, { P: v.P, me: v.me });
+  } catch (err) {
+    console.error(err);
+    return brokenBody(err);
+  }
+}
+
+// Il tavolo usa un gioco che questo telefono non conosce: ha in memoria una versione vecchia del sito.
+function staleBody() {
+  return h('div', { class: 'phone-stage phone-stage--center' },
+    h('h1', { class: 'display' }, 'Serve aggiornare'),
+    h('p', { class: 'lead' }, 'Il tavolo ha una versione più nuova di Pazziatata. Ricarica e rientri al tuo posto.'),
+    h('div', { class: 'phone-actions' }, button('Ricarica', () => location.reload(), { kind: 'primary' })));
+}
+
+// Se un gioco si inceppa, meglio un messaggio chiaro che una pagina bianca.
+function brokenBody(err) {
+  return h('div', { class: 'phone-stage phone-stage--center' },
+    h('h1', { class: 'display' }, 'Qualcosa si è inceppato'),
+    h('p', { class: 'lead' }, 'Ricarica: rientri al tuo posto e la partita continua.'),
+    h('p', { class: 'hint' }, String(err && err.message || err).slice(0, 160)),
+    h('div', { class: 'phone-actions' }, button('Ricarica', () => location.reload(), { kind: 'primary' })));
 }
