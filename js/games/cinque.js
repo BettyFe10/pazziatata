@@ -124,7 +124,7 @@ export default {
     return h('section', { class: 'stage stage--tombola' },
       h('div', { class: 'tgrid' },
         h('div', { class: 'tgrid__main' },
-          gs.last !== null ? h('div', { class: 'tcard' }, carta(gs.last, { big: true }), h('p', { class: 'tcard__name' }, cardName(MAZZO[gs.last]))) : h('p', { class: 'lead' }, 'Mazzo mescolato. La prima carta la gira chi tiene il tavolo.'),
+          gs.last !== null ? h('div', { class: 'tcard' }, carta(gs.last, { big: true, anim: 'flip', akey: `c${gs.out.length}` }), h('p', { class: 'tcard__name' }, cardName(MAZZO[gs.last]))) : h('p', { class: 'lead' }, 'Mazzo mescolato. La prima carta la gira chi tiene il tavolo.'),
           news,
           gs.out.length > 1 ? recent : null,
           h('div', { class: 'actions' },
@@ -140,7 +140,7 @@ export default {
     grid.children[12].classList.add('is-center');
     const yay = v.news.length ? h('p', { class: 'tnews tnews--phone', role: 'status' }, v.news.map((x) => x.name).join(', ') + '!') : null;
     return h('div', { class: 'phone-stage' },
-      v.phase === 'fine' ? h('h2', { class: 'phone-title' }, `Fine: ${v.score} punti`) : (v.last !== null ? h('div', { class: 'tlast' }, carta(v.last, { big: true }), h('span', null, cardName(MAZZO[v.last]))) : h('p', { class: 'hint hint--big' }, 'Si aspetta la prima carta.')),
+      v.phase === 'fine' ? h('h2', { class: 'phone-title' }, `Fine: ${v.score} punti`) : (v.last !== null ? h('div', { class: 'tlast' }, carta(v.last, { big: true, anim: 'flip', akey: `cp${v.last}` }), h('span', null, cardName(MAZZO[v.last]))) : h('p', { class: 'hint hint--big' }, 'Si aspetta la prima carta.')),
       yay,
       v.next && v.phase !== 'fine' ? h('p', { class: 'hint' }, `Ancora in palio: ${COMBO.filter((c) => !v.won[c.id]).map((c) => c.name).join(', ')}.`) : null,
       grid);

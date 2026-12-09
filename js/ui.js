@@ -43,6 +43,10 @@ export const TOKEN_COLORS = [
   { bg: '#5B6878', fg: '#FFFFFF' },
 ];
 
+// Faccine da scegliere al posto delle iniziali. Elenco fisso: il tavolo accetta solo un numero di questa lista.
+export const AVATAR = ['🦊', '🐙', '🦄', '🐸', '🐼', '🦁', '🐧', '🐢', '🌶️', '🍕', '🍋', '🎸', '🚀', '👑', '🎩', '🌵', '🐝', '🍩'];
+export const validAv = (x) => (Number.isInteger(x) && x >= 0 && x < AVATAR.length ? x : null);
+
 export function initials(name) {
   const parts = String(name || '?').trim().split(/\s+/);
   const s = parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2);
@@ -56,7 +60,7 @@ export function token(p, opts = {}) {
     class: 'token' + (opts.size ? ' token--' + opts.size : '') + (p && p.connected === false ? ' is-away' : '') + (opts.mark ? ' has-mark' : ''),
     style: { '--tk': col.bg, '--tk-ink': col.fg },
     title: p ? p.name : '',
-  }, h('span', { class: 'token__face' }, initials(p && p.name)));
+  }, h('span', { class: 'token__face' + (p && validAv(p.av) !== null ? ' token__face--av' : '') }, p && validAv(p.av) !== null ? AVATAR[p.av] : initials(p && p.name)));
   if (opts.mark) el.append(h('span', { class: 'token__mark', 'aria-hidden': 'true' }, opts.mark));
   return el;
 }

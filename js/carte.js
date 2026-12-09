@@ -226,7 +226,19 @@ export function suit(id) {
   return svg;
 }
 
-// Una carta. opts: big, mini (numero grande e un solo seme, per le carte piccole), on, last, cls.
+// Animazioni una volta sola: ogni carta nuova ha una chiave (mano, giocatore, posizione).
+// La prima volta che compare entra con l'animazione, ai ridisegni successivi sta ferma.
+const giaViste = new Set();
+function anima(el, opts) {
+  if (!opts.anim || !opts.akey || giaViste.has(opts.akey)) return;
+  giaViste.add(opts.akey);
+  if (giaViste.size > 600) giaViste.delete(giaViste.values().next().value);
+  el.classList.add('carta--' + opts.anim);
+  if (opts.delay) el.style.setProperty('--d', opts.delay + 'ms');
+}
+
+// Una carta. opts: big, mini (numero grande e un solo seme, per le carte piccole), on, last, cls,
+// anim ('deal' arriva dal mazzo, 'flip' si gira), akey (chiave unica), delay (ms).
 export function carta(k, opts = {}) {
   const c = MAZZO[k];
   const S = SEMI.find((x) => x.id === c.s);
@@ -237,6 +249,7 @@ export function carta(k, opts = {}) {
     'aria-label': cardName(c) + (opts.on ? ', uscita' : ''),
   });
   el.innerHTML = cardSvg(k, opts.mini);
+  anima(el, opts);
   return el;
 }
 
@@ -253,5 +266,6 @@ const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true" focus
 export function dorso(opts = {}) {
   const el = h('span', { class: 'carta carta--dorso' + (opts.big ? ' carta--big' : '') + (opts.cls ? ' ' + opts.cls : ''), role: 'img', 'aria-label': opts.label || 'carta coperta' });
   el.innerHTML = DORSO;
+  anima(el, opts);
   return el;
 }

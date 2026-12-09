@@ -120,7 +120,7 @@ export default {
     if (!t) return null;
     const mate = gs.teams[t].find((x) => x !== pid) || null;
     return {
-      phase: gs.phase, tn: gs.tn, team: t, mate,
+      phase: gs.phase, tn: gs.tn, games: gs.games, team: t, mate,
       hand: gs.hands[pid], myTurn: gs.phase === 'gioco' && gs.turn === pid, turn: gs.turn,
       trick: gs.trick, trump: gs.trump, trumpCard: gs.trumpCard, deckLeft: gs.deck.length,
       final: gs.phase === 'fine' ? gs.final : null, result: gs.result || null,
@@ -152,7 +152,7 @@ export default {
           gs.deck.length ? h('div', { class: 'bdeck' }, carta(gs.trumpCard, { big: true, cls: 'bdeck__trump' }), gs.deck.length > 1 ? dorso({ big: true, cls: 'bdeck__pile' }) : null) : h('div', { class: 'bdeck bdeck--empty' }),
           h('p', { class: 'bdeck__info' }, h('strong', null, `Briscola: ${S.name}`), h('br'), `${gs.deck.length} nel mazzo`)),
         h('div', { class: 'btable__trick' },
-          h('div', { class: 'trick' + (!gs.trick.length && gs.lastTrick ? ' is-old' : '') }, shown.map((x) => h('div', { class: 'trick__c' }, carta(x.k, { big: true }), h('span', null, P[x.who] ? P[x.who].name : '?')))))),
+          h('div', { class: 'trick' + (!gs.trick.length && gs.lastTrick ? ' is-old' : '') }, shown.map((x) => h('div', { class: 'trick__c' }, carta(x.k, { big: true, anim: 'deal', akey: `bt${gs.games}:${x.k}` }), h('span', null, P[x.who] ? P[x.who].name : '?')))))),
       seats);
   },
 
@@ -164,10 +164,10 @@ export default {
     }
     const trumpName = SEMI.find((x) => x.id === v.trump).name;
     const info = h('p', { class: 'hint' }, `Briscola: ${trumpName}. Nel mazzo: ${v.deckLeft}.${v.mate ? ` Il tuo compagno è ${P[v.mate].name}.` : ''}`);
-    const table = v.trick.length ? h('div', { class: 'trick trick--phone' }, v.trick.map((x) => h('div', { class: 'trick__c' }, carta(x.k), h('span', null, P[x.who] ? P[x.who].name : '?')))) : null;
+    const table = v.trick.length ? h('div', { class: 'trick trick--phone' }, v.trick.map((x) => h('div', { class: 'trick__c' }, carta(x.k, { anim: 'deal', akey: `bpt${v.games}:${x.k}` }), h('span', null, P[x.who] ? P[x.who].name : '?')))) : null;
     const hand = h('div', { class: 'bhand' + (v.myTurn ? ' is-mine' : '') }, v.hand.map((k) => (v.myTurn
-      ? h('button', { type: 'button', class: 'bhand__c', 'aria-label': `Gioca ${cardName(MAZZO[k])}`, onClick: () => send({ type: 'play', k, tn: v.tn }) }, carta(k, { big: true }))
-      : h('div', { class: 'bhand__c' }, carta(k, { big: true })))));
+      ? h('button', { type: 'button', class: 'bhand__c', 'aria-label': `Gioca ${cardName(MAZZO[k])}`, onClick: () => send({ type: 'play', k, tn: v.tn }) }, carta(k, { big: true, anim: 'deal', akey: `bh${v.games}:${k}` }))
+      : h('div', { class: 'bhand__c' }, carta(k, { big: true, anim: 'deal', akey: `bh${v.games}:${k}` })))));
     return h('div', { class: 'phone-stage' },
       v.myTurn ? h('h2', { class: 'phone-title' }, v.trick.length ? 'Tocca a te: rispondi' : 'Tocca a te: apri') : waitFor(P[v.turn], `Tocca a ${P[v.turn].name}`, null),
       table, info,

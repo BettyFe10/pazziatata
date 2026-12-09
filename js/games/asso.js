@@ -167,7 +167,7 @@ export default {
       const open = gs.phase !== 'giro' || gs.shown[id];
       const has = gs.hand[id] !== undefined;
       return h('li', { class: 'seat' + (turn === id ? ' is-turn' : '') + (gs.losers && gs.losers.includes(id) ? ' is-lose' : '') + (gs.lives[id] <= 0 ? ' is-out' : '') },
-        has ? (open ? carta(gs.hand[id], { big: true }) : dorso({ big: true, label: `carta di ${P[id].name}` })) : h('span', { class: 'carta carta--big carta--vuota', 'aria-hidden': 'true' }),
+        has ? (open ? carta(gs.hand[id], { big: true, anim: 'flip', akey: `as${gs.hn}:${id}`, delay: gs.order.indexOf(id) * 90 }) : dorso({ big: true, label: `carta di ${P[id].name}`, anim: 'deal', akey: `ad${gs.hn}:${id}`, delay: gs.order.indexOf(id) * 90 })) : h('span', { class: 'carta carta--big carta--vuota', 'aria-hidden': 'true' }),
         h('span', { class: 'seat__name' }, token(P[id], { size: 'sm' }), P[id].name, id === gs.dealer ? h('span', { class: 'seat__tag' }, 'mazziere') : null),
         out ? h('span', { class: 'seat__out' }, 'fuori') : hearts(id));
     }));
@@ -205,7 +205,7 @@ export default {
     const hearts = h('p', { class: 'hint' }, `Vite: ${v.lives} di ${v.maxLives}${v.isDealer ? '. Sei il mazziere: scegli per ultimo.' : ''}`);
     if (v.phase === 'fine') return h('div', { class: 'phone-stage phone-stage--mid' }, h('h2', { class: 'phone-title' }, v.winner === ctx.me ? 'Hai vinto!' : v.winner ? `Vince ${P[v.winner].name}` : 'Tutti fuori!'));
     if (!v.inHand) return h('div', { class: 'phone-stage phone-stage--mid' }, waitFor(null, 'Sei fuori', 'Guarda come va a finire.'));
-    const mine = h('div', { class: 'mycard' }, carta(v.card, { big: true, cls: 'carta--xl' }), h('p', { class: 'mycard__name' }, cardName(MAZZO[v.card])));
+    const mine = h('div', { class: 'mycard' }, carta(v.card, { big: true, cls: 'carta--xl', anim: 'flip', akey: `ap${v.hn}:${v.card}` }), h('p', { class: 'mycard__name' }, cardName(MAZZO[v.card])));
     if (v.phase === 'scopri') {
       const lost = v.losers.includes(ctx.me);
       return h('div', { class: 'phone-stage phone-stage--mid' }, mine, h('h2', { class: 'phone-title' }, lost ? 'Perdi una vita' : 'Salvo!'), hearts);

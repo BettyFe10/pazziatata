@@ -172,7 +172,7 @@ export default {
     const hand = (id) => {
       const cs = gs.cards[id] || [];
       const open = showAll;
-      return h('div', { class: 'hand' }, cs.map((k, i) => (i === 0 && !open ? dorso({ label: `carta coperta di ${P[id].name}` }) : carta(k))));
+      return h('div', { class: 'hand' }, cs.map((k, i) => (i === 0 && !open ? dorso({ label: `carta coperta di ${P[id].name}`, anim: 'deal', akey: `sm${gs.hn}:${id}:0` }) : carta(k, i === 0 ? { anim: 'flip', akey: `smo${gs.hn}:${id}` } : { anim: 'deal', akey: `sm${gs.hn}:${id}:${i}` }))));
     };
     const visible = (id) => {
       const cs = gs.cards[id] || [];
@@ -213,7 +213,7 @@ export default {
     if (v.phase === 'fine') return h('div', { class: 'phone-stage phone-stage--mid' }, h('h2', { class: 'phone-title' }, `${v.beans} fagioli`), h('p', { class: 'hint' }, 'La classifica è sulla TV.'));
     const head = h('p', { class: 'hint' }, `I tuoi fagioli: ${v.beans}${v.bet ? `. Puntata: ${v.bet}` : ''}${v.isBank ? '. Fai il banco.' : ''}`);
     if (!v.playing) return h('div', { class: 'phone-stage phone-stage--mid' }, waitFor(null, 'Questa mano la guardi', 'Hai finito i fagioli: fai il tifo.'));
-    const hand = v.cards ? h('div', { class: 'myhand' }, v.cards.map((k, i) => carta(k, { big: i === 0, cls: i === 0 ? 'carta--coperta' : '' })), h('p', { class: 'myhand__pts' }, v.pts > 7.5 ? 'Sballato' : `Fai ${fmt(v.pts)}`)) : null;
+    const hand = v.cards ? h('div', { class: 'myhand' }, v.cards.map((k, i) => carta(k, { big: i === 0, cls: i === 0 ? 'carta--coperta' : '', anim: 'deal', akey: `smp${v.hn}:${i}` })), h('p', { class: 'myhand__pts' }, v.pts > 7.5 ? 'Sballato' : `Fai ${fmt(v.pts)}`)) : null;
     if (v.phase === 'conti') {
       const r = v.isBank ? v.bankRes : v.res;
       return h('div', { class: 'phone-stage phone-stage--mid' }, hand,

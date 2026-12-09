@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash,
+import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash,
 } from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
@@ -46,7 +46,8 @@ const isFinale = (gameId, st) => {
 };
 const HOST_PID = 'H';
 const REAZIONI = ['😂', '😱', '🔥', '👏', '🤔', '😏'];
-let rawSend = null; // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
+let rawSend = null;
+let changeAv = null; // solo sul telefono di chi gioca // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
 
 // Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
 const MOODS = [
@@ -245,6 +246,7 @@ function startHost(code) {
   store.set('sgx-myrooms', [...mine.filter((r) => r.code !== code && !stale.includes(r)), { code, at: Date.now() }]);
   store.set('sgx-lasthost', code);
 
+  let optsOpen = false; // il pannello delle opzioni resta come l'hai lasciato
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
   if (!G[S.selected]) S.selected = 'tombola';
   if (S.gameId && !G[S.gameId]) { S.gameId = null; S.gs = null; }
@@ -269,7 +271,7 @@ function startHost(code) {
 
   const save = () => store.set(KEY, S);
   const live = () => S.players.filter((p) => !p.removed);
-  const P = () => Object.fromEntries(S.players.map((p) => [p.id, { id: p.id, name: p.name, color: p.color, connected: p.connected, removed: !!p.removed }]));
+  const P = () => Object.fromEntries(S.players.map((p) => [p.id, { id: p.id, name: p.name, color: p.color, av: p.av, connected: p.connected, removed: !!p.removed }]));
 
   const ctx = () => ({
     P: P(),
@@ -374,14 +376,17 @@ function startHost(code) {
     return n + ' ' + rid().slice(0, 2);
   }
 
-  function addOrReturn(pid, name) {
+  function addOrReturn(pid, name, av) {
     let p = S.players.find((x) => x.id === pid);
     if (p && p.removed) return { error: 'removed' };
+    const a = validAv(av);
     if (!p) {
       if (live().length >= MAX_PLAYERS) return { error: 'full' };
       p = { id: pid, name: uniqueName(cleanName(name)), color: nextColor(), connected: true };
+      if (a !== null) p.av = a;
       S.players.push(p);
     } else {
+      if (a !== null) p.av = a; else if (av === -1) delete p.av;
       p.connected = true;
       const n = cleanName(name);
       if (n && n !== p.name) p.name = uniqueName(n, p.id);
@@ -475,7 +480,7 @@ function startHost(code) {
             } else conn.send({ t: 'seat-taken' });
             return;
           }
-          const r = addOrReturn(pid, d.name);
+          const r = addOrReturn(pid, d.name, d.av);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
           if (old && old.id !== conn.id) connPid.delete(old.id);
@@ -710,18 +715,26 @@ function startHost(code) {
         h('p', { class: 'gamecard__blurb' }, g.blurb),
         h('ol', { class: 'gamecard__rules' }, g.rules.map((r) => h('li', null, r))),
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
-      (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
-        const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => {
-            const val = e.target.value;
-            if ((st.adult || []).includes(val) && !window.confirm('Carte per adulti: domande e obblighi spinti. Al tavolo siete tutti maggiorenni e d\'accordo?')) { e.target.value = settingsFor(g.id)[st.key]; return; }
-            S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: val }; commit();
-          } },
-          st.options.map(([v, l]) => h('option', { value: v, selected: settingsFor(g.id)[st.key] === v ? true : null }, l)));
-        return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
-      })) : null,
       h('div', { class: 'actions actions--start' },
         button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
         canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`)),
+      (g.settings || []).length ? (() => {
+        const cur = settingsFor(g.id);
+        const label = (st) => (st.options.find(([v]) => v === cur[st.key]) || [null, ''])[1];
+        const d = h('details', { class: 'opts', open: optsOpen ? true : null },
+          h('summary', { class: 'opts__sum' }, h('span', { class: 'opts__t' }, 'Opzioni'), h('span', { class: 'opts__now' }, g.settings.map(label).join(', '))),
+          h('div', { class: 'settings' }, g.settings.map((st) => {
+            const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => {
+                const val = e.target.value;
+                if ((st.adult || []).includes(val) && !window.confirm('Carte per adulti: domande e obblighi spinti. Al tavolo siete tutti maggiorenni e d\'accordo?')) { e.target.value = cur[st.key]; return; }
+                S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: val }; commit();
+              } },
+              st.options.map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
+            return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
+          })));
+        d.addEventListener('toggle', () => { optsOpen = d.open; });
+        return d;
+      })() : null,
     );
 
     const dock = h('div', { class: 'dock' },
@@ -814,6 +827,9 @@ function startPlayer(code) {
   let pid = store.get(pidKey);
   if (!pid) { pid = rid(); store.set(pidKey, pid); }
   let name = store.get('sgx-name' + slot);
+  const myAv = () => { const a = store.get('sgx-av' + slot); return validAv(a) === null ? -1 : a; };
+  // dalla sala si può cambiare faccina: il tavolo riconosce il telefono e aggiorna il gettone
+  changeAv = (i) => { store.set('sgx-av' + slot, i); if (net) net.send({ t: 'join', pid, name, av: i }); };
   let status = 'connecting';
   let lastView = null;
   const prev = { view: null };
@@ -829,6 +845,7 @@ function startPlayer(code) {
 
   function askName() {
     const input = h('input', { class: 'field', id: 'pname', maxlength: '14', placeholder: 'Il tuo nome', autocomplete: 'nickname', value: name || '', enterkeyhint: 'go' });
+    const picker = avatarPicker(myAv(), (i) => store.set('sgx-av' + slot, i));
     const go = (e) => {
       e.preventDefault();
       const n = cleanName(input.value);
@@ -841,6 +858,7 @@ function startPlayer(code) {
       h('p', { class: 'kicker' }, `Stanza ${code}`),
       h('h1', { class: 'display' }, 'Come ti chiamano?'),
       h('label', { class: 'labeled', for: 'pname' }, h('span', null, 'Nome'), input),
+      picker,
       h('button', { class: 'btn btn--primary', type: 'submit' }, 'Entra'),
     ));
     setTimeout(() => input.focus(), 50);
@@ -880,7 +898,7 @@ function startPlayer(code) {
     show();
     rawSend = (d) => { if (net) net.send(d); };
     net = createClientNet(code, {
-      onOpen() { net.send({ t: 'join', pid, name }); },
+      onOpen() { net.send({ t: 'join', pid, name, av: myAv() }); },
       onStatus(s) {
         const was = status;
         status = s;
@@ -895,7 +913,7 @@ function startPlayer(code) {
         if (!d) return;
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'error') toast(d.msg);
-        if (d.t === 'rejoin') net.send({ t: 'join', pid, name });
+        if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
         if (d.t === 'seat-wait') waiting('Un attimo', 'Il telefono è stato fuori per un po\': chi tiene il tavolo deve confermare che sei tu. Poi riprendi da dove eri.');
         if (d.t === 'seat-taken') { net.destroy(); store.del(pidKey); waiting('Questo posto è già occupato', 'Ricarica la pagina per entrare come nuovo giocatore: da lì potrai chiedere di riprendere il tuo posto.', button('Ricarica', () => location.reload(), { kind: 'primary' })); }
@@ -1001,7 +1019,12 @@ function phoneBody(v, send) {
     const me = v.P[v.me];
     return h('div', { class: 'phone-stage plobby' },
       h('div', { class: 'plobby__me' },
-        token(me, { size: 'lg' }),
+        changeAv ? h('button', { type: 'button', class: 'plobby__av', 'aria-label': 'Cambia gettone', onClick: (e) => {
+          const host = e.currentTarget.closest('.plobby');
+          const old = host.querySelector('.avfield');
+          if (old) { old.remove(); return; }
+          host.querySelector('.plobby__me').after(avatarPicker(validAv(me.av) === null ? -1 : me.av, (i) => changeAv(i)));
+        } }, token(me, { size: 'lg' }), h('span', { class: 'plobby__avhint' }, 'cambia')) : token(me, { size: 'lg' }),
         h('div', null,
           h('h1', { class: 'plobby__hi' }, `Ci sei, ${me.name}.`),
           h('p', { class: 'plobby__sub' }, MOOD_GREET[v.mood] || 'Si parte dallo schermo principale.'))),
@@ -1034,6 +1057,19 @@ function phoneBody(v, send) {
     console.error(err);
     return brokenBody(err);
   }
+}
+
+// Scelta della faccina: la prima casella tiene le iniziali.
+function avatarPicker(cur, onPick) {
+  let sel = cur;
+  const wrap = h('div', { class: 'avpick', role: 'radiogroup', 'aria-label': 'Il tuo gettone' });
+  const paint = () => wrap.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', Number(b.dataset.i) === sel ? 'true' : 'false'));
+  [-1, ...AVATAR.map((_, i) => i)].forEach((i) => {
+    wrap.append(h('button', { type: 'button', class: 'avpick__b' + (i === -1 ? ' avpick__b--abc' : ''), role: 'radio', 'data-i': String(i), 'aria-label': i === -1 ? 'Iniziali' : 'Faccina ' + AVATAR[i],
+      onClick: () => { sel = i; paint(); onPick(i); } }, i === -1 ? 'Aa' : AVATAR[i]));
+  });
+  paint();
+  return h('fieldset', { class: 'avfield' }, h('legend', null, 'Il tuo gettone'), wrap);
 }
 
 // Interruttore semplice: il testo dice lo stato, aria-pressed lo dice al lettore di schermo.
