@@ -1,3 +1,5 @@
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url(fonts/bricolage.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url(fonts/bricolage-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 /* Pazziatata
    Idea: una scatola di gioco in cartone. Ogni gioco ha il suo colore,
    tutto ciò che si tocca ha lo spessore del cartone (bordo inferiore pieno),
@@ -1129,9 +1131,10 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .plobby__wait { margin: auto 0 0; text-align: center; font-weight: 700; opacity: .85; }
 
 /* ---------- carte napoletane disegnate (SVG) ---------- */
-.carta { display: inline-block; position: relative; width: 52px; aspect-ratio: 2 / 3; padding: 0; background: transparent; box-shadow: none; border-radius: 9% / 6%; flex: none; }
+.carta { display: inline-block; position: relative; width: 52px; aspect-ratio: 100 / 172; padding: 0; background: transparent; box-shadow: none; border-radius: 5% / 3%; flex: none; }
+.carta--mini { aspect-ratio: 2 / 3; border-radius: 7% / 5%; }
 .carta > svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgba(20, 15, 46, .35)); }
-.carta--big { width: clamp(110px, 14vw, 170px); padding: 0; border-radius: 9% / 6%; box-shadow: none; }
+.carta--big { width: clamp(110px, 14vw, 170px); padding: 0; border-radius: 5% / 3%; box-shadow: none; }
 .carta--big > svg { filter: drop-shadow(0 6px 0 rgba(20, 15, 46, .4)); }
 .carta.is-on > svg rect:first-child { fill: #FDF3D0; }
 .carta.is-on { box-shadow: 0 0 0 3px var(--seme); border-radius: 10px; }
@@ -1222,3 +1225,132 @@ body[data-theme="lupi"] .phone-stage.lnight { background: radial-gradient(circle
 .lrole strong { font-size: 2rem; font-weight: 800; }
 .lrole--lupo strong { color: #B91C1C; }
 .tally { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+
+/* ================= rifinitura: tavolo leggibile, sfondi per gioco, ritmo ================= */
+/* Sul tavolo grande tutto cresce con lo schermo: da tre metri si legge. */
+@media (min-width: 1200px) {
+  html:has(.board) { font-size: clamp(16px, calc(.62vw + 7px), 26px); }
+  html:has(.board) body { font-size: 1.06rem; }
+  .board .bar__status { font-size: .9rem; }
+  .board__main { display: flex; flex-direction: column; }
+  .board__main > .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 4vh; }
+  .board__main > .stage > * { flex: none; }
+  .board .kicker { font-size: 1.15rem; }
+  .board .lead { font-size: clamp(1.2rem, 1.5vw, 1.8rem); }
+  .board .display { font-size: clamp(2.6rem, 5.6vw, 6.4rem); }
+  .board .display--huge { font-size: clamp(3.4rem, 9vw, 9.5rem); }
+  .smrow__beans, .bseat__team, .smrow__info, .seat__name, .villager { font-size: 1.15rem; }
+}
+
+/* Lo sfondo a motivi resta nella sala; dentro i giochi il fondo è pieno, con una luce morbida al centro. */
+html[data-mood] body:not([data-theme="lobby"]) {
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 35%, rgba(255, 255, 255, .09), transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 120%, rgba(0, 0, 0, .28), transparent 60%);
+  background-size: auto;
+  background-attachment: fixed;
+}
+/* Giochi di carte: panno da tavolo. */
+html[data-mood] body:is([data-theme="cinque"], [data-theme="settemezzo"], [data-theme="briscola"], [data-theme="asso"]) {
+  background-image:
+    radial-gradient(ellipse 75% 60% at 50% 40%, rgba(255, 255, 255, .1), transparent 72%),
+    radial-gradient(ellipse 120% 90% at 50% 120%, rgba(0, 0, 0, .35), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: auto, auto, 140px 140px;
+}
+/* Lupi: notte con le stelle. */
+html[data-mood] body[data-theme="lupi"] {
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(255, 255, 255, .7), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, rgba(255, 255, 255, .6), transparent 60%),
+    radial-gradient(1.4px 1.4px at 86% 40%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(1px 1px at 34% 8%, rgba(255, 255, 255, .5), transparent 60%),
+    radial-gradient(1px 1px at 58% 28%, rgba(255, 255, 255, .45), transparent 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 55%);
+  background-size: 400px 300px, 520px 360px, 460px 340px, 380px 280px, 600px 420px, auto;
+}
+
+/* Tocca a te: il colore del tuo gettone riempie lo schermo per un attimo. */
+.turnflood {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
+  background: var(--tk); color: var(--tk-ink);
+  clip-path: circle(0% at 50% 60%);
+  animation: flood 1.25s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.turnflood strong { font-size: clamp(3rem, 17vw, 6rem); font-weight: 800; font-stretch: 78%; line-height: .95; letter-spacing: -.02em; transform: rotate(-4deg); }
+@keyframes flood {
+  0% { clip-path: circle(0% at 50% 60%); }
+  30% { clip-path: circle(120% at 50% 60%); }
+  72% { clip-path: circle(120% at 50% 60%); opacity: 1; }
+  100% { clip-path: circle(120% at 50% 60%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turnflood { animation: floodsoft 1.2s ease forwards; clip-path: none; }
+  @keyframes floodsoft { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+/* Interruttori del telefono */
+.plobby__prefs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.switch { appearance: none; border: 0; background: rgba(255, 255, 255, .12); color: inherit; border-radius: 999px; padding: 10px 16px 10px 10px; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; min-height: 44px; }
+.switch__track { width: 38px; height: 22px; border-radius: 999px; background: rgba(0, 0, 0, .35); position: relative; transition: background .2s; flex: none; }
+.switch__track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+.switch[aria-pressed="true"] .switch__track { background: var(--pop); }
+.switch[aria-pressed="true"] .switch__track::after { transform: translateX(16px); background: var(--pop-ink, #140F2E); }
+.bar__sound { min-width: 0; }
+
+/* Le schede dei giochi come piccole scatole: pittogramma grande, numero di giocatori come bollino. */
+.pick { grid-template-rows: auto auto 1fr auto; min-height: 150px; overflow: hidden; padding-right: 64px; transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), box-shadow .18s; }
+.pick__icon { position: absolute; right: -6px; bottom: -8px; width: 86px; height: 86px; opacity: .3; transform: rotate(-8deg); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), opacity .2s; }
+.pick:hover .pick__icon, .pick:focus-visible .pick__icon, .pick.is-on .pick__icon { opacity: .55; transform: rotate(0deg) scale(1.06); }
+.pick:hover, .pick:focus-visible { transform: rotate(-1.2deg) translateY(-4px); }
+.pick.is-on { transform: rotate(-1.2deg) translateY(-4px); }
+.pick__min { justify-self: start; align-self: end; padding: 3px 10px 3px 26px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-weight: 800; letter-spacing: .02em; position: relative; }
+.pick__min::before { content: ''; position: absolute; left: 9px; top: 50%; width: 11px; height: 12px; transform: translateY(-50%); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 12'%3E%3Ccircle cx='5.5' cy='3' r='3'/%3E%3Cpath d='M0 12c0-4 2.5-5.5 5.5-5.5S11 8 11 12z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 12'%3E%3Ccircle cx='5.5' cy='3' r='3'/%3E%3Cpath d='M0 12c0-4 2.5-5.5 5.5-5.5S11 8 11 12z'/%3E%3C/svg%3E") center / contain no-repeat; }
+@media (prefers-reduced-motion: reduce) { .pick, .pick__icon { transition: none; } .pick:hover, .pick.is-on, .pick:focus-visible { transform: none; } }
+
+/* Logotipo: lettere strette che ballano un poco, le due zeta sono gettoni da gioco. */
+.logo { margin: 0 0 18px; display: flex; flex-wrap: nowrap; align-items: baseline; font-weight: 800; font-stretch: 75%; font-size: clamp(3.6rem, 19vw, 10rem); line-height: .9; letter-spacing: -.035em; }
+.logo__l { display: inline-block; transform: translateY(calc(sin(var(--i) * 1.3rad) * .045em)) rotate(calc(sin(var(--i) * 2.1rad) * 3deg)); animation: hop .7s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i) * 45ms); }
+.logo__l--tk { width: .78em; height: .78em; margin: 0 .03em; border-radius: 50%; display: inline-grid; place-items: center; background: var(--tk); color: var(--tk-ink); font-size: .8em; letter-spacing: 0; line-height: 1; box-shadow: 0 .06em 0 rgba(0, 0, 0, .35), inset 0 0 0 .07em rgba(255, 255, 255, .25); align-self: center; position: relative; }
+.logo__l--tk::after { content: ''; position: absolute; inset: .07em; border-radius: 50%; border: .025em dashed currentColor; opacity: .5; }
+@keyframes hop { from { opacity: 0; translate: 0 .3em; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .logo__l { animation: none; } }
+@media (max-width: 760px) { .pick { min-height: 112px; padding-right: 48px; } .pick__icon { width: 64px; height: 64px; } }
+
+/* Tasto da tenere premuto */
+.btn--hold { position: relative; overflow: hidden; display: grid; place-items: center; gap: 0; min-height: 64px; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.btn--hold__fill { position: absolute; inset: 0; background: rgba(0, 0, 0, .28); transform: scaleX(0); transform-origin: left; }
+.btn--hold.is-holding .btn--hold__fill { transform: scaleX(1); transition: transform var(--hold) linear; }
+.btn--hold__label, .btn--hold__hint { position: relative; }
+.btn--hold__hint { font-size: .75rem; font-weight: 700; opacity: .85; }
+.btn--hold.is-done { animation: pop .3s ease; }
+@keyframes pop { 50% { transform: scale(1.05); } }
+
+/* Vite come cuori */
+.life { width: 16px; height: 15px; border-radius: 0; background: rgba(255, 255, 255, .28);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 15'%3E%3Cpath d='M8 14.5S0 9.6 0 4.4A4.2 4.2 0 0 1 8 2.4a4.2 4.2 0 0 1 8 2c0 5.2-8 10.1-8 10.1z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 15'%3E%3Cpath d='M8 14.5S0 9.6 0 4.4A4.2 4.2 0 0 1 8 2.4a4.2 4.2 0 0 1 8 2c0 5.2-8 10.1-8 10.1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.life.is-on { background: #FF7A93; box-shadow: none; }
+.board .life { width: 22px; height: 20px; }
+
+/* Reazioni: dal telefono al tavolo */
+.reacts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.reacts__b { appearance: none; border: 0; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .14); font-size: 1.6rem; line-height: 1; cursor: pointer; transition: transform .15s; }
+.reacts__b:active { transform: scale(.88); }
+.reacts__b.is-sent { animation: sent .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes sent { 40% { transform: translateY(-10px) scale(1.25); } }
+.reaction { position: fixed; left: var(--x); bottom: -90px; z-index: 80; display: grid; justify-items: center; gap: 4px; pointer-events: none; animation: rise 2.5s cubic-bezier(.2, .7, .3, 1) forwards; }
+.reaction__e { font-size: clamp(3rem, 5vw, 5.5rem); line-height: 1; transform: rotate(var(--r)); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
+@keyframes rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-30vh) scale(1.1); } 80% { opacity: 1; } 100% { transform: translateY(-75vh) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reaction { animation: fadeup 2.4s ease forwards; bottom: 20vh; } @keyframes fadeup { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* Tombola sul televisore: tabellone grande e numeri leggibili anche quando non sono usciti. */
+.tab__n { opacity: 1; color: rgba(255, 255, 255, .72); }
+@media (min-width: 1200px) {
+  .tgrid { grid-template-columns: minmax(0, 1fr) minmax(460px, 44vw); }
+  .tabellone { gap: 5px; }
+  .tab__n { font-size: clamp(1rem, 1.25vw, 1.7rem); border-radius: 8px; }
+}
+.flash__box.is-impostore { background: #140F2E; color: #FFFFFF; box-shadow: 0 0 0 4px var(--pop), 0 20px 60px rgba(0, 0, 0, .5); }

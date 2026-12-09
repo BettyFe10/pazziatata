@@ -2,6 +2,8 @@ import { h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, 
 } from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
+import { icona } from './icone.js';
+import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
 import bugiardi from './games/bugiardi.js';
@@ -43,6 +45,7 @@ const isFinale = (gameId, st) => {
   return typeof f === 'function' ? f(st) : f === st.phase;
 };
 const HOST_PID = 'H';
+const REAZIONI = ['😂', '😱', '🔥', '👏', '🤔', '😏'];
 let rawSend = null; // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
 
 // Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
@@ -199,9 +202,12 @@ function home() {
 
   renderInto(app, () => h('main', { class: 'home' },
     h('div', { class: 'home__inner' },
-      h('div', { class: 'home__stack', 'aria-hidden': 'true' },
-        [0, 2, 1, 4, 3].map((c, i) => h('span', { class: 'home__chip', style: { '--tk': TOKEN_COLORS[c].bg, '--i': i } }))),
-      h('h1', { class: 'display display--home' }, 'Pazziatata'),
+      h('h1', { class: 'logo', 'aria-label': 'Pazziatata' },
+        [...'Pazziatata'].map((ch, i) => h('span', {
+          class: 'logo__l' + (ch === 'z' ? ' logo__l--tk' : ''),
+          'aria-hidden': 'true',
+          style: { '--i': i, '--tk': ch === 'z' ? TOKEN_COLORS[i === 2 ? 0 : 2].bg : null, '--tk-ink': ch === 'z' ? TOKEN_COLORS[i === 2 ? 0 : 2].fg : null },
+        }, ch))),
       h('p', { class: 'lead' }, 'Un telefono fa da tavolo. Gli altri entrano dal QR e ognuno gioca dal suo.'),
       h('div', { class: 'home__actions' },
         button('Apri una stanza', open, { kind: 'primary' }),
@@ -229,6 +235,7 @@ function startHost(code) {
     return;
   }
   const KEY = 'sgx-host-' + code;
+  setRole('host');
 
   // stanze aperte in passato da questo telefono e mai chiuse: si cancellano dopo 12 ore
   const mine = store.get('sgx-myrooms', []).filter((r) => r && r.code);
@@ -309,6 +316,24 @@ function startHost(code) {
       else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error }); }
     }
     commit();
+  }
+
+  // Reazioni dai telefoni: una faccina vola sul tavolo con il gettone di chi l'ha mandata.
+  // Solo dalla lista fissa e al massimo una ogni secondo e mezzo per giocatore.
+  const lastReact = new Map();
+  function react(pid, e) {
+    const i = Number(e);
+    if (!Number.isInteger(i) || i < 0 || i >= REAZIONI.length) return;
+    const p = S.players.find((x) => x.id === pid && !x.removed);
+    if (!p || !S.gameId) return;
+    const now = Date.now();
+    if (now - (lastReact.get(pid) || 0) < 1500) return;
+    lastReact.set(pid, now);
+    const el = h('div', { class: 'reaction', 'aria-hidden': 'true', style: { '--x': (8 + Math.random() * 84).toFixed(1) + 'vw', '--r': (Math.random() * 24 - 12).toFixed(1) + 'deg' } },
+      h('span', { class: 'reaction__e' }, REAZIONI[i]), token(p, { size: 'sm' }));
+    document.body.append(el);
+    play('tap');
+    setTimeout(() => el.remove(), 2600);
   }
 
   function safeBoard() {
@@ -464,6 +489,7 @@ function startHost(code) {
         if (!pid) { conn.send({ t: 'rejoin' }); return; }
         if (d.t === 'claim') { askSeat(pid, conn, String(d.target || '')); return; }
         if (d.t === 'act') playerAct(pid, d.a);
+        if (d.t === 'react') react(pid, d.e);
         if (d.t === 'leave') removePlayer(pid);
       },
       onClose(conn) {
@@ -539,6 +565,7 @@ function startHost(code) {
       ),
       h('div', { class: 'bar__right' },
         stuckBtn(),
+        h('button', { type: 'button', class: 'btn btn--ghost bar__sound', 'aria-pressed': soundOn() ? 'true' : 'false', onClick: () => { setSound(!soundOn()); renderBoard(); } }, soundOn() ? 'Suono sì' : 'Suono no'),
         miniQr(),
         document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
         g && hostIn && wide() && S.dock === false ? button('Mostra il mio gioco', () => { S.dock = true; commit(); }, { kind: 'dark' }) : null,
@@ -673,7 +700,7 @@ function startHost(code) {
         type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
         class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
         onClick: () => { S.selected = x.id; if (narrow()) tab = 'via'; commit(); },
-      }, h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, x.min === 1 ? 'da 1 giocatore' : `da ${x.min} giocatori`))))]),
+      }, icona(x.id), h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, h('span', { class: 'sr-only' }, 'Giocatori: '), x.min === (x.max || 99) ? String(x.min) : `${x.min}-${x.max || '+'}`, h('span', { class: 'sr-only' }, '.')))))]),
     );
 
     const via = h('div', { class: 'panel panel--via', 'data-panel': 'via' },
@@ -684,12 +711,16 @@ function startHost(code) {
         h('ol', { class: 'gamecard__rules' }, g.rules.map((r) => h('li', null, r))),
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
       (g.settings || []).length ? h('div', { class: 'settings' }, g.settings.map((st) => {
-        const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => { S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: e.target.value }; commit(); } },
+        const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => {
+            const val = e.target.value;
+            if ((st.adult || []).includes(val) && !window.confirm('Carte per adulti: domande e obblighi spinti. Al tavolo siete tutti maggiorenni e d\'accordo?')) { e.target.value = settingsFor(g.id)[st.key]; return; }
+            S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: val }; commit();
+          } },
           st.options.map(([v, l]) => h('option', { value: v, selected: settingsFor(g.id)[st.key] === v ? true : null }, l)));
         return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
       })) : null,
       h('div', { class: 'actions actions--start' },
-        button(`Inizia ${g.name}`, startGame, { kind: 'primary', disabled: !canStart }),
+        button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
         canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`)),
     );
 
@@ -896,6 +927,7 @@ function renderPhone(root, v, prev, send, status) {
     if (g && g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); prev.view = v; return; }
   }
   phoneFlash(v, prev);
+  yourTurn(v, prev);
   const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view);
   if (v.view && isFinale(v.gameId, v.view) && !wasFinale) snow();
   prev.view = v;
@@ -908,7 +940,39 @@ function renderPhone(root, v, prev, send, status) {
     ),
     h('main', { class: 'pbody' }, phoneBody(v, send)),
   ));
+  addReactions(root, v);
   announce(root);
+}
+
+// Mentre aspetti puoi reagire: la faccina compare sul tavolo.
+function addReactions(root, v) {
+  if (v.screen !== 'game' || !rawSend) return;
+  const w = root.querySelector('.wait');
+  if (!w || w.querySelector('.reacts')) return;
+  w.append(h('div', { class: 'reacts', role: 'group', 'aria-label': 'Reagisci sul tavolo' },
+    REAZIONI.map((e, i) => h('button', { type: 'button', class: 'reacts__b', 'aria-label': 'Reazione ' + e, onClick: (ev) => {
+      rawSend({ t: 'react', e: i });
+      const b = ev.currentTarget; b.classList.remove('is-sent'); void b.offsetWidth; b.classList.add('is-sent');
+    } }, e))));
+}
+
+// Quando tocca a te il telefono te lo dice forte: vibra, suona e si riempie di colore per un attimo.
+function isMine(v) {
+  const w = v.screen === 'game' && v.view;
+  return !!(w && (w.myTurn || w.isTurn || (w.turn && w.turn === v.me)));
+}
+function yourTurn(v, prev) {
+  const mine = isMine(v);
+  const was = prev.mine;
+  prev.mine = mine;
+  if (!mine || was !== false) return;
+  buzz([30, 40, 30]);
+  play('turn');
+  const me = v.P[v.me];
+  const col = TOKEN_COLORS[(me && me.color) % TOKEN_COLORS.length] || TOKEN_COLORS[0];
+  const el = h('div', { class: 'turnflood', 'aria-hidden': 'true', style: { '--tk': col.bg, '--tk-ink': col.fg } }, h('strong', null, 'Tocca a te'));
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1300);
 }
 
 // Gli eventi importanti del gioco (un colpo, un premio) compaiono grandi al centro.
@@ -952,6 +1016,9 @@ function phoneBody(v, send) {
           h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r))))),
       h('p', { class: 'plobby__wait' }, 'Si parte quando chi tiene il tavolo preme Inizia.'),
       seatOffer(v),
+      h('div', { class: 'plobby__prefs' },
+        toggle('Vibrazione', buzzOn, setBuzz),
+        toggle('Suoni', soundOn, setSound)),
     );
   }
   if (!v.view) {
@@ -967,6 +1034,13 @@ function phoneBody(v, send) {
     console.error(err);
     return brokenBody(err);
   }
+}
+
+// Interruttore semplice: il testo dice lo stato, aria-pressed lo dice al lettore di schermo.
+function toggle(label, get, set) {
+  const b = h('button', { type: 'button', class: 'switch', 'aria-pressed': get() ? 'true' : 'false' }, h('span', { class: 'switch__track', 'aria-hidden': 'true' }), label);
+  b.addEventListener('click', () => { set(!get()); b.setAttribute('aria-pressed', get() ? 'true' : 'false'); });
+  return b;
 }
 
 // Il tavolo usa un gioco che questo telefono non conosce: ha in memoria una versione vecchia del sito.

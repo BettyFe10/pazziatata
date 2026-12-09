@@ -1,3 +1,4 @@
+import { play, buzz } from './sfx.js';
 // Piccoli attrezzi per l'interfaccia, senza framework.
 
 export function h(tag, attrs, ...children) {
@@ -133,6 +134,28 @@ export function button(label, onClick, opts = {}) {
   }, label);
 }
 
+// Tasto da tenere premuto: per le mosse che non si possono annullare (un'accusa, un "Bugiardo!").
+// Un anello si riempie in 0,6 secondi; se lasci prima non succede niente. Funziona anche da tastiera.
+export function holdButton(label, onDone, opts = {}) {
+  const ms = opts.ms || 600;
+  const b = h('button', { type: 'button', class: 'btn btn--hold' + (opts.kind ? ' btn--' + opts.kind : '') + (opts.class ? ' ' + opts.class : ''), style: { '--hold': ms + 'ms' } },
+    h('span', { class: 'btn--hold__fill', 'aria-hidden': 'true' }), h('span', { class: 'btn--hold__label' }, label), h('span', { class: 'btn--hold__hint' }, 'tieni premuto'));
+  let t = null;
+  const start = (e) => {
+    if (t) return;
+    if (e && e.type === 'pointerdown') { try { b.setPointerCapture(e.pointerId); } catch { /* niente */ } }
+    b.classList.add('is-holding');
+    t = setTimeout(() => { t = null; b.classList.remove('is-holding'); b.classList.add('is-done'); onDone(); }, ms);
+  };
+  const stop = () => { if (!t) return; clearTimeout(t); t = null; b.classList.remove('is-holding'); };
+  b.addEventListener('pointerdown', start);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => b.addEventListener(ev, stop));
+  b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
+  b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') stop(); });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  return b;
+}
+
 // Lista di voto: tocchi un gettone per votare.
 export function voteList(options, myVote, onVote, players) {
   return h('div', { class: 'votes' }, options.map((id) => {
@@ -258,11 +281,22 @@ let flashLayer = null;
 let flashTimer = null;
 export function flash(msg, opts = {}) {
   if (!msg) return;
+  // Le rivelazioni (chi è l'impostore, chi esce) arrivano dopo un rullo di tamburi.
+  if ((opts.tone === 'impostore') && !opts.now) {
+    play('drum');
+    buzz([20, 60, 20, 60, 20]);
+    setTimeout(() => flash(msg, { ...opts, now: true, quiet: true }), 1100);
+    return;
+  }
   if (!flashLayer) {
-    flashLayer = h('div', { class: 'flash', 'aria-live': 'assertive', 'aria-atomic': 'true' });
+    flashLayer = h('div', { class: 'flash', 'aria-live': 'polite', 'aria-atomic': 'true' });
     document.body.append(flashLayer);
   }
   clearTimeout(flashTimer);
+  const tone = opts.tone || 'info';
+  if (!opts.quiet) play({ big: 'win', bad: 'bad', hit: 'boom', calm: 'coin' }[tone] || 'snap');
+  else play('win');
+  if (!opts.quiet) buzz({ big: [30, 40, 30], bad: [80, 50, 200], hit: [120, 60, 120], impostore: [60, 40, 60] }[tone] || 20);
   flashLayer.replaceChildren(h('div', { class: 'flash__box is-' + (opts.tone || 'info') + (opts.side ? ' flash__box--side' : '') },
     h('strong', null, msg.text), msg.sub ? h('span', null, msg.sub) : null));
   flashLayer.classList.remove('is-on');

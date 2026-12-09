@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
+import { h, button, holdButton, token, playerChip, shuffle, waitFor } from '../ui.js';
 
 const NOMI = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei'];
 const PLURALI = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei'];
@@ -225,6 +225,6 @@ export default {
       h('h2', { class: 'phone-title' }, 'Tocca a te'),
       v.bid ? h('p', { class: 'hint' }, `Puntata da battere: almeno ${bidText(v.bid)}. In tutto ci sono ${v.total} dadi.`) : h('p', { class: 'hint' }, `Prima puntata. In tutto ci sono ${v.total} dadi.`),
       h('div', { class: 'phone-actions' }, stepper, faces, bidBtn,
-        v.bid ? button('Bugiardo!', () => send({ type: 'call', round: v.round }), { kind: 'danger', class: 'btn--huge' }) : null));
+        v.bid ? holdButton('Bugiardo!', () => send({ type: 'call', round: v.round }), { kind: 'danger' }) : null));
   },
 };

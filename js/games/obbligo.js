@@ -30,9 +30,10 @@ export default {
     'A turno, chi tocca sceglie dal telefono: obbligo o verità.',
     'La carta compare sullo schermo per tutti. Si può cambiare carta una sola volta per turno.',
     'Il gruppo decide se è fatto bene. Fatto: +1. Ti rifiuti: -1, e lo sanno tutti.',
+    'Se un obbligo coinvolge un altro giocatore e lui dice no, non è un rifiuto: cambi carta e basta.',
   ],
   settings: [
-    { key: 'lvl', label: 'Carte', def: 'tranquillo', options: [['tranquillo', 'Tranquille'], ['audace', 'Audaci'], ['mix', 'Mescolate']] },
+    { key: 'lvl', label: 'Carte', def: 'tranquillo', adult: ['audace', 'mix'], options: [['tranquillo', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
   ],
 
   setup(ids, s) {
@@ -53,6 +54,7 @@ export default {
 
   host(gs, a, ctx) {
     const add = (n) => { gs.score[gs.turn] = (gs.score[gs.turn] || 0) + n; };
+    if (a.type === 'nope' && gs.phase === 'carta' && gs.kind === 'obbligo' && a.text === gs.text) { draw(gs, 'obbligo'); return; }
     if ((a.type === 'done' || a.type === 'refuse') && gs.phase === 'carta') {
       add(a.type === 'done' ? 1 : -1);
       gs.last = { who: gs.turn, ok: a.type === 'done' };
@@ -89,7 +91,8 @@ export default {
       h('div', { class: 'bigcard bigcard--' + gs.kind }, h('span', { class: 'bigcard__kind' }, gs.kind === 'verita' ? 'Verità' : 'Obbligo'), h('p', { class: 'bigcard__text' }, gs.text)),
       h('div', { class: 'actions' },
         button('Fatto, +1', () => ctx.act({ type: 'done' }), { kind: 'primary' }),
-        button('Si rifiuta, -1', () => ctx.act({ type: 'refuse' }), { kind: 'ghost' })));
+        button('Si rifiuta, -1', () => ctx.act({ type: 'refuse' }), { kind: 'ghost' }),
+        gs.kind === 'obbligo' ? button('L\'altro ha detto no: nuova carta', () => ctx.act({ type: 'nope', text: gs.text }), { kind: 'ghost' }) : null));
   },
 
   phone(v, send, ctx) {

@@ -90,6 +90,10 @@ La tua copia usa il tuo database e la tua chiave: non tocca la nostra, e noi non
 
 I testi stanno in `js/content/`: parole, domande, fatti veri, scale, carte di Vietato, domande di Chi di noi, carte di Obbligo o verità. Basta aggiungere righe. Per Bugiardi verificate ogni fatto prima di aggiungerlo.
 
+Obbligo o verità e Chi di noi hanno carte Audaci per adulti: si attivano solo da chi tiene il tavolo, dopo una conferma, e ogni obbligo che coinvolge un altro vale solo se l'altro dice sì.
+
+Il carattere è Bricolage Grotesque (licenza SIL Open Font, in `fonts/`), servito dal sito stesso: nessuna richiesta a server esterni.
+
 ## Aggiungere un gioco
 
 Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `host`, `view`, `board`, `phone`, e `tick` se ha un timer). Lo si registra nella lista `GAMES` in `js/app.js` e gli si dà un colore in `style.css`. Con `duo: true` finisce nel gruppo "Anche in due".

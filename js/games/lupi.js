@@ -130,6 +130,21 @@ export default {
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
   },
 
+  // Il momento della verità, grande sul tavolo: chi è stato preso stanotte, chi caccia il paese.
+  boardFlash(gs, ctx) {
+    const n = (id) => (ctx.P[id] ? ctx.P[id].name : '?');
+    if (gs.phase === 'alba' && gs.dawn) {
+      return gs.dawn.target
+        ? { k: 'a' + gs.day, text: `I lupi hanno preso ${n(gs.dawn.target)}`, tone: 'hit' }
+        : { k: 'a' + gs.day, text: 'Stanotte nessuno è morto', sub: gs.dawn.saved ? 'qualcuno ha vegliato' : '', tone: 'calm' };
+    }
+    if (gs.phase === 'esito') {
+      return gs.exiled ? { k: 'e' + gs.day, text: `Fuori ${n(gs.exiled)}`, sub: gs.reveal ? `era ${RUOLI[gs.role[gs.exiled]].name.toLowerCase()}` : '', tone: 'impostore' }
+        : { k: 'e' + gs.day, text: 'Pareggio', sub: 'oggi non esce nessuno', tone: 'calm' };
+    }
+    return null;
+  },
+
   view(gs, pid) {
     if (!gs.ids.includes(pid)) return null;
     const r = gs.role[pid];

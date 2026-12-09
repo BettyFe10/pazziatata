@@ -161,7 +161,7 @@ export default {
   board(gs, ctx) {
     const P = ctx.P;
     const turn = gs.phase === 'giro' ? gs.seq[gs.pos] : null;
-    const hearts = (id) => h('span', { class: 'lives', 'aria-label': `${gs.lives[id]} vite` }, Array.from({ length: gs.maxLives }, (_, i) => h('span', { class: 'life' + (i < gs.lives[id] ? ' is-on' : '') })));
+    const hearts = (id) => h('span', { class: 'lives', 'aria-label': `${gs.lives[id]} vite` }, Array.from({ length: gs.maxLives }, (_, i) => h('span', { class: 'life' + (i < gs.lives[id] ? ' is-on' : ''), 'aria-hidden': 'true' })));
     const seats = h('ol', { class: 'seats-row' }, gs.order.filter((id) => P[id]).map((id) => {
       const out = gs.lives[id] <= 0 && !(gs.losers && gs.losers.includes(id));
       const open = gs.phase !== 'giro' || gs.shown[id];

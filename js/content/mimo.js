@@ -19,6 +19,7 @@ export const MIMI = {
     'Sollevare pesi', 'Correre una maratona', 'Tagliare la legna', 'Mungere una mucca', 'Raccogliere le olive', 'Pigiare l\'uva',
     'Mago', 'Astronauta', 'Pirata', 'Supereroe', 'Robot', 'Vampiro', 'Zombie', 'Mimo', 'Direttore d\'orchestra', 'Sommelier',
     'Chirurgo', 'Fotografo di moda', 'Domatore di leoni', 'Equilibrista', 'Giocoliere', 'Statua vivente', 'Spazzacamino',
+    'Il primo appuntamento', 'La suocera che arriva senza avvisare', 'Il selfie con la luce sbagliata', 'Il cameriere con troppi piatti', 'Lo sposo che dimentica la promessa', 'Il gatto che fa cadere un bicchiere', 'Il ballo lento alle medie', 'Fare la fila in posta', 'Il passeggero che vomita in nave', 'Ubriaco che cerca di aprire la porta', 'Ballare la macarena', 'La foto di gruppo con l\'autoscatto', 'Il bacio dietro il paravento', 'Il tuffo a bomba in piscina', 'Lo spogliarello del compleanno', 'Cadere dalla sedia a dondolo',
   ],
   difficile: [
     'Il primo giorno di dieta', 'Il lunedì mattina', 'Il wifi che non va', 'Il telefono scarico', 'L\'ultima fetta di panettone',
@@ -27,5 +28,6 @@ export const MIMI = {
     'Gli ultimi saldi', 'Il tappo che non si apre', 'La lavatrice che salta', 'Il vicino che trapana la domenica', 'La zanzara di notte',
     'Il traffico sulla tangenziale', 'Lo sciopero dei treni', 'La sveglia che non suona', 'Il regalo riciclato', 'La tombola che non esce mai',
     'Il gelato che cola', 'La sedia che cigola', 'La radio che non prende', 'La caffettiera dimenticata sul fuoco',
+    'La gelosia', 'Il colpo di fulmine', 'Il senso di colpa', 'Il déjà vu', 'La nostalgia di casa', 'La notte prima degli esami', 'Il ghosting', 'La crisi di mezza età', 'La sveglia dopo una sbornia', 'Il primo stipendio', 'La friendzone', 'Il segreto di Pulcinella', 'Fare il filo a qualcuno al bar',
   ],
 };
