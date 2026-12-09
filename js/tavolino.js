@@ -2,7 +2,7 @@
 // Il tavolo manda solo ciò che già mostra a tutti sulla TV, mai le viste private.
 // Il telefono non si fida di quello che riceve: tiene solo elementi e attributi di una lista fissa,
 // niente script, link, immagini esterne o gestori di eventi. Le carte si ridisegnano in locale.
-import { cardSvg, DORSO } from './carte.js';
+import { cardSvg, dorsoSvg } from './carte.js';
 
 const MAX = 42000; // sotto il limite di 50.000 caratteri per messaggio delle regole Firebase
 
@@ -48,6 +48,6 @@ export function rebuild(html) {
     const k = Number(el.getAttribute('data-k'));
     if (Number.isInteger(k) && k >= 0 && k < 40) el.innerHTML = cardSvg(k, el.classList.contains('carta--mini'));
   });
-  stage.querySelectorAll('.carta[data-dorso]').forEach((el) => { el.innerHTML = DORSO; });
+  stage.querySelectorAll('.carta[data-dorso]').forEach((el) => { el.innerHTML = dorsoSvg(); });
   return document.importNode(stage, true);
 }

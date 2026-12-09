@@ -255,6 +255,8 @@ export function carta(k, opts = {}) {
 }
 
 // Dorso: fitto motivo rosso a rombi su fondo crema, con un ovale al centro.
+let dorsoN = 0;
+export const dorsoSvg = () => { const id = 'dorso-p' + (++dorsoN); return DORSO.split('dorso-p').join(id); };
 export const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true" focusable="false">
   <defs><pattern id="dorso-p" width="8" height="8" patternUnits="userSpaceOnUse">
     <rect width="8" height="8" fill="#F6E9D2"/><path d="M4 0 L8 4 L4 8 L0 4Z" fill="#A61E1E"/><circle cx="4" cy="4" r="1" fill="#F0B21C"/></pattern></defs>
@@ -266,7 +268,7 @@ export const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true
 </svg>`;
 export function dorso(opts = {}) {
   const el = h('span', { class: 'carta carta--dorso' + (opts.big ? ' carta--big' : '') + (opts.cls ? ' ' + opts.cls : ''), role: 'img', 'aria-label': opts.label || 'carta coperta', 'data-dorso': '1' });
-  el.innerHTML = DORSO;
+  el.innerHTML = dorsoSvg();
   anima(el, opts);
   return el;
 }

@@ -96,6 +96,20 @@ function setMood(id) {
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 
+// Modalità leggera: televisori, chiavette TV e dispositivi con poca memoria crollano sotto animazioni e ombre.
+// Si attiva da sola su questi, oppure a mano con ?leggero=1 nell'indirizzo (resta ricordata).
+(() => {
+  const ua = navigator.userAgent || '';
+  const tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|HbbTV|Roku|PhilipsTV|Silk/i.test(ua);
+  const poca = navigator.deviceMemory && navigator.deviceMemory <= 2;
+  let manuale = null;
+  try {
+    if (params.has('leggero')) localStorage.setItem('pazz-leggero', params.get('leggero') === '0' ? '0' : '1');
+    manuale = localStorage.getItem('pazz-leggero');
+  } catch { /* niente */ }
+  if (manuale === '1' || (manuale !== '0' && (tv || poca))) document.documentElement.classList.add('lite');
+})();
+
 /* ---------- utilità ---------- */
 
 const store = {
