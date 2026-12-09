@@ -1,4 +1,4 @@
-import { h, button, token, voteList, playerChip, shuffle, tally } from '../ui.js';
+import { h, button, token, voteList, playerChip, shuffle, tally, once } from '../ui.js';
 import { DOMANDE } from '../content/chidinoi.js';
 
 function draw(gs) {
@@ -81,14 +81,14 @@ export default {
     const custom = h('input', { class: 'field', 'data-keep': 'cdn-custom', maxlength: '120', placeholder: 'Scrivi una domanda vostra: ...si dimentichi le chiavi', 'aria-label': 'Domanda personalizzata' });
     const sendCustom = (e) => { e.preventDefault(); ctx.act({ type: 'custom', text: custom.value }); };
     return h('section', { class: 'stage' }, title,
-      h('ol', { class: 'vbars' }, rows.map((id) => {
+      once(h('ol', { class: 'vbars' }, rows.map((id, ri) => {
         const voters = Object.entries(gs.votes).filter(([, v]) => v === id).map(([k]) => k);
-        return h('li', { class: 'vbar' + (count[id] === max ? ' is-top' : '') },
+        return h('li', { class: 'vbar' + (count[id] === max ? ' is-top' : ''), style: { '--i': String(rows.length - 1 - ri) } },
           playerChip(P[id]),
           h('span', { class: 'vbar__track', 'aria-hidden': 'true' }, h('span', { class: 'vbar__fill', style: { width: (count[id] / gs.ids.length * 100).toFixed(0) + '%' } })),
           h('strong', { class: 'vbar__n' }, `${count[id]} vot${count[id] === 1 ? 'o' : 'i'}`),
           open ? h('span', { class: 'vbar__voters' }, voters.map((v) => token(P[v], { size: 'sm' }))) : null);
-      })),
+      })), 'cdn-' + gs.round + ':' + JSON.stringify(gs.votes).length + (gs.q || ''), 'vbars--reveal'),
       h('div', { class: 'actions' }, button('Prossima domanda', () => ctx.act({ type: 'next' }), { kind: 'primary' })),
       h('form', { class: 'inline inline--custom', onSubmit: sendCustom }, custom, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Usa questa')));
   },

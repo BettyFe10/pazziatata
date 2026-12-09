@@ -117,7 +117,7 @@ export default {
     if (!L) return null;
     const n = Object.keys(gs.shots.A).length + Object.keys(gs.shots.B).length;
     const text = L.res === 'acqua' ? 'Acqua' : L.res === 'colpito' ? 'Colpito!' : `Affondata la nave da ${L.len}!`;
-    return { k: n, text, sub: coord(L.cell), tone: L.res === 'acqua' ? 'calm' : L.res === 'colpito' ? 'hit' : 'big' };
+    return { k: n, text, sub: coord(L.cell), tone: L.res === 'acqua' ? 'calm' : L.res === 'colpito' ? 'hit' : 'big', side: true };
   },
 
   view(gs, pid) {

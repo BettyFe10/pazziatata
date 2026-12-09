@@ -602,7 +602,7 @@ function startHost(code) {
     const who = g.stuck(S.gs);
     const p = who && S.players.find((x) => x.id === who);
     if (!p || p.connected) return null;
-    return button(`Salta ${p.name}, è uscito`, () => { g.skipTurn(S.gs, ctx()); commit(); }, { kind: 'dark' });
+    return button(`Salta ${p.name}, è uscito`, () => { g.skipTurn(S.gs, ctx()); commit(); }, { kind: 'dark', class: 'bar__stuck' });
   }
 
   function scoreStrip() {
@@ -781,7 +781,7 @@ function startHost(code) {
     lastFinale = fin;
     const bf = S.gameId && G[S.gameId].boardFlash ? G[S.gameId].boardFlash(S.gs, ctx()) : null;
     const bk = bf ? S.gameId + ':' + bf.k : null;
-    if (bk && boardFlashK !== undefined && bk !== boardFlashK) flash(bf, { tone: bf.tone });
+    if (bk && boardFlashK !== undefined && bk !== boardFlashK) flash(bf, { tone: bf.tone, side: bf.side });
     boardFlashK = bk;
     renderInto(app, () => h('div', { class: 'board' },
       header(),
@@ -818,6 +818,16 @@ function startHost(code) {
   }, 250);
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  // Durante il gioco i tasti in alto si fanno da parte dopo qualche secondo: resta solo il QR per entrare.
+  // Basta muovere il mouse, toccare lo schermo o usare la tastiera per farli tornare.
+  let idleT = null;
+  const wake = () => {
+    document.body.classList.remove('is-idle');
+    clearTimeout(idleT);
+    idleT = setTimeout(() => { if (S.gameId && !document.querySelector('.bar__right:focus-within')) document.body.classList.add('is-idle'); }, 4000);
+  };
+  ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
+  wake();
   document.addEventListener('fullscreenchange', () => renderBoard());
   window.matchMedia('(min-width: 1100px)').addEventListener('change', () => renderBoard());
   window.onbeforeunload = (e) => { if (live().length) { e.preventDefault(); e.returnValue = ''; } };

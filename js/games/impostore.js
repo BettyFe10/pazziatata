@@ -1,4 +1,4 @@
-import { h, button, holdCard, voteList, playerChip, token, shuffle, pick, tally } from '../ui.js';
+import { h, button, holdCard, voteList, playerChip, token, shuffle, pick, tally, voteBars } from '../ui.js';
 import { PAROLE, CATEGORIE } from '../content/parole.js';
 
 function newRound(ids, s, prevScore) {
@@ -8,7 +8,7 @@ function newRound(ids, s, prevScore) {
   const imps = shuffle(ids).slice(0, n);
   const others = shuffle(PAROLE[cat].filter((w) => w !== word)).slice(0, 7);
   return {
-    ids, cat, word, imps, s,
+    ids, cat, word, imps, s, uid: Math.random().toString(36).slice(2, 8),
     order: shuffle(ids),
     guessOptions: shuffle([word, ...others]),
     phase: 'carte',
@@ -155,8 +155,8 @@ export default {
       gs.guess ? h('p', { class: 'note' }, `Ha provato: ${gs.guess}`) : null,
       h('div', { class: 'reveal-row' },
         h('div', null, h('h2', { class: 'small-title' }, gs.imps.length > 1 ? 'Impostori' : 'Impostore'), h('div', { class: 'tokens' }, gs.imps.map((id) => playerChip(P[id])))),
-        h('div', null, h('h2', { class: 'small-title' }, 'Voti ricevuti'), h('div', { class: 'tokens' },
-          Object.entries(count).sort((a, b) => b[1] - a[1]).map(([id, n]) => playerChip(P[id], { after: String(n) })))),
+        h('div', null, h('h2', { class: 'small-title' }, 'Voti ricevuti'),
+          voteBars(Object.entries(count).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]), P, { total: gs.ids.length, key: 'imp-' + gs.uid })),
       ),
       h('div', { class: 'actions' }, button('Nuovo round', () => ctx.act({ type: 'next' }), { kind: 'primary' })),
     );

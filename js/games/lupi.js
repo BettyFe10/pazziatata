@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, holdCard, voteList, waitFor } from '../ui.js';
+import { h, button, token, playerChip, shuffle, holdCard, voteList, waitFor, voteBars } from '../ui.js';
 
 // Lupi: il paese contro i lupi mannari nascosti tra i giocatori. La TV fa da narratore.
 export const RUOLI = {
@@ -81,7 +81,7 @@ export default {
     const roles = shuffle(deck);
     const order = shuffle(ids);
     return {
-      ids, s, order,
+      ids, s, order, uid: Math.random().toString(36).slice(2, 8),
       role: Object.fromEntries(order.map((id, i) => [id, roles[i]])),
       alive: Object.fromEntries(ids.map((id) => [id, true])),
       seen: {}, // pid veggente -> [{ id, lupo }]
@@ -215,7 +215,7 @@ export default {
       return h('section', { class: 'stage stage--lupi' },
         h('h1', { class: 'display' }, gs.exiled ? `Il paese caccia ${name(gs.exiled)}` : 'Pareggio: oggi non esce nessuno'),
         gs.exiled && gs.reveal ? h('p', { class: 'lead' }, `Era: ${RUOLI[gs.role[gs.exiled]].name}.`) : null,
-        h('ul', { class: 'tally' }, tally.map(([id, n]) => h('li', null, playerChip(P[id], { after: `${n} vot${n === 1 ? 'o' : 'i'}` })))),
+        voteBars(tally.filter(([id]) => P[id]), P, { total: Object.values(gs.alive).filter(Boolean).length + (gs.exiled ? 1 : 0), key: 'lupi-e' + gs.uid + gs.day }),
         h('div', { class: 'actions' }, button('Scende la notte', () => ctx.act({ type: 'night' }), { kind: 'primary' })));
     }
     return h('section', { class: 'stage stage--lupi' },

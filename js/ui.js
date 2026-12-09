@@ -160,6 +160,26 @@ export function holdButton(label, onDone, opts = {}) {
   return b;
 }
 
+// Animazioni da fare una volta sola: il tavolo si ridisegna spesso, la rivelazione no.
+const onceSeen = new Set();
+export function once(el, key, cls) {
+  if (key && !onceSeen.has(key)) { onceSeen.add(key); el.classList.add(cls); if (cls === 'vbars--reveal') play('drum'); }
+  return el;
+}
+
+// Barre dei voti, rivelate dal meno votato al più votato, una alla volta.
+// rows: [[id, voti]] in ordine dal più votato; total: quanti votavano; key: chiave unica della rivelazione.
+export function voteBars(rows, players, { total, key, voters } = {}) {
+  const max = rows.length ? Math.max(...rows.map((r) => r[1])) : 0;
+  const n = rows.length;
+  const list = h('ol', { class: 'vbars' }, rows.map(([id, v], i) => h('li', { class: 'vbar' + (v === max ? ' is-top' : ''), style: { '--i': String(n - 1 - i) } },
+    playerChip(players[id]),
+    h('span', { class: 'vbar__track', 'aria-hidden': 'true' }, h('span', { class: 'vbar__fill', style: { width: ((v / Math.max(1, total || max)) * 100).toFixed(0) + '%' } })),
+    h('strong', { class: 'vbar__n' }, `${v} vot${v === 1 ? 'o' : 'i'}`),
+    voters && voters[id] ? h('span', { class: 'vbar__voters' }, voters[id].map((x) => token(players[x], { size: 'sm' }))) : null)));
+  return once(list, key, 'vbars--reveal');
+}
+
 // Lista di voto: tocchi un gettone per votare.
 export function voteList(options, myVote, onVote, players) {
   return h('div', { class: 'votes' }, options.map((id) => {
