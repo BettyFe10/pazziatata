@@ -2,7 +2,7 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Anche in due: Tombola (con la smorfia napoletana), Spicchi (quiz a sei categorie), Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+Anche in due: Tombola (con la smorfia napoletana), La laurea (quiz a sei materie), Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
 
 In tanti: Lupi (dai 5 giocatori), Impostore, Mimo, Patata bollente, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
 
@@ -88,7 +88,7 @@ La tua copia usa il tuo database e la tua chiave: non tocca la nostra, e noi non
 
 ## Contenuti
 
-I testi stanno in `js/content/`: parole, domande, fatti veri, scale, carte di Vietato, domande di Chi di noi, carte di Obbligo o verità. Basta aggiungere righe. Per Bugiardi e Spicchi verificate ogni fatto prima di aggiungerlo.
+I testi stanno in `js/content/`: parole, domande, fatti veri, scale, carte di Vietato, domande di Chi di noi, carte di Obbligo o verità. Basta aggiungere righe. Per Bugiardi e La laurea verificate ogni fatto prima di aggiungerlo.
 
 Obbligo o verità e Chi di noi hanno carte Audaci per adulti: si attivano solo da chi tiene il tavolo, dopo una conferma, e ogni obbligo che coinvolge un altro vale solo se l'altro dice sì.
 

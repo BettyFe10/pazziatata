@@ -20,7 +20,7 @@ with sync_playwright() as p:
             pg.goto(B+f'?r={code}&net=local&slot={i}'); pg.fill('#pname',n); pg.click('button[type=submit]'); time.sleep(.25); pl.append(pg)
         h.bring_to_front(); h.click('.pick[data-game=spicchi]'); time.sleep(.2)
         h.evaluate("document.querySelectorAll('details.opts').forEach(d=>d.open=true)"); h.select_option('#st-tempo','15'); h.select_option('#st-max','12')
-        h.locator('button:has-text("Inizia Spicchi")').click(); time.sleep(1)
+        h.locator('button:has-text("Inizia La laurea")').click(); time.sleep(1)
         h.screenshot(path=f'sp_{scheme}_ruota.png')
         seen=set()
         for step in range(400):

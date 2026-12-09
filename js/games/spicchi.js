@@ -1,14 +1,14 @@
 import { h, button, token, playerChip, shuffle, countdown, once } from '../ui.js';
 import { CATEGORIE, DOMANDE } from '../content/spicchi.js';
 
-// Spicchi: quiz a sei categorie, tutti rispondono insieme dal telefono.
-// Ogni risposta giusta in una categoria ti dà quello spicchio della pizza. Chi completa la pizza vince.
+// La laurea: quiz a sei materie, tutti rispondono insieme dal telefono.
+// Ogni risposta giusta in una materia ti fa passare quell'esame. Chi li passa tutti e sei si laurea e vince.
 
 const CAT = Object.fromEntries(CATEGORIE.map((c) => [c.id, c]));
 const SPIN_MS = 2800;
 
 function pickCat(gs) {
-  // La ruota preferisce le categorie che mancano a più persone, così la pizza si chiude prima.
+  // La ruota preferisce le materie che mancano a più persone, così qualcuno si laurea prima.
   const weights = CATEGORIE.map((c) => 1 + gs.ids.filter((id) => !gs.slices[id].includes(c.id)).length);
   let r = Math.random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < CATEGORIE.length; i++) { r -= weights[i]; if (r <= 0) return CATEGORIE[i].id; }
@@ -64,7 +64,7 @@ function finish(gs) {
   gs.phase = 'fine';
 }
 
-// La pizza: sei spicchi, pieni del colore della categoria quando li hai vinti.
+// Il libretto: sei esami in cerchio, pieni del colore della materia quando li hai passati.
 function pizza(slices, opts = {}) {
   const size = opts.size || 64;
   const NS = 'http://www.w3.org/2000/svg';
@@ -74,16 +74,16 @@ function pizza(slices, opts = {}) {
   svg.setAttribute('height', String(size));
   svg.setAttribute('class', 'pizza' + (opts.cls ? ' ' + opts.cls : ''));
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${slices.length} spicchi su 6${slices.length ? ': ' + slices.map((c) => CAT[c].name).join(', ') : ''}`);
+  svg.setAttribute('aria-label', `${slices.length} esami su 6${slices.length ? ': ' + slices.map((c) => CAT[c].name).join(', ') : ''}`);
   const parts = CATEGORIE.map((c, i) => {
     const a0 = ((i * 60 - 90) * Math.PI) / 180;
     const a1 = (((i + 1) * 60 - 90) * Math.PI) / 180;
     const r = 46;
     const d = `M0 0 L${(r * Math.cos(a0)).toFixed(2)} ${(r * Math.sin(a0)).toFixed(2)} A${r} ${r} 0 0 1 ${(r * Math.cos(a1)).toFixed(2)} ${(r * Math.sin(a1)).toFixed(2)} Z`;
     const on = slices.includes(c.id);
-    return `<path d="${d}" fill="${on ? c.color : 'rgba(255,255,255,.08)'}" stroke="#F3D9A4" stroke-width="2.4" stroke-linejoin="round"/>`;
+    return `<path d="${d}" fill="${on ? c.color : 'rgba(255,255,255,.1)'}" stroke="#FFF8EA" stroke-width="2.4" stroke-linejoin="round"/>`;
   }).join('');
-  svg.innerHTML = `<circle r="50" fill="#E8B96A" stroke="#B9813A" stroke-width="2"/>${parts}<circle r="5" fill="#F3D9A4"/>`;
+  svg.innerHTML = `<circle r="50" fill="rgba(0,0,0,.25)" stroke="#FFF8EA" stroke-width="2"/>${parts}<circle r="9" fill="#FFF8EA"/>${slices.length === 6 ? '<path d="M-5 0l3.5 3.5L5-3" fill="none" stroke="#1B1714" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}`;
   return svg;
 }
 
@@ -116,20 +116,20 @@ const LETTERE = ['A', 'B', 'C', 'D'];
 
 export default {
   id: 'spicchi',
-  name: 'Spicchi',
-  blurb: 'Il quiz a sei categorie: rispondete tutti insieme e riempite la vostra pizza.',
+  name: 'La laurea',
+  blurb: 'Il quiz a sei materie: rispondete tutti insieme, passate gli esami e laureatevi.',
   min: 1,
   max: 16,
   coppia: true,
   rules: [
-    'La ruota sceglie una categoria e la domanda arriva su tutti i telefoni, con quattro risposte.',
+    'La ruota sceglie una materia e la domanda arriva su tutti i telefoni, con quattro risposte.',
     'Rispondete tutti insieme prima che finisca il tempo. La risposta data non si cambia.',
-    'Risposta giusta: punti, di più se sei veloce, e lo spicchio di quella categoria se non lo avevi.',
-    'Chi completa per primo la pizza con tutti e sei gli spicchi vince. A pari pizza contano i punti.',
+    'Risposta giusta: punti, di più se sei veloce, e l\'esame di quella materia se non l\'avevi ancora passato.',
+    'Chi passa per primo tutti e sei gli esami si laurea e vince. Se si laureano in più insieme, contano i punti.',
   ],
   settings: [
     { key: 'tempo', label: 'Tempo per rispondere', def: '20', options: [['15', '15 secondi'], ['20', '20 secondi'], ['30', '30 secondi']] },
-    { key: 'max', label: 'Fine partita', def: 'pizza', options: [['pizza', 'Alla prima pizza completa'], ['12', 'Dopo 12 domande'], ['24', 'Dopo 24 domande']] },
+    { key: 'max', label: 'Fine partita', def: 'pizza', options: [['pizza', 'Al primo che si laurea'], ['12', 'Dopo 12 domande'], ['24', 'Dopo 24 domande']] },
   ],
 
   setup(ids, s) {
@@ -237,17 +237,19 @@ export default {
         h('ol', { class: 'qopts' }, gs.opts.map((o, i) => h('li', { class: 'qopt qopt--' + i + (sv && i === gs.correct ? ' is-right' : '') + (sv && i !== gs.correct ? ' is-off' : '') },
           h('span', { class: 'qopt__l', 'aria-hidden': 'true' }, LETTERE[i]), h('span', { class: 'qopt__t' }, o),
           sv ? h('span', { class: 'qopt__who' }, gs.ids.filter((id) => gs.answers[id] && gs.answers[id].i === i && P[id]).map((id) => token(P[id], { size: 'sm' }))) : null))),
-        sv && gs.res.right.length ? h('p', { class: 'lead qfast' }, `Più veloce: ${P[gs.res.right[0]] ? P[gs.res.right[0]].name : ''}`, gs.res.newSlice.length ? `. Spicchio ${c.name.toLowerCase()} a ${gs.res.newSlice.filter((id) => P[id]).map((id) => P[id].name).join(', ')}` : '') : null,
+        sv && gs.res.right.length ? h('p', { class: 'lead qfast' }, `Più veloce: ${P[gs.res.right[0]] ? P[gs.res.right[0]].name : ''}`, gs.res.newSlice.length ? `. Esame di ${c.name.toLowerCase()} passato da ${gs.res.newSlice.filter((id) => P[id]).map((id) => P[id].name).join(', ')}` : '') : null,
         scoreboard,
         h('div', { class: 'actions' },
-          sv ? button(gs.s.max === 'pizza' && gs.ids.some((id) => gs.slices[id].length === 6) ? 'Vediamo chi ha vinto' : 'Prossima domanda', () => ctx.act({ type: 'next', n: gs.n }), { kind: 'primary' })
+          sv ? button(gs.s.max === 'pizza' && gs.ids.some((id) => gs.slices[id].length === 6) ? 'Proclamazione' : 'Prossima domanda', () => ctx.act({ type: 'next', n: gs.n }), { kind: 'primary' })
             : button('Chiudi adesso', () => ctx.act({ type: 'close', n: gs.n }), { kind: 'ghost' }),
           button('Finisci qui', () => ctx.act({ type: 'stop' }), { kind: 'ghost' })));
     }
     const win = gs.podio[0].filter((id) => P[id]);
     return h('section', { class: 'stage stage--spicchi' },
-      h('p', { class: 'kicker' }, 'Fine partita'),
-      h('h1', { class: 'display' }, win.length > 1 ? `Vincono ${win.map((id) => P[id].name).join(' e ')}` : win.length ? `Vince ${P[win[0]].name}` : 'Fine'),
+      h('p', { class: 'kicker' }, win.length && gs.slices[win[0]].length === 6 ? 'Centodieci e lode' : 'Fine della sessione'),
+      h('h1', { class: 'display' }, !win.length ? 'Fine' : gs.slices[win[0]].length === 6
+        ? `${win.length > 1 ? 'Si laureano' : 'Si laurea'} ${win.map((id) => P[id].name).join(' e ')}`
+        : `${win.length > 1 ? 'Vincono' : 'Vince'} ${win.map((id) => P[id].name).join(' e ')}`),
       h('div', { class: 'pzwin' }, win.map((id) => h('div', { class: 'pzwin__one' }, pizza(gs.slices[id], { size: 180 }), token(P[id], { size: 'lg' })))),
       scoreboard,
       h('div', { class: 'actions' }, button('Rivincita', () => ctx.act({ type: 'again' }), { kind: 'primary' }), button('Torna alla sala', () => ctx.toLobby(), { kind: 'ghost' })));
@@ -261,7 +263,7 @@ export default {
         h('p', { class: 'kicker' }, `Domanda ${v.n}`),
         h('h1', { class: 'display' }, 'Gira la ruota...'),
         pizza(v.mine, { size: 150, cls: 'pizza--me' }),
-        h('p', { class: 'lead' }, `${v.mine.length} spicchi su 6, ${v.score} punti`));
+        h('p', { class: 'lead' }, `${v.mine.length} esami su 6, ${v.score} punti`));
     }
     if (v.phase === 'domanda') {
       const done = v.my !== null;
@@ -279,14 +281,14 @@ export default {
       return h('div', { class: 'phone-stage phone-stage--center' },
         h('h1', { class: 'display' }, v.my === null ? 'Tempo scaduto' : right ? 'Giusta!' : 'Sbagliata'),
         h('p', { class: 'lead' }, 'Era: ', h('strong', null, v.opts[v.correct])),
-        right ? h('p', { class: 'qgain' }, `+${v.pts} punti`, v.got ? ` e lo spicchio ${c.name.toLowerCase()}` : '') : null,
+        right ? h('p', { class: 'qgain' }, `+${v.pts} punti`, v.got ? ` ed esame di ${c.name.toLowerCase()} passato` : '') : null,
         pizza(v.mine, { size: 150, cls: 'pizza--me' + (v.got ? ' is-new' : '') }),
-        h('p', { class: 'hint' }, `${v.mine.length} spicchi su 6, ${v.score} punti`));
+        h('p', { class: 'hint' }, `${v.mine.length} esami su 6, ${v.score} punti`));
     }
     const win = (v.winners || []).includes(me);
     return h('div', { class: 'phone-stage phone-stage--center' },
-      h('h1', { class: 'display' }, win ? 'Hai vinto!' : `Sei ${v.place}°`),
+      h('h1', { class: 'display' }, win ? (v.mine.length === 6 ? '110 e lode!' : 'Hai vinto!') : `Sei ${v.place}°`),
       pizza(v.mine, { size: 170, cls: 'pizza--me' }),
-      h('p', { class: 'lead' }, `${v.mine.length} spicchi, ${v.score} punti`));
+      h('p', { class: 'lead' }, `${v.mine.length} esami passati, ${v.score} punti`));
   },
 };

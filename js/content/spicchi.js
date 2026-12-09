@@ -1,4 +1,4 @@
-// Domande di Spicchi. Ogni riga: [domanda, risposta giusta, sbagliata, sbagliata, sbagliata].
+// Domande della Laurea. Ogni riga: [domanda, risposta giusta, sbagliata, sbagliata, sbagliata].
 // La risposta giusta è sempre la prima: l'ordine si mescola durante il gioco.
 // Regola per chi aggiunge domande: solo fatti verificati e non discutibili, niente "il più grande" senza fonte.
 export const CATEGORIE = [
