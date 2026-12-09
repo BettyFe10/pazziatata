@@ -5,8 +5,10 @@ import { MAZZO, cardName, carta, dorso, valore } from '../carte.js';
 // chi resta con la più bassa perde una vita. Regole della versione più diffusa a Napoli.
 
 const alive = (gs) => gs.order.filter((id) => gs.lives[id] > 0);
-const blocks = (gs, k) => valore(k) === 10 || (gs.cavallo && valore(k) === 9);
-const figura = (gs) => (gs.cavallo ? 'un Re o un Cavallo' : 'il Re');
+// Il Re blocca lo scambio. Il Cavallo fa saltare: lo scambio passa a chi sta dopo di lui.
+const isRe = (k) => valore(k) === 10;
+const isCavallo = (k) => valore(k) === 9;
+const figura = () => 'il Re';
 
 function newHand(gs) {
   const players = alive(gs);
@@ -25,11 +27,11 @@ function newHand(gs) {
   skipBlocked(gs);
 }
 
-// chi ha la figura che blocca non deve scegliere: la mostra e si va avanti
+// chi ha il Re o il Cavallo non deve scegliere: tiene la figura, la mostra e si va avanti
 function skipBlocked(gs) {
   while (gs.pos < gs.seq.length) {
     const id = gs.seq[gs.pos];
-    if (id !== gs.dealer && blocks(gs, gs.hand[id])) {
+    if (id !== gs.dealer && (isRe(gs.hand[id]) || isCavallo(gs.hand[id]))) {
       if (!gs.shown[id]) { gs.shown[id] = true; gs.log.push({ who: id, what: 'tiene', k: gs.hand[id] }); }
       gs.pos += 1;
       continue;
@@ -51,24 +53,24 @@ function reveal(gs) {
 export default {
   id: 'asso',
   name: 'Asso che fugge',
-  blurb: 'Una carta a testa: chi resta con la più bassa perde una vita. Il Re blocca, l\'asso scappa.',
+  blurb: 'Una carta a testa: chi resta con la più bassa perde una vita. Il Re blocca, il Cavallo fa saltare.',
   min: 2,
   max: 16,
   duo: true,
   rules: [
     'Ognuno riceve una carta coperta, che vede solo sul suo telefono. L\'asso è la più bassa, il re la più alta.',
     'A turno si decide: tenere la carta, o cambiarla a scatola chiusa con chi sta dopo. Chi la riceve non può rifiutare.',
-    'Chi ha il Re blocca lo scambio: lo mostra a tutti e il gioco passa al successivo.',
+    'Il Re blocca: se chiedi di cambiare con chi ha il Re, lui lo mostra e tu tieni la tua carta. Cucù!',
+    'Il Cavallo fa saltare: chi ce l\'ha lo mostra e lo scambio passa a chi sta dopo di lui.',
     'Il mazziere è l\'ultimo: può tenere la sua carta o cambiarla con quella in cima al mazzo. Poi si scopre tutto: chi ha la carta più bassa perde una vita.',
   ],
   settings: [
     { key: 'vite', label: 'Vite a testa', def: '3', options: [['2', '2'], ['3', '3'], ['5', '5']] },
-    { key: 'blocca', label: 'Chi blocca lo scambio', def: 're', options: [['re', 'Solo il Re'], ['cavallo', 'Il Re e il Cavallo']] },
   ],
 
   setup(ids, s) {
     const lv = Number(s.vite) || 3;
-    const gs = { ids, s, cavallo: s.blocca === 'cavallo', order: shuffle(ids), lives: Object.fromEntries(ids.map((id) => [id, lv])), maxLives: lv };
+    const gs = { ids, s, order: shuffle(ids), lives: Object.fromEntries(ids.map((id) => [id, lv])), maxLives: lv };
     gs.dealer = gs.order[gs.order.length - 1];
     newHand(gs);
     return gs;
@@ -89,18 +91,19 @@ export default {
     }
     if (a.type === 'keep') gs.log.push({ who: pid, what: 'tiene' });
     else if (a.type === 'swap') {
-      const next = gs.seq[gs.pos + 1];
-      if (blocks(gs, gs.hand[next])) {
-        // il vicino ha la figura: scambio bloccato, la mostra
-        gs.shown[next] = true;
-        gs.log.push({ who: pid, what: 'bloccato', by: next, k: gs.hand[next] });
-        gs.pos += 2; // anche il vicino ha finito: tiene la sua figura
-        if (gs.pos >= gs.seq.length) { reveal(gs); return; }
-        skipBlocked(gs);
-        return;
+      // si cerca con chi cambiare: chi ha il Cavallo fa saltare, si passa a quello dopo
+      let j = gs.pos + 1;
+      const saltati = [];
+      while (j < gs.seq.length && isCavallo(gs.hand[gs.seq[j]])) { saltati.push(gs.seq[j]); gs.shown[gs.seq[j]] = true; j += 1; }
+      const target = gs.seq[j];
+      if (!target || isRe(gs.hand[target])) {
+        // il Re blocca (o non c'è più nessuno dopo i cavalli): si tiene la propria carta
+        if (target) gs.shown[target] = true;
+        gs.log.push({ who: pid, what: 'bloccato', by: target || saltati[saltati.length - 1], k: target ? gs.hand[target] : gs.hand[saltati[saltati.length - 1]], saltati });
+      } else {
+        [gs.hand[pid], gs.hand[target]] = [gs.hand[target], gs.hand[pid]];
+        gs.log.push({ who: pid, what: 'cambia', with: target, saltati });
       }
-      [gs.hand[pid], gs.hand[next]] = [gs.hand[next], gs.hand[pid]];
-      gs.log.push({ who: pid, what: 'cambia', with: next });
     } else return;
     gs.pos += 1;
     skipBlocked(gs);
@@ -133,7 +136,8 @@ export default {
       const names = gs.losers.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ');
       return { k: 'p' + gs.hn, text: `${names} perde una vita`, tone: 'hit' };
     }
-    if (last && last.what === 'bloccato' && ctx.P[last.by]) return { k: gs.hn + ':' + gs.log.length, text: 'Cucù!', sub: `${ctx.P[last.by].name} ha ${valore(last.k) === 10 ? 'il Re' : 'il Cavallo'}`, tone: 'big' };
+    if (last && last.what === 'bloccato' && ctx.P[last.by] && valore(last.k) === 10) return { k: gs.hn + ':' + gs.log.length, text: 'Cucù!', sub: `${ctx.P[last.by].name} ha il Re`, tone: 'big' };
+    if (last && last.saltati && last.saltati.length) return { k: gs.hn + ':' + gs.log.length, text: 'Salta!', sub: `${last.saltati.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ')} ha il Cavallo`, tone: 'calm' };
     return null;
   },
 
@@ -144,7 +148,7 @@ export default {
     const last = gs.log[gs.log.length - 1];
     let flash = null;
     if (last && last.what === 'cambia' && last.with === pid) flash = { k: gs.hn + ':' + gs.log.length, text: 'Ti hanno passato la carta', tone: 'bad' };
-    if (last && last.what === 'bloccato' && last.who === pid) flash = { k: gs.hn + ':' + gs.log.length, text: 'Cucù! Bloccato', tone: 'calm' };
+    if (last && last.what === 'bloccato' && last.who === pid) flash = { k: gs.hn + ':' + gs.log.length, text: valore(last.k) === 10 ? 'Cucù! Bloccato' : 'Nessuno con cui cambiare', tone: 'calm' };
     if (gs.phase !== 'giro' && gs.losers && gs.losers.includes(pid)) flash = { k: 'p' + gs.hn, text: 'Perdi una vita', tone: 'bad' };
     return {
       phase: gs.phase, hn: gs.hn, inHand,
@@ -154,7 +158,7 @@ export default {
       lives: gs.lives[pid], maxLives: gs.maxLives,
       all: gs.phase !== 'giro' ? gs.hand : null,
       losers: gs.losers, winner: gs.winner || null,
-      cavallo: gs.cavallo, flash,
+      flash,
     };
   },
 
@@ -174,8 +178,9 @@ export default {
     const L = gs.log[gs.log.length - 1];
     const say = (x) => {
       const n = P[x.who] ? P[x.who].name : '?';
-      if (x.what === 'cambia') return `${n} ha cambiato con ${P[x.with] ? P[x.with].name : '?'}.`;
-      if (x.what === 'bloccato') return `${n} voleva cambiare, ma ${P[x.by] ? P[x.by].name : '?'} ha ${valore(x.k) === 10 ? 'il Re' : 'il Cavallo'}: Cucù!`;
+      const salto = x.saltati && x.saltati.length ? `${x.saltati.map((id) => (P[id] ? P[id].name : '?')).join(' e ')} ha il Cavallo e fa saltare. ` : '';
+      if (x.what === 'cambia') return `${salto}${n} ha cambiato con ${P[x.with] ? P[x.with].name : '?'}.`;
+      if (x.what === 'bloccato') return valore(x.k) === 10 ? `${salto}${n} voleva cambiare, ma ${P[x.by] ? P[x.by].name : '?'} ha il Re: Cucù!` : `${salto}Dopo non c'è nessuno: ${n} tiene la sua carta.`;
       if (x.what === 'mazzo') return `${n} ha cambiato con il mazzo.`;
       return x.k !== undefined ? `${n} ha ${valore(x.k) === 10 ? 'il Re' : 'il Cavallo'} e lo mostra.` : `${n} tiene la sua carta.`;
     };
@@ -196,7 +201,7 @@ export default {
     return h('section', { class: 'stage' },
       h('p', { class: 'kicker' }, `Mano ${gs.hn}. Mazziere: ${P[gs.dealer] ? P[gs.dealer].name : '?'}`),
       h('h1', { class: 'display' }, turn === gs.dealer ? `Tocca al mazziere, ${P[turn].name}` : `Tocca a ${P[turn].name}`),
-      h('p', { class: 'lead' }, L ? say(L) : `Tieni o cambi con chi sta dopo? ${figura(gs).charAt(0).toUpperCase() + figura(gs).slice(1)} blocca.`),
+      h('p', { class: 'lead' }, L ? say(L) : 'Tieni o cambi con chi sta dopo? Il Re blocca, il Cavallo fa saltare.'),
       seats);
   },
 
