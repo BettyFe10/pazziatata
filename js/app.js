@@ -45,6 +45,7 @@ const isFinale = (gameId, st) => {
   return typeof f === 'function' ? f(st) : f === st.phase;
 };
 const HOST_PID = 'H';
+const AWAY_GRACE = 10 * 60 * 1000;
 const REAZIONI = ['😂', '😱', '🔥', '👏', '🤔', '😏'];
 let rawSend = null;
 let changeAv = null; // solo sul telefono di chi gioca // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
@@ -254,7 +255,7 @@ function startHost(code) {
   setMood(S.mood);
   let tab = 'invita';
   let filtro = 'tutti';
-  S.players.forEach((p) => { if (p.id !== HOST_PID) p.connected = false; });
+  S.players.forEach((p) => { if (p.id !== HOST_PID && p.connected) { p.connected = false; p.awayAt = Date.now(); } });
 
   const conns = new Map();   // pid -> conn
   const connPid = new Map(); // conn.id -> pid
@@ -277,7 +278,12 @@ function startHost(code) {
     P: P(),
     act: hostAct,
     toLobby,
-    activeIds: () => live().filter((p) => p.connected).map((p) => p.id),
+    // Chi ha il telefono in stand-by o è passato un attimo su un'altra app resta seduto al tavolo:
+    // per dieci minuti conta come presente (entra nelle nuove partite, tiene il posto e i punti).
+    // Chi esce davvero lo toglie chi tiene il tavolo, con la x.
+    activeIds: () => live().filter((p) => p.connected || Date.now() - (p.awayAt || 0) < AWAY_GRACE).map((p) => p.id),
+    // Solo chi è collegato in questo momento: serve per non aspettare all'infinito chi non c'è.
+    onlineIds: () => live().filter((p) => p.connected).map((p) => p.id),
   });
 
   function settingsFor(id) {
@@ -504,7 +510,7 @@ function startHost(code) {
         if (conns.get(pid) === conn) {
           conns.delete(pid);
           const p = S.players.find((x) => x.id === pid);
-          if (p) p.connected = false;
+          if (p) { p.connected = false; p.awayAt = Date.now(); }
           commit();
         }
       },
@@ -635,7 +641,7 @@ function startHost(code) {
     const qr = { createSvgTag: () => qrSvg() };
     const players = live();
     const g = G[S.selected];
-    const ready = players.filter((p) => p.connected).length;
+    const ready = ctx().activeIds().length; // chi è in stand-by da poco conta come seduto
     const gmin = g.minFor ? g.minFor(settingsFor(g.id)) : g.min;
     const hostIn = players.some((p) => p.id === HOST_PID);
 
@@ -717,7 +723,7 @@ function startHost(code) {
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
       h('div', { class: 'actions actions--start' },
         button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
-        canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori collegati. Adesso: ${ready}.`)),
+        canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori al tavolo. Adesso: ${ready}.`)),
       (g.settings || []).length ? (() => {
         const cur = settingsFor(g.id);
         const label = (st) => (st.options.find(([v]) => v === cur[st.key]) || [null, ''])[1];

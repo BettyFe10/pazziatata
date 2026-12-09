@@ -90,7 +90,7 @@ export default {
 
   stuck(gs) { return gs.phase === 'indizio' ? gs.psychic : null; },
   skipTurn(gs, ctx) {
-    const on = ctx.activeIds().filter((id) => id !== gs.psychic && gs.ids.includes(id));
+    const on = (ctx.onlineIds || ctx.activeIds)().filter((id) => id !== gs.psychic && gs.ids.includes(id));
     if (on.length) gs.psychic = on[0];
   },
 

@@ -60,7 +60,7 @@ export default {
       gs.last = { who: gs.turn, ok: a.type === 'done' };
       gs.i += 1;
       // chi è arrivato dopo entra nel giro
-      for (const id of ctx.activeIds()) if (!gs.order.includes(id)) { gs.order.push(id); gs.score[id] = 0; }
+      for (const id of ctx.activeIds()) if (!gs.order.includes(id)) { gs.order.push(id); gs.score[id] = gs.score[id] || 0; }
       gs.order = gs.order.filter((id) => ctx.activeIds().includes(id));
       if (gs.order.length) nextTurn(gs);
     }

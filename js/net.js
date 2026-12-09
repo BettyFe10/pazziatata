@@ -263,7 +263,8 @@ export function createClientNet(code, { onOpen, onData, onStatus }) {
     if (stopped) return;
     offs.push(bus.onConnected((ok) => {
       if (!ok) { status('offline'); return; }
-      if (hostOn) { announce(); status('online'); }
+      // Di ritorno dallo stand-by o da un'altra app: ci si ripresenta al tavolo, che rimanda la schermata.
+      if (hostOn) { announce(); status('online'); onOpen && onOpen(); }
     }));
     watchHost();
   }).catch((err) => status(err && err.type === 'auth-off' ? 'auth-off' : 'error'));
@@ -295,6 +296,10 @@ function mockBus() {
   let uid = sessionStorage.getItem('pazziatata-mock-uid');
   if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 12); sessionStorage.setItem('pazziatata-mock-uid', uid); }
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  // Per le prove: simula il telefono in stand-by (il server toglie la presenza) e il ritorno.
+  const connCbs = [];
+  window.__mockStandby = () => { onDisc.forEach((x) => writeMany([[x, null]])); connCbs.forEach((cb) => cb(false)); };
+  window.__mockRitorno = () => connCbs.forEach((cb) => cb(true));
   const parts = (p) => p.split('/').filter(Boolean);
   const getAt = (tree, p) => parts(p).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
   function setAt(tree, p, v) {
@@ -445,7 +450,7 @@ function mockBus() {
     onChildRemoved: (p, cb, e) => listen('removed', p, cb, e),
     onValue: (p, cb, e) => listen('value', p, cb, e),
     onDisconnectRemove(p) { onDisc.add(p); return Promise.resolve(); },
-    onConnected(cb) { setTimeout(() => cb(true), 0); return () => {}; },
+    onConnected(cb) { connCbs.push(cb); setTimeout(() => cb(true), 0); return () => {}; },
   };
 }
 

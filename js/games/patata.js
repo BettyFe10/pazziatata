@@ -57,7 +57,7 @@ export default {
       gs.heat = 0;
     }
     if (a.type === 'pass' && gs.phase === 'gioco' && pid === gs.holder && a.n === gs.passes) {
-      const alive = ctx && ctx.activeIds ? ctx.activeIds() : gs.ids;
+      const alive = ctx && (ctx.onlineIds || ctx.activeIds) ? (ctx.onlineIds || ctx.activeIds)() : gs.ids;
       if (!gs.ids.includes(a.to) || a.to === pid || !alive.includes(a.to)) return;
       gs.prev = pid;
       gs.holder = a.to;
@@ -91,7 +91,7 @@ export default {
 
   stuck(gs) { return gs.phase === 'pronti' || gs.phase === 'gioco' ? gs.holder : null; },
   skipTurn(gs, ctx) {
-    const on = ctx.activeIds().filter((id) => id !== gs.holder && gs.ids.includes(id));
+    const on = (ctx.onlineIds || ctx.activeIds)().filter((id) => id !== gs.holder && gs.ids.includes(id));
     if (on.length) { gs.holder = on[Math.floor(Math.random() * on.length)]; gs.passes += 1; }
   },
 

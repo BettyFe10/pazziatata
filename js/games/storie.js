@@ -88,7 +88,7 @@ export default {
 
   stuck(gs) { return gs.phase === 'domande' ? gs.keeper : null; },
   skipTurn(gs, ctx) {
-    const on = ctx.activeIds().filter((id) => id !== gs.keeper && gs.ids.includes(id));
+    const on = (ctx.onlineIds || ctx.activeIds)().filter((id) => id !== gs.keeper && gs.ids.includes(id));
     if (on.length) gs.keeper = on[0];
   },
 
