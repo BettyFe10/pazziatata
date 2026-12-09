@@ -1,0 +1,53 @@
+// Modalità a distanza: una copia del tavolo arriva su ogni telefono.
+// Il tavolo manda solo ciò che già mostra a tutti sulla TV, mai le viste private.
+// Il telefono non si fida di quello che riceve: tiene solo elementi e attributi di una lista fissa,
+// niente script, link, immagini esterne o gestori di eventi. Le carte si ridisegnano in locale.
+import { cardSvg, DORSO } from './carte.js';
+
+const MAX = 42000; // sotto il limite di 50.000 caratteri per messaggio delle regole Firebase
+
+// Lato tavolo: fotografa il palco del gioco senza tasti e senza i disegni delle carte (li rifà il telefono).
+export function snapshot(root) {
+  const stage = root && root.querySelector('.board__main > .stage');
+  if (!stage) return null;
+  const c = stage.cloneNode(true);
+  c.querySelectorAll('.actions, button, input, select, textarea, details, .claims, .roster__x, .flash').forEach((el) => el.remove());
+  c.querySelectorAll('.carta').forEach((el) => { el.innerHTML = ''; });
+  const html = c.outerHTML.replace(/\s{2,}/g, ' ');
+  return html.length > MAX ? null : html;
+}
+
+const TAGS = new Set(['div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'strong', 'em', 'b', 'i', 'small', 'br', 'ul', 'ol', 'li', 'section', 'header', 'footer', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'abbr', 'time', 'mark',
+  'svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'text', 'tspan']);
+const ATTRS = new Set(['class', 'style', 'role', 'aria-label', 'aria-hidden', 'aria-current', 'data-k', 'data-dorso', 'title', 'colspan', 'rowspan',
+  'viewbox', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'points', 'fill', 'stroke', 'stroke-width', 'transform',
+  'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'xmlns']);
+
+function clean(node) {
+  for (const el of [...node.children]) {
+    const tag = el.localName;
+    if (!TAGS.has(tag)) { el.remove(); continue; }
+    for (const a of [...el.attributes]) {
+      const n = a.name.toLowerCase();
+      const v = a.value;
+      if (!ATTRS.has(n) || /url\s*\(|expression|javascript:|@import/i.test(v)) el.removeAttribute(a.name);
+    }
+    clean(el);
+  }
+}
+
+// Lato telefono: dal testo ricevuto a un elemento pulito, con le carte ridisegnate.
+export function rebuild(html) {
+  if (typeof html !== 'string' || html.length > MAX) return null;
+  const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  const body = doc.body;
+  clean(body);
+  const stage = body.firstElementChild;
+  if (!stage) return null;
+  stage.querySelectorAll('.carta[data-k]').forEach((el) => {
+    const k = Number(el.getAttribute('data-k'));
+    if (Number.isInteger(k) && k >= 0 && k < 40) el.innerHTML = cardSvg(k, el.classList.contains('carta--mini'));
+  });
+  stage.querySelectorAll('.carta[data-dorso]').forEach((el) => { el.innerHTML = DORSO; });
+  return document.importNode(stage, true);
+}

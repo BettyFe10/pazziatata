@@ -7,7 +7,7 @@ function deckFor(lvl, kind) {
 }
 
 function draw(gs, kind) {
-  if (!gs.decks[kind] || !gs.decks[kind].length) gs.decks[kind] = shuffle(deckFor(gs.s.lvl, kind));
+  if (!gs.decks[kind] || !gs.decks[kind].length) gs.decks[kind] = shuffle([...deckFor(gs.s.lvl, kind), ...((gs.mine && gs.mine[kind]) || [])]);
   gs.text = gs.decks[kind].pop();
 }
 
@@ -36,8 +36,9 @@ export default {
     { key: 'lvl', label: 'Carte', def: 'tranquillo', adult: ['audace', 'mix'], options: [['tranquillo', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
   ],
 
-  setup(ids, s) {
-    const gs = { ids, s, order: shuffle(ids), i: 0, decks: {}, score: Object.fromEntries(ids.map((id) => [id, 0])) };
+  setup(ids, s, ctx) {
+    const mine = ctx && ctx.mine ? ctx.mine('obbligo') : {};
+    const gs = { ids, s, order: shuffle(ids), i: 0, decks: {}, mine: { verita: mine.verita || [], obbligo: mine.obbligo || [] }, score: Object.fromEntries(ids.map((id) => [id, 0])) };
     nextTurn(gs);
     return gs;
   },

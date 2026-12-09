@@ -3,7 +3,7 @@ import { DOMANDE } from '../content/chidinoi.js';
 
 function draw(gs) {
   const pool = gs.s.lvl === 'audace' ? DOMANDE.audace : gs.s.lvl === 'mix' ? [...DOMANDE.tranquilla, ...DOMANDE.audace] : DOMANDE.tranquilla;
-  if (!gs.deck.length || gs.pool !== gs.s.lvl) { gs.deck = shuffle(pool.slice()); gs.pool = gs.s.lvl; }
+  if (!gs.deck.length || gs.pool !== gs.s.lvl) { gs.deck = shuffle([...pool, ...(gs.mine || [])]); gs.pool = gs.s.lvl; }
   gs.q = gs.deck.pop();
   gs.votes = {};
   gs.phase = 'voto';
@@ -26,8 +26,9 @@ export default {
     { key: 'open', label: 'Voti', def: 'segreti', options: [['segreti', 'Segreti'], ['palesi', 'Palesi']] },
   ],
 
-  setup(ids, s) {
-    const gs = { ids, s, deck: [], pool: null, round: 1 };
+  setup(ids, s, ctx) {
+    const mine = ctx && ctx.mine ? ctx.mine('chidinoi') : {};
+    const gs = { ids, s, deck: [], pool: null, round: 1, mine: mine.domande || [] };
     draw(gs);
     return gs;
   },

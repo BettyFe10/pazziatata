@@ -1,8 +1,9 @@
-import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash,
+import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash, lastFlashAt,
 } from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { icona } from './icone.js';
+import { snapshot, rebuild } from './tavolino.js';
 import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -45,6 +46,22 @@ const isFinale = (gameId, st) => {
   return typeof f === 'function' ? f(st) : f === st.phase;
 };
 const HOST_PID = 'H';
+// Carte vostre: scritte da chi tiene il tavolo, restano solo su questo dispositivo (mai nel database).
+const CV_KEY = 'pazz-carte-vostre';
+const CV_TIPI = { obbligo: [['verita', 'Verità'], ['obbligo', 'Obbligo']], chidinoi: [['domande', 'Chi di noi è più probabile che...']] };
+function carteVostre() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CV_KEY) || '{}');
+    const out = {};
+    for (const gid of Object.keys(CV_TIPI)) {
+      out[gid] = {};
+      for (const [k] of CV_TIPI[gid]) out[gid][k] = Array.isArray(raw[gid] && raw[gid][k]) ? raw[gid][k].filter((x) => typeof x === 'string').map((x) => x.slice(0, 140)).slice(0, 150) : [];
+    }
+    return out;
+  } catch { return { obbligo: { verita: [], obbligo: [] }, chidinoi: { domande: [] } }; }
+}
+function salvaCarte(cv) { try { localStorage.setItem(CV_KEY, JSON.stringify(cv)); } catch { /* niente */ } }
+
 const AWAY_GRACE = 10 * 60 * 1000;
 const REAZIONI = ['😂', '😱', '🔥', '👏', '🤔', '😏'];
 let rawSend = null;
@@ -283,6 +300,7 @@ function startHost(code) {
     // per dieci minuti conta come presente (entra nelle nuove partite, tiene il posto e i punti).
     // Chi esce davvero lo toglie chi tiene il tavolo, con la x.
     activeIds: () => live().filter((p) => p.connected || Date.now() - (p.awayAt || 0) < AWAY_GRACE).map((p) => p.id),
+    mine: (gid) => carteVostre()[gid] || {},
     // Solo chi è collegato in questo momento: serve per non aspettare all'infinito chi non c'è.
     onlineIds: () => live().filter((p) => p.connected).map((p) => p.id),
   });
@@ -295,8 +313,8 @@ function startHost(code) {
   }
 
   function viewFor(pid) {
-    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood, seats: S.players.filter((p) => !p.removed && !p.connected && p.id !== pid && p.id !== HOST_PID).map((p) => p.id) };
-    if (!S.gameId) return { ...base, screen: 'lobby', selected: S.selected };
+    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood, remote: !!S.remote, seats: S.players.filter((p) => !p.removed && !p.connected && p.id !== pid && p.id !== HOST_PID).map((p) => p.id) };
+    if (!S.gameId) return { ...base, screen: 'lobby', selected: S.selected, serata: serataRows().slice(0, 5) };
     return { ...base, screen: 'game', view: G[S.gameId].view(S.gs, pid, ctx()) };
   }
 
@@ -309,7 +327,28 @@ function startHost(code) {
     if (sheetOpen) renderSheet();
   }
 
-  function commit() { if (yieldedHost) return; save(); renderBoard(); pushViews(); }
+  function commit() { if (yieldedHost) return; serata(); save(); renderBoard(); pushViews(); pushBoard(); }
+
+  // A distanza: dopo ogni cambio il tavolo manda a tutti una copia di ciò che mostra (niente di privato).
+  let lastBoardHtml = '';
+  let boardT = null;
+  function pushBoard(force) {
+    if (!S.remote || !S.gameId) { lastBoardHtml = ''; return; }
+    clearTimeout(boardT);
+    boardT = setTimeout(() => {
+      const html = snapshot(app);
+      const bf = G[S.gameId].boardFlash ? G[S.gameId].boardFlash(S.gs, ctx()) : null;
+      const f = bf ? { k: S.gameId + ':' + bf.k, text: String(bf.text || ''), sub: String(bf.sub || ''), tone: bf.tone } : null;
+      const pack = JSON.stringify([html, f]);
+      if (!force && pack === lastBoardHtml) return;
+      lastBoardHtml = pack;
+      for (const p of live()) {
+        if (p.id === HOST_PID) continue;
+        const c = conns.get(p.id);
+        if (c) c.send({ t: 'board', h: html, f });
+      }
+    }, 120);
+  }
 
   function hostAct(a) {
     if (!S.gameId) return;
@@ -325,6 +364,111 @@ function startHost(code) {
       else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error }); }
     }
     commit();
+  }
+
+  // Il pannello delle carte vostre: si scrive, si sceglie il tipo, si toglie con la x.
+  let cvOpen = false;
+  function carteBox(gid) {
+    const cv = carteVostre();
+    const tipi = CV_TIPI[gid];
+    const tot = tipi.reduce((n, [k]) => n + cv[gid][k].length, 0);
+    const input = h('input', { class: 'field', maxlength: '140', 'data-keep': 'cv-' + gid, placeholder: gid === 'chidinoi' ? '...balli sul tavolo a un matrimonio' : 'Scrivi la carta', 'aria-label': 'Testo della carta' });
+    const tipo = tipi.length > 1 ? h('select', { class: 'field field--select', 'aria-label': 'Tipo di carta' }, tipi.map(([k, l]) => h('option', { value: k }, l))) : null;
+    const add = (e) => {
+      e.preventDefault();
+      const t = input.value.replace(/\s+/g, ' ').trim();
+      if (t.length < 3) return;
+      const k = tipo ? tipo.value : tipi[0][0];
+      const now = carteVostre();
+      if (now[gid][k].length >= 150) { toast('Massimo 150 carte per tipo.'); return; }
+      now[gid][k].push(t);
+      salvaCarte(now);
+      input.value = '';
+      renderBoard();
+    };
+    const del = (k, i) => { const now = carteVostre(); now[gid][k].splice(i, 1); salvaCarte(now); renderBoard(); };
+    const d = h('details', { class: 'opts cv', open: cvOpen ? true : null },
+      h('summary', { class: 'opts__sum' }, h('span', { class: 'opts__t' }, 'Carte vostre'), h('span', { class: 'opts__now' }, tot ? `${tot} nel mazzo` : 'scrivete le vostre')),
+      h('div', { class: 'cv__body' },
+        h('p', { class: 'note' }, 'Si mescolano a quelle del gioco. Restano solo su questo dispositivo.'),
+        h('form', { class: 'cv__form', onSubmit: add }, tipo, input, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Aggiungi')),
+        tot ? h('ul', { class: 'cv__list' }, tipi.flatMap(([k, l]) => cv[gid][k].map((t, i) => h('li', null,
+          tipi.length > 1 ? h('span', { class: 'cv__tag' }, l) : null, h('span', { class: 'cv__t' }, t),
+          h('button', { type: 'button', class: 'cv__x', 'aria-label': 'Togli: ' + t, onClick: () => del(k, i) }, '×'))))) : null));
+    d.addEventListener('toggle', () => { cvOpen = d.open; });
+    return d;
+  }
+
+  function serataRows() {
+    return Object.entries(S.serata || {}).filter(([id, n]) => n > 0 && S.players.some((p) => p.id === id && !p.removed)).sort((a, b) => b[1] - a[1]);
+  }
+  function serataBox() {
+    const rows = serataRows();
+    if (!rows.length) return null;
+    const PP = P();
+    return h('section', { class: 'serata', 'aria-labelledby': 'serata-t' },
+      h('h2', { class: 'small-title', id: 'serata-t' }, 'La serata'),
+      h('ol', { class: 'serata__list' }, rows.map(([id, n], i) => h('li', { class: 'serata__row' + (i === 0 ? ' is-first' : '') },
+        h('span', { class: 'serata__pos' }, String(rows.findIndex((r) => r[1] === n) + 1)), playerChip(PP[id]), h('strong', { class: 'serata__pts' }, `${n} punt${n === 1 ? 'o' : 'i'}`)))),
+      button(confirmReset ? 'Sicuro? Tocca ancora' : 'Azzera la serata', () => {
+        if (!confirmReset) { confirmReset = true; renderBoard(); setTimeout(() => { confirmReset = false; renderBoard(); }, 3000); return; }
+        confirmReset = false; S.serata = {}; commit();
+      }, { kind: 'ghost', class: 'serata__reset' }));
+  }
+  let confirmReset = false;
+
+  // Serata a punti: a fine partita il podio prende punti che valgono per tutta la sera.
+  // Primo 3, secondo 2, terzo 1; a pari merito si prendono gli stessi punti. Nei giochi a squadre vince la squadra.
+  function serata() {
+    if (!S.gameId || !S.gs || !S.gameN || S.serataN === S.gameN) return;
+    const gs = S.gs;
+    if (!['fine', 'vittoria', 'classifica'].includes(gs.phase)) return;
+    const podio = classifica(S.gameId, gs).filter((grp) => grp.length);
+    S.serataN = S.gameN;
+    if (!podio.length || (gs.ids || []).length < 2) return;
+    S.serata = S.serata || {};
+    const premi = podio.length === 1 ? [3] : [3, 2, 1];
+    const detti = [];
+    podio.slice(0, premi.length).forEach((grp, i) => grp.forEach((id) => {
+      if (!S.players.some((p) => p.id === id)) return;
+      S.serata[id] = (S.serata[id] || 0) + premi[i];
+      if (i === 0) detti.push(id);
+    }));
+    const nomi = detti.map((id) => (S.players.find((p) => p.id === id) || {}).name).filter(Boolean);
+    if (nomi.length) setTimeout(() => toast(`Serata: +3 a ${nomi.join(', ')}`), 1600);
+  }
+
+  // "Scegliete voi": la sala fa girare i giochi adatti a quanti siete e si ferma su uno.
+  let pescando = false;
+  function pescaGioco() {
+    if (pescando) return;
+    const n = ctx().activeIds().length;
+    const ok = GAMES.filter((g) => n >= g.min && n <= (g.max || 99) && g.id !== S.selected);
+    const pool = ok.length ? ok : GAMES.filter((g) => g.id !== S.selected);
+    const scelto = pool[Math.floor(Math.random() * pool.length)];
+    const giri = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 12;
+    pescando = true;
+    let i = 0;
+    const step = () => {
+      document.querySelectorAll('.pick.is-spin').forEach((el) => el.classList.remove('is-spin'));
+      if (i >= giri) {
+        pescando = false;
+        S.selected = scelto.id;
+        if (window.matchMedia('(max-width: 999px)').matches) tab = 'via';
+        commit();
+        play('win');
+        const el = document.querySelector(`.pick[data-game="${scelto.id}"]`);
+        if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      const g = pool[Math.floor(Math.random() * pool.length)];
+      const el = document.querySelector(`.pick[data-game="${g.id}"]`);
+      if (el) el.classList.add('is-spin');
+      play('tick');
+      i += 1;
+      setTimeout(step, 70 + i * 12);
+    };
+    step();
   }
 
   // Reazioni dai telefoni: una faccina vola sul tavolo con il gettone di chi l'ha mandata.
@@ -366,6 +510,7 @@ function startHost(code) {
     if (ids.length < min) { toast(`Per ${g.name} così servono almeno ${min} giocatori.`); return; }
     S.gameId = g.id;
     S.gs = g.setup(ids, settingsFor(g.id), ctx());
+    S.gameN = (S.gameN || 0) + 1;
     commit();
   }
 
@@ -489,6 +634,7 @@ function startHost(code) {
             return;
           }
           const r = addOrReturn(pid, d.name, d.av);
+          if (S.remote) setTimeout(() => { lastBoardHtml = ''; pushBoard(); }, 300);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
           if (old && old.id !== conn.id) connPid.delete(old.id);
@@ -699,13 +845,18 @@ function startHost(code) {
       hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
         hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
       hostIn ? null : h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo.'),
+      serataBox(),
       h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'),
       moodPick,
+      h('button', { type: 'button', class: 'switch switch--wide', 'aria-pressed': S.remote ? 'true' : 'false', onClick: () => { S.remote = !S.remote; lastBoardHtml = ''; commit(); pushBoard(); } },
+        h('span', { class: 'switch__track', 'aria-hidden': 'true' }), 'Giochiamo a distanza'),
+      h('p', { class: 'note' }, S.remote ? 'Ogni telefono vede anche il tavolo, per chi gioca da casa sua.' : 'Accendilo se non siete tutti davanti alla stessa TV.'),
       button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
     );
 
     const gioco = h('div', { class: 'panel panel--gioco', 'data-panel': 'gioco' },
-      h('h2', { class: 'panel__title' }, 'Scegli il gioco'),
+      h('div', { class: 'panel__head' }, h('h2', { class: 'panel__title' }, 'Scegli il gioco'),
+        button('Scegliete voi', pescaGioco, { kind: 'dark', class: 'pesca' })),
       h('div', { class: 'filters', role: 'group', 'aria-label': 'Filtra i giochi' }, FILTRI.map(([id, label]) => h('button', {
         type: 'button', class: 'filter' + (filtro === id ? ' is-on' : ''), 'aria-pressed': filtro === id ? 'true' : 'false',
         onClick: () => { filtro = id; renderBoard(); },
@@ -744,6 +895,7 @@ function startHost(code) {
         d.addEventListener('toggle', () => { optsOpen = d.open; });
         return d;
       })() : null,
+      CV_TIPI[g.id] ? carteBox(g.id) : null,
     );
 
     const dock = h('div', { class: 'dock' },
@@ -887,9 +1039,32 @@ function startPlayer(code) {
 
   function send(a) { if (net) net.send({ t: 'act', a }); }
 
+  // A distanza: la copia del tavolo in cima al telefono, apribile e chiudibile.
+  let boardNode = null;
+  let boardOpen = true;
+  let boardFlashK = null;
+  function gotBoard(d) {
+    boardNode = d.h ? rebuild(d.h) : null;
+    const f = d.f && typeof d.f.k === 'string' ? d.f : null;
+    if (f && f.k !== boardFlashK && boardFlashK !== null && Date.now() - lastFlashAt() > 1500) flash({ text: f.text, sub: f.sub }, { tone: f.tone, side: true });
+    boardFlashK = f ? f.k : '';
+    attachBoard();
+  }
+  function attachBoard() {
+    const body = shell.querySelector('.pbody');
+    const old = shell.querySelector('.miniboard');
+    if (!body || !lastView || !lastView.remote || lastView.screen !== 'game' || !boardNode) { if (old) old.remove(); return; }
+    const inner = h('div', { class: 'miniboard__in' });
+    inner.append(boardNode.cloneNode(true));
+    const d = h('details', { class: 'miniboard', open: boardOpen ? true : null },
+      h('summary', { class: 'miniboard__sum' }, 'Il tavolo'), h('div', { class: 'miniboard__frame' }, inner));
+    d.addEventListener('toggle', () => { boardOpen = d.open; });
+    if (old) old.replaceWith(d); else body.prepend(d);
+  }
+
   function show() {
     if (stopped) return;
-    if (lastView) renderPhone(shell, lastView, prev, send, status);
+    if (lastView) { renderPhone(shell, lastView, prev, send, status); attachBoard(); }
     else if (status === 'auth-off') waiting('Gioco non ancora pronto', 'Chi ha creato il gioco deve completare la configurazione di Firebase. Riprova più tardi.');
     else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
 
@@ -935,6 +1110,7 @@ function startPlayer(code) {
       onData(d) {
         if (!d) return;
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
+        if (d.t === 'board') gotBoard(d);
         if (d.t === 'error') toast(d.msg);
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
@@ -1062,6 +1238,10 @@ function phoneBody(v, send) {
           h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r))))),
       h('p', { class: 'plobby__wait' }, 'Si parte quando chi tiene il tavolo preme Inizia.'),
       seatOffer(v),
+      Array.isArray(v.serata) && v.serata.length ? h('section', { class: 'serata serata--phone', 'aria-label': 'La serata' },
+        h('h2', { class: 'small-title' }, 'La serata'),
+        h('ol', { class: 'serata__list' }, v.serata.filter(([id]) => v.P[id]).map(([id, n], i) => h('li', { class: 'serata__row' + (id === v.me ? ' is-me' : '') },
+          h('span', { class: 'serata__pos' }, String(i + 1)), playerChip(v.P[id]), h('strong', { class: 'serata__pts' }, String(Number(n) || 0)))))) : null,
       h('div', { class: 'plobby__prefs' },
         typeof navigator !== 'undefined' && navigator.vibrate ? toggle('Vibrazione', buzzOn, setBuzz) : null,
         toggle('Suoni', soundOn, setSound)),
@@ -1080,6 +1260,25 @@ function phoneBody(v, send) {
     console.error(err);
     return brokenBody(err);
   }
+}
+
+// Chi è arrivato dove, a fine partita: gruppi di giocatori dal primo in giù.
+function classifica(gid, gs) {
+  const ids = gs.ids || [];
+  const perNumero = (obj) => {
+    const vals = [...new Set(ids.filter((id) => typeof obj[id] === 'number').map((id) => obj[id]))].sort((a, b) => b - a);
+    return vals.map((v) => ids.filter((id) => obj[id] === v));
+  };
+  if (gid === 'lupi' && gs.winner && gs.role) return [ids.filter((id) => (gs.winner === 'lupi') === (gs.role[id] === 'lupo'))];
+  if (gid === 'briscola') return gs.result && gs.teams && gs.teams[gs.result] ? [gs.teams[gs.result]] : [];
+  if (gs.teams && gs.pts && gs.teams.A && gs.teams.B) {
+    if (gs.pts.A === gs.pts.B) return [];
+    return [gs.teams[gs.pts.A > gs.pts.B ? 'A' : 'B']];
+  }
+  if (typeof gs.winner === 'string' && ids.includes(gs.winner)) return [[gs.winner]];
+  if (gs.score && typeof gs.score === 'object' && !Array.isArray(gs.score)) return perNumero(gs.score);
+  if (gs.beans && typeof gs.beans === 'object') return perNumero(gs.beans);
+  return [];
 }
 
 // Una stanza aperta in due schede dello stesso browser si pesta i piedi (stessa identità,

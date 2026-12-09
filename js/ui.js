@@ -303,8 +303,11 @@ export const TEAM_NAMES = { A: 'Squadra Sole', B: 'Squadra Luna' };
 // sta sopra a tutto, non sposta niente, sparisce da solo e lo legge anche il lettore di schermo.
 let flashLayer = null;
 let flashTimer = null;
+let flashAt = 0;
+export const lastFlashAt = () => flashAt;
 export function flash(msg, opts = {}) {
   if (!msg) return;
+  flashAt = Date.now();
   // Le rivelazioni (chi è l'impostore, chi esce) arrivano dopo un rullo di tamburi.
   if ((opts.tone === 'impostore') && !opts.now) {
     play('drum');

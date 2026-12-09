@@ -201,7 +201,7 @@ function figura(v, s) {
 const BORDO = `<rect x=".75" y=".75" width="98.5" height="170.5" rx="5" fill="${W}" stroke="${K}" stroke-opacity=".3" stroke-width="1.5"/>
   <rect x="5" y="5" width="90" height="162" rx="1.5" fill="none" stroke="${K}" stroke-width=".9"/>`;
 
-function cardSvg(k, mini) {
+export function cardSvg(k, mini) {
   const c = MAZZO[k];
   if (mini) {
     // Versione piccola per le cartelle: numero grande e un solo seme, così si legge da lontano.
@@ -247,6 +247,7 @@ export function carta(k, opts = {}) {
     style: { '--seme': S.color },
     role: 'img',
     'aria-label': cardName(c) + (opts.on ? ', uscita' : ''),
+    'data-k': String(k),
   });
   el.innerHTML = cardSvg(k, opts.mini);
   anima(el, opts);
@@ -254,7 +255,7 @@ export function carta(k, opts = {}) {
 }
 
 // Dorso: fitto motivo rosso a rombi su fondo crema, con un ovale al centro.
-const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true" focusable="false">
+export const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true" focusable="false">
   <defs><pattern id="dorso-p" width="8" height="8" patternUnits="userSpaceOnUse">
     <rect width="8" height="8" fill="#F6E9D2"/><path d="M4 0 L8 4 L4 8 L0 4Z" fill="#A61E1E"/><circle cx="4" cy="4" r="1" fill="#F0B21C"/></pattern></defs>
   <rect x=".75" y=".75" width="98.5" height="170.5" rx="5" fill="${W}" stroke="${K}" stroke-opacity=".3" stroke-width="1.5"/>
@@ -264,7 +265,7 @@ const DORSO = `<svg xmlns="${NS}" viewBox="0 0 100 172" aria-hidden="true" focus
   <path d="M50 72 L55 86 L50 100 L45 86Z" fill="#F0B21C"/>
 </svg>`;
 export function dorso(opts = {}) {
-  const el = h('span', { class: 'carta carta--dorso' + (opts.big ? ' carta--big' : '') + (opts.cls ? ' ' + opts.cls : ''), role: 'img', 'aria-label': opts.label || 'carta coperta' });
+  const el = h('span', { class: 'carta carta--dorso' + (opts.big ? ' carta--big' : '') + (opts.cls ? ' ' + opts.cls : ''), role: 'img', 'aria-label': opts.label || 'carta coperta', 'data-dorso': '1' });
   el.innerHTML = DORSO;
   anima(el, opts);
   return el;
