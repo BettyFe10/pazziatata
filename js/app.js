@@ -25,12 +25,13 @@ import mimo from './games/mimo.js';
 import storie from './games/storie.js';
 import patata from './games/patata.js';
 import ncc from './games/ncc.js';
+import spicchi from './games/spicchi.js';
 import asso from './games/asso.js';
 import settemezzo from './games/settemezzo.js';
 import briscola from './games/briscola.js';
 import lupi from './games/lupi.js';
 
-const GAMES = [tombola, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, spicchi, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -39,7 +40,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -327,7 +328,7 @@ function startHost(code) {
     if (sheetOpen) renderSheet();
   }
 
-  function commit() { if (yieldedHost) return; serata(); save(); renderBoard(); pushViews(); pushBoard(); }
+  function commit() { if (yieldedHost) return; save(); renderBoard(); pushViews(); pushBoard(); }
 
   // A distanza: dopo ogni cambio il tavolo manda a tutti una copia di ciò che mostra (niente di privato).
   let lastBoardHtml = '';
@@ -352,6 +353,7 @@ function startHost(code) {
 
   function hostAct(a) {
     if (!S.gameId) return;
+    if (a && a.type === 'again') serata(); // la rivincita chiude la partita precedente: il podio prende i punti
     G[S.gameId].host(S.gs, a, ctx());
     commit();
   }
@@ -420,11 +422,14 @@ function startHost(code) {
   // Serata a punti: a fine partita il podio prende punti che valgono per tutta la sera.
   // Primo 3, secondo 2, terzo 1; a pari merito si prendono gli stessi punti. Nei giochi a squadre vince la squadra.
   function serata() {
-    if (!S.gameId || !S.gs || !S.gameN || S.serataN === S.gameN) return;
+    // I punti della serata si danno quando si lascia una partita finita: tornando in sala o con la rivincita.
+    // Così i giochi a più round (Impostore, Doppia Domanda...) contano una volta sola, con la classifica finale.
+    if (!S.gameId || !S.gs) return;
     const gs = S.gs;
-    if (!['fine', 'vittoria', 'classifica'].includes(gs.phase)) return;
+    const fin = FINALE[S.gameId];
+    const end = typeof fin === 'function' ? gs.phase === 'fine' : fin ? gs.phase === fin : ['fine', 'vittoria', 'classifica'].includes(gs.phase);
+    if (!end) return;
     const podio = classifica(S.gameId, gs).filter((grp) => grp.length);
-    S.serataN = S.gameN;
     if (!podio.length || (gs.ids || []).length < 2) return;
     S.serata = S.serata || {};
     const premi = podio.length === 1 ? [3] : [3, 2, 1];
@@ -501,7 +506,7 @@ function startHost(code) {
     }
   }
 
-  function toLobby() { clearTimeout(exitTimer); tab = 'gioco'; S.gameId = null; S.gs = null; confirmExit = false; commit(); }
+  function toLobby() { serata(); clearTimeout(exitTimer); tab = 'gioco'; S.gameId = null; S.gs = null; confirmExit = false; commit(); }
 
   function startGame() {
     const g = G[S.selected];
@@ -1265,6 +1270,7 @@ function phoneBody(v, send) {
 // Chi è arrivato dove, a fine partita: gruppi di giocatori dal primo in giù.
 function classifica(gid, gs) {
   const ids = gs.ids || [];
+  if (Array.isArray(gs.podio)) return gs.podio;
   const perNumero = (obj) => {
     const vals = [...new Set(ids.filter((id) => typeof obj[id] === 'number').map((id) => obj[id]))].sort((a, b) => b - a);
     return vals.map((v) => ids.filter((id) => obj[id] === v));

@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
@@ -13,6 +13,7 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  spicchi: (gs) => [{ type: 'answer', i: Math.random() < 0.85 ? Math.floor(Math.random() * 4) : pick(junk), n: Math.random() < 0.9 ? gs.n : num() }],
   asso: (gs) => [{ type: pick(['keep', 'swap', 'deck', 'x']), hn: Math.random() < 0.9 ? gs.hn : num() }],
   settemezzo: (gs) => [{ type: 'bet', n: Math.random() < 0.8 ? 1 + Math.floor(Math.random() * 6) : pick(junk), hn: gs.hn }, { type: pick(['card', 'stay']), n: Math.random() < 0.8 ? ((gs.cards[pick(Object.keys(gs.cards))] || []).length) : num(), hn: gs.hn }],
   briscola: (gs) => [{ type: 'play', k: Math.random() < 0.8 && gs.hands[gs.turn] && gs.hands[gs.turn].length ? pick(gs.hands[gs.turn]) : Math.floor(Math.random() * 45) - 2, tn: Math.random() < 0.9 ? gs.tn : num() }],
@@ -30,6 +31,7 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  spicchi: (gs) => [{ type: 'next', n: gs.n }, { type: 'close', n: gs.n }, { type: 'again' }],
   asso: (gs) => [{ type: 'next', hn: gs.hn }, { type: 'again' }],
   settemezzo: (gs) => [{ type: 'next', hn: gs.hn }, { type: 'again' }],
   briscola: () => [{ type: 'again' }],
@@ -75,6 +77,7 @@ function leaks(id, gs, pid, v) {
   if (id === 'asso' && v.card !== null && gs.hand[pid] !== v.card) return 'carta sbagliata';
   if ((id === 'settemezzo' || id === 'briscola') && (s.includes('"deck"') || s.includes('"hands"'))) return 'mazzo o mani visibili';
   if (id === 'settemezzo' && v.cards && JSON.stringify(v.cards) !== JSON.stringify(gs.cards[pid])) return 'carte sbagliate';
+  if (id === 'spicchi' && gs.phase === 'domanda' && v && 'correct' in v) return 'risposta giusta visibile durante la domanda';
   if (id === 'lupi') {
     if (v.allRoles && gs.phase !== 'fine') return 'ruoli visibili';
     if (gs.role[pid] !== 'lupo' && (v.wolfVotes || v.mates.length)) return 'segreti dei lupi visibili';
