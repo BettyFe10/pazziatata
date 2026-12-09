@@ -260,6 +260,7 @@ function startHost(code) {
   const conns = new Map();   // pid -> conn
   const connPid = new Map(); // conn.id -> pid
   let netState = 'connecting';
+  let yieldedHost = false;
   let net = null;
   let confirmClose = false;
   let sheetOpen = false;
@@ -308,7 +309,7 @@ function startHost(code) {
     if (sheetOpen) renderSheet();
   }
 
-  function commit() { save(); renderBoard(); pushViews(); }
+  function commit() { if (yieldedHost) return; save(); renderBoard(); pushViews(); }
 
   function hostAct(a) {
     if (!S.gameId) return;
@@ -461,6 +462,7 @@ function startHost(code) {
   /* ---- rete ---- */
   function connectNet() {
     netState = 'connecting';
+    singleTab('h-' + code, () => { yieldedHost = true; window.onbeforeunload = null; if (net && net.destroy) net.destroy(); net = null; yielded(app); });
     net = createHostNet(code, gkey, resume, {
       onReady() { netState = 'online'; renderBoard(); },
       onConnect() { /* aspetta il messaggio join */ },
@@ -576,7 +578,8 @@ function startHost(code) {
       ),
       h('div', { class: 'bar__right' },
         stuckBtn(),
-        h('button', { type: 'button', class: 'btn btn--ghost bar__sound', 'aria-pressed': soundOn() ? 'true' : 'false', onClick: () => { setSound(!soundOn()); renderBoard(); } }, soundOn() ? 'Suono sì' : 'Suono no'),
+        h('button', { type: 'button', class: 'btn btn--ghost bar__sound', 'aria-pressed': soundOn() ? 'true' : 'false', 'aria-label': 'Suoni', title: soundOn() ? 'Suoni accesi' : 'Suoni spenti', onClick: () => { setSound(!soundOn()); renderBoard(); },
+          html: `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${soundOn() ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>` }),
         miniQr(),
         document.fullscreenEnabled && !document.fullscreenElement ? button('Schermo intero', () => { document.documentElement.requestFullscreen().then(renderBoard).catch(() => {}); }, { kind: 'ghost', class: 'bar__full' }) : null,
         g && hostIn && wide() && S.dock === false ? button('Mostra il mio gioco', () => { S.dock = true; commit(); }, { kind: 'dark' }) : null,
@@ -758,6 +761,7 @@ function startHost(code) {
   const wide = () => window.matchMedia('(min-width: 1100px)').matches;
   const docked = () => !!S.gameId && live().some((p) => p.id === HOST_PID) && wide() && S.dock !== false;
   function renderBoard() {
+    if (yieldedHost) return;
     setTheme(S.gameId || 'lobby');
     const dk = docked();
     document.body.classList.toggle('has-dock', dk);
@@ -837,6 +841,7 @@ function startPlayer(code) {
   // dalla sala si può cambiare faccina: il tavolo riconosce il telefono e aggiorna il gettone
   changeAv = (i) => { store.set('sgx-av' + slot, i); if (net) net.send({ t: 'join', pid, name, av: i }); };
   let status = 'connecting';
+  let stopped = false; // un'altra scheda ha preso il posto
   let lastView = null;
   const prev = { view: null };
   let net = null;
@@ -873,6 +878,7 @@ function startPlayer(code) {
   function send(a) { if (net) net.send({ t: 'act', a }); }
 
   function show() {
+    if (stopped) return;
     if (lastView) renderPhone(shell, lastView, prev, send, status);
     else if (status === 'auth-off') waiting('Gioco non ancora pronto', 'Chi ha creato il gioco deve completare la configurazione di Firebase. Riprova più tardi.');
     else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
@@ -903,6 +909,7 @@ function startPlayer(code) {
     status = 'connecting';
     show();
     rawSend = (d) => { if (net) net.send(d); };
+    singleTab('p-' + code + slot, () => { stopped = true; if (net) net.destroy(); net = null; yielded(shell); });
     net = createClientNet(code, {
       onOpen() { net.send({ t: 'join', pid, name, av: myAv() }); },
       onStatus(s) {
@@ -1046,7 +1053,7 @@ function phoneBody(v, send) {
       h('p', { class: 'plobby__wait' }, 'Si parte quando chi tiene il tavolo preme Inizia.'),
       seatOffer(v),
       h('div', { class: 'plobby__prefs' },
-        toggle('Vibrazione', buzzOn, setBuzz),
+        typeof navigator !== 'undefined' && navigator.vibrate ? toggle('Vibrazione', buzzOn, setBuzz) : null,
         toggle('Suoni', soundOn, setSound)),
     );
   }
@@ -1063,6 +1070,22 @@ function phoneBody(v, send) {
     console.error(err);
     return brokenBody(err);
   }
+}
+
+// Una stanza aperta in due schede dello stesso browser si pesta i piedi (stessa identità,
+// messaggi divisi a metà). L'ultima scheda aperta vince, le altre si fermano e lo dicono.
+function singleTab(key, onYield) {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const me = Math.random().toString(36).slice(2);
+  const ch = new BroadcastChannel('pazziatata-' + key);
+  ch.onmessage = (e) => { if (e.data && e.data.t === 'presa' && e.data.id !== me) { ch.close(); onYield(); } };
+  ch.postMessage({ t: 'presa', id: me });
+}
+function yielded(root) {
+  renderInto(root, () => h('div', { class: 'phone-stage phone-stage--center' },
+    h('h1', { class: 'display' }, 'Aperto in un\'altra scheda'),
+    h('p', { class: 'lead' }, 'Questa stanza è aperta anche in un\'altra scheda di questo browser, e si gioca da lì. Se vuoi giocare da qui, tocca il tasto.'),
+    h('div', { class: 'phone-actions' }, button('Gioca da questa scheda', () => location.reload(), { kind: 'primary' }))));
 }
 
 // Scelta della faccina: la prima casella tiene le iniziali.

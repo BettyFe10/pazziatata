@@ -6,6 +6,7 @@ globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => {
 const games = {};
 for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
+const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(junk));
@@ -110,6 +111,7 @@ for (const [id, g] of Object.entries(games)) {
         JSON.parse(JSON.stringify(gs)); // lo stato deve restare salvabile
         for (const pid of ids) {
           const v = g.view(gs, pid, ctx);
+          const sz = JSON.stringify(v || null).length; if (sz > (MAXSZ[id] || 0)) MAXSZ[id] = sz;
           const bad = v && leaks(id, gs, pid, v);
           if (bad) { console.log(id, 'FUGA', bad, gs.phase); problems++; break; }
         }
@@ -148,3 +150,4 @@ for (const [id, g] of Object.entries(games)) {
 }
 console.log('partite finite:', ends);
 console.log(problems ? `PROBLEMI: ${problems}` : 'nessun problema');
+console.log('vista più grande (caratteri, limite 50000):', MAXSZ);

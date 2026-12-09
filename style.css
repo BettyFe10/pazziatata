@@ -1382,3 +1382,15 @@ html[data-mood] body[data-theme="lupi"] {
 .opts__t { font-weight: 800; }
 .opts__now { opacity: .8; font-size: .92rem; }
 .opts .settings { margin: 0; padding: 0 18px 18px; }
+
+/* Telefoni piccoli: Codice segreto sta tutto nello schermo */
+@media (max-width: 380px) {
+  .slots { gap: 6px; }
+  .slot { width: min(58px, 16vw); height: min(58px, 16vw); }
+  .slot.is-full .peg { width: calc(min(58px, 16vw) - 4px); height: calc(min(58px, 16vw) - 4px); }
+  .palette { gap: 4px; }
+  .palette__b { padding: 2px; border-radius: 12px; min-height: 52px; }
+  .palette .peg { width: min(44px, 11vw); height: min(44px, 11vw); font-size: 1rem; }
+}
+.bar__sound { width: 48px; height: 48px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+@media (min-width: 1200px) { .bar__sound { width: 2.9rem; height: 2.9rem; } .bar__sound svg { width: 1.4rem; height: 1.4rem; } }
