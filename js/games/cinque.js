@@ -1,15 +1,7 @@
 import { h, button, playerChip, shuffle } from '../ui.js';
+import { MAZZO, cardName, carta } from '../carte.js';
 
-// Mazzo napoletano da 40 carte: quattro semi, dall'asso al re.
-export const SEMI = [
-  { id: 'denari', name: 'denari', color: '#B7791F' },
-  { id: 'coppe', name: 'coppe', color: '#C53030' },
-  { id: 'spade', name: 'spade', color: '#2B6CB0' },
-  { id: 'bastoni', name: 'bastoni', color: '#2F855A' },
-];
-const FIGURE = { 1: 'Asso', 8: 'Fante', 9: 'Cavallo', 10: 'Re' };
-export const MAZZO = SEMI.flatMap((s) => Array.from({ length: 10 }, (_, i) => ({ v: i + 1, s: s.id })));
-const cardName = (c) => `${FIGURE[c.v] || c.v} di ${c.s}`;
+export { SEMI, MAZZO, suit, carta } from '../carte.js';
 
 // Combinazioni sulla cartella 5x5 (indici da 0 a 24, il centro è 12).
 export const COMBO = [
@@ -38,31 +30,6 @@ export function made(id, covered, cart) {
   }
   const lines = LINES.filter((l) => l.every(on)).length;
   return id === 'cinque' ? lines >= 2 : lines >= 1;
-}
-
-// Carta disegnata: numero grande, seme come simbolo, nome per chi usa il lettore di schermo.
-const NS = 'http://www.w3.org/2000/svg';
-const SUIT_PATH = {
-  denari: '<circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
-  coppe: '<path d="M5 4h14c0 5-2.6 8-6 8.6V17h3.5v3h-9v-3H11v-4.4C7.6 12 5 9 5 4z" fill="currentColor"/>',
-  spade: '<path d="M12 2l2.2 3v9.5h-4.4V5z" fill="currentColor"/><rect x="6.5" y="14.5" width="11" height="2.4" rx="1" fill="currentColor"/><rect x="10.9" y="16.9" width="2.2" height="5" rx="1" fill="currentColor"/>',
-  bastoni: '<path d="M9 21.5l2-15.5c-1.4-.6-2-1.8-1.6-3.1C9.9 1.6 11.5 1 12.9 1.6c1.5.6 2 2.3 1.2 3.6-.3.5-.8.8-1.3 1L14.8 21.5z" fill="currentColor"/><circle cx="10" cy="11" r="1.2" fill="#fff"/><circle cx="13.4" cy="15" r="1.2" fill="#fff"/>',
-};
-export function suit(id) {
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'suit');
-  svg.innerHTML = SUIT_PATH[id];
-  return svg;
-}
-export function carta(k, opts = {}) {
-  const c = MAZZO[k];
-  const s = SEMI.find((x) => x.id === c.s);
-  return h(opts.tag || 'span', { class: 'carta' + (opts.on ? ' is-on' : '') + (opts.last ? ' is-last' : '') + (opts.big ? ' carta--big' : ''), style: { '--seme': s.color }, role: 'img', 'aria-label': cardName(c) + (opts.on ? ', uscita' : '') },
-    h('span', { class: 'carta__v' }, String(c.v)),
-    suit(c.s),
-    opts.big && FIGURE[c.v] ? h('span', { class: 'carta__f' }, FIGURE[c.v]) : null);
 }
 
 function nextCombo(gs) { return COMBO.find((x) => !gs.won[x.id]); }
@@ -143,7 +110,7 @@ export default {
       return h('li', { class: 'prize' + (w ? ' is-won' : '') }, h('strong', null, cb.name), h('span', null, w ? names(w.who) : cb.desc));
     }));
     const news = gs.news.length ? h('p', { class: 'tnews', role: 'status' }, gs.news.map((x) => `${x.name} per ${names(x.who)}!`).join(' ')) : null;
-    const recent = h('div', { class: 'recent', 'aria-label': 'Ultime carte uscite' }, gs.out.slice(-8, -1).reverse().map((k) => carta(k)));
+    const recent = h('div', { class: 'recent', 'aria-label': 'Ultime carte uscite' }, gs.out.slice(-8, -1).reverse().map((k) => carta(k, { mini: true })));
     if (gs.phase === 'fine') {
       const top = Object.entries(gs.score).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]);
       const sb = gs.won.cinque;
@@ -169,7 +136,7 @@ export default {
   phone(v) {
     const covered = new Set(v.out);
     const grid = h('div', { class: 'scart', role: 'grid', 'aria-label': 'La tua cartella' },
-      v.cart.map((k, i) => carta(k, { on: covered.has(k), last: k === v.last, tag: 'span' })));
+      v.cart.map((k, i) => carta(k, { on: covered.has(k), last: k === v.last, tag: 'span', mini: true })));
     grid.children[12].classList.add('is-center');
     const yay = v.news.length ? h('p', { class: 'tnews tnews--phone', role: 'status' }, v.news.map((x) => x.name).join(', ') + '!') : null;
     return h('div', { class: 'phone-stage' },

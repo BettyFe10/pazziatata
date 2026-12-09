@@ -34,6 +34,10 @@
 [data-theme="mimo"]      { --hue: #9A3412; --hue-on: #FFFFFF; --pop-l: #A7F3D0; --pop-ink-l: var(--ink); }
 [data-theme="patata"]    { --hue: #92400E; --hue-on: #FFFFFF; --pop-l: #FDE047; --pop-ink-l: var(--ink); }
 [data-theme="ncc"]       { --hue: #E8EEF9; --hue-on: #140F2E; --pop-l: #D7263D; --pop-ink-l: #FFFFFF; --pop-d: #FF6B7D; --pop-ink-d: #140F2E; }
+[data-theme="asso"]      { --hue: #9F1239; --hue-on: #FFFFFF; --pop-l: #FDE68A; --pop-ink-l: var(--ink); }
+[data-theme="settemezzo"] { --hue: #065F46; --hue-on: #FFFFFF; --pop-l: #FCD34D; --pop-ink-l: var(--ink); }
+[data-theme="briscola"]  { --hue: #0F4C5C; --hue-on: #FFFFFF; --pop-l: #FDBA74; --pop-ink-l: var(--ink); }
+[data-theme="lupi"]      { --hue: #26214A; --hue-on: #FFFFFF; --pop-l: #C4B5FD; --pop-ink-l: var(--ink); }
 
 /* tema chiaro (default) */
 [data-theme] {
@@ -1123,3 +1127,98 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .next-game__rules summary { cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; }
 .next-game__rules .rules-list { margin: 4px 0 4px; font-size: .98rem; }
 .plobby__wait { margin: auto 0 0; text-align: center; font-weight: 700; opacity: .85; }
+
+/* ---------- carte napoletane disegnate (SVG) ---------- */
+.carta { display: inline-block; position: relative; width: 52px; aspect-ratio: 2 / 3; padding: 0; background: transparent; box-shadow: none; border-radius: 9% / 6%; flex: none; }
+.carta > svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgba(20, 15, 46, .35)); }
+.carta--big { width: clamp(110px, 14vw, 170px); padding: 0; border-radius: 9% / 6%; box-shadow: none; }
+.carta--big > svg { filter: drop-shadow(0 6px 0 rgba(20, 15, 46, .4)); }
+.carta.is-on > svg rect:first-child { fill: #FDF3D0; }
+.carta.is-on { box-shadow: 0 0 0 3px var(--seme); border-radius: 10px; }
+.carta.is-last { outline: 3px solid #F59E0B; outline-offset: 2px; border-radius: 10px; }
+.carta--dorso > svg { filter: drop-shadow(0 4px 0 rgba(20, 15, 46, .4)); }
+.carta--xl { width: min(46vw, 200px); }
+.carta--vuota { border: 2px dashed currentColor; opacity: .3; }
+.tlast .carta--big { width: 64px; padding: 0; box-shadow: none; }
+.scart .carta { width: 100%; }
+.scart .carta.is-center { box-shadow: 0 0 0 3px var(--pop); border-radius: 10px; }
+.scart .carta.is-center.is-on { box-shadow: 0 0 0 3px var(--seme), 0 0 0 6px var(--pop); }
+.recent .carta { width: 44px; }
+
+/* ---------- giochi di carte ---------- */
+.carta--tiny { width: 22px; }
+.carta--tiny > svg { filter: none; }
+.seats-row { list-style: none; padding: 0; margin: 18px 0; display: flex; flex-wrap: wrap; gap: 18px; }
+.seat { display: grid; justify-items: center; gap: 8px; padding: 10px; border-radius: 20px; }
+.seat.is-turn { background: color-mix(in srgb, var(--pop) 30%, transparent); box-shadow: inset 0 0 0 3px var(--pop); }
+.seat.is-lose .carta { box-shadow: 0 0 0 4px #FF5A36; border-radius: 12px; }
+.seat.is-out { opacity: .45; }
+.seat .carta--big { width: clamp(90px, 11vw, 180px); }
+.seats-row { justify-content: center; gap: clamp(14px, 2.4vw, 40px); }
+.seat__name { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.seat__tag { font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--pop); color: var(--pop-ink); }
+.seat__out { font-weight: 800; }
+.lives { display: inline-flex; gap: 4px; }
+.life { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
+.life.is-on { background: #FF5A7A; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+.mycard { display: grid; justify-items: center; gap: 6px; margin: 4px 0 8px; }
+.mycard__name { margin: 0; font-weight: 800; font-size: 1.2rem; }
+/* sette e mezzo */
+.smrows { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.smrow { display: grid; grid-template-columns: minmax(180px, 260px) 1fr auto; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 18px; background: var(--soft); }
+.smrow.is-turn { box-shadow: inset 0 0 0 3px var(--pop); }
+.smrow.is-bust { opacity: .6; }
+.smrow__who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.smrow__beans { width: 100%; font-size: .85rem; opacity: .85; }
+.smrow__info { display: grid; justify-items: end; gap: 2px; font-weight: 700; }
+.smrow__info .is-plus { color: #A7F3D0; } .smrow__info .is-minus { color: #FECACA; }
+.hand { display: flex; gap: 6px; flex-wrap: wrap; }
+.hand .carta { width: clamp(48px, 6vw, 92px); }
+.myhand { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.myhand .carta { width: 70px; }
+.myhand .carta--big { width: 110px; }
+.myhand__pts { width: 100%; margin: 4px 0 0; font-weight: 800; font-size: 1.4rem; }
+.phone-actions.betrow { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); }
+.betrow > .btn { min-width: 0; padding-inline: 0; }
+.betrow .btn { font-size: 1.4rem; min-height: 64px; justify-content: center; }
+@media (max-width: 760px) { .smrow { grid-template-columns: 1fr; } .smrow__info { justify-items: start; } }
+/* briscola */
+.btable { display: grid; grid-template-columns: auto 1fr; gap: clamp(20px, 4vw, 60px); align-items: center; margin: 10px 0 20px; }
+.bdeck { position: relative; width: clamp(170px, 19vw, 260px); height: clamp(150px, 16vw, 220px); }
+.bdeck .carta--big { width: clamp(90px, 9.5vw, 136px); position: absolute; top: 0; }
+.bdeck__trump { left: 38%; transform: rotate(9deg); transform-origin: 30% 90%; }
+.bdeck__pile { left: 0; }
+.bdeck--empty { height: 0; }
+.bdeck__info { margin: 10px 0 0; font-size: 1.05rem; }
+.trick { display: flex; gap: 16px; flex-wrap: wrap; min-height: 160px; }
+.trick.is-old { opacity: .55; }
+.trick__c { display: grid; justify-items: center; gap: 6px; font-weight: 800; }
+.trick__c .carta--big { width: clamp(96px, 10vw, 140px); }
+.trick--phone .carta { width: 64px; }
+.trick--phone { min-height: 0; justify-content: center; margin-bottom: 6px; }
+.bseats { list-style: none; padding: 0; margin: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.bseat { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--soft); }
+.bseat.is-turn { box-shadow: inset 0 0 0 3px var(--pop); }
+.bseat__team { font-size: .8rem; opacity: .8; }
+.bseat__hand { display: inline-flex; gap: 2px; }
+.bhand { display: flex; gap: 8px; justify-content: center; }
+.bhand__c { appearance: none; border: 0; padding: 0; background: none; cursor: default; flex: 1; max-width: 120px; }
+.bhand__c .carta--big { width: 100%; }
+.bhand.is-mine .bhand__c { cursor: pointer; transition: transform .15s; }
+.bhand.is-mine .bhand__c:hover, .bhand.is-mine .bhand__c:focus-visible { transform: translateY(-8px); }
+.bhand__c:focus-visible { outline: 3px solid var(--pop); outline-offset: 4px; border-radius: 10px; }
+@media (max-width: 760px) { .btable { grid-template-columns: 1fr; } }
+/* lupi */
+.village { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.villager { display: grid; justify-items: center; gap: 6px; width: clamp(104px, 10vw, 150px); font-size: 1.15rem; text-align: center; font-weight: 700; }
+.villager small { font-weight: 800; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: var(--pop); color: var(--pop-ink); }
+.villager.is-dead .token { filter: grayscale(1); opacity: .45; }
+.villager.is-dead > span { text-decoration: line-through; opacity: .6; }
+.stage--notte { text-align: center; display: grid; justify-items: center; }
+.moon { width: clamp(110px, 14vw, 180px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFBEB, #FDE68A 60%, #E5C76B); box-shadow: 0 0 80px 20px rgba(253, 230, 138, .35); margin: 10px auto 18px; position: relative; }
+.moon::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 30%, rgba(160, 130, 60, .25) 0 8%, transparent 9%), radial-gradient(circle at 40% 70%, rgba(160, 130, 60, .2) 0 11%, transparent 12%); }
+body[data-theme="lupi"] .phone-stage.lnight { background: radial-gradient(circle at 50% 0%, rgba(196, 181, 253, .12), transparent 60%); }
+.lrole { display: grid; gap: 6px; text-align: center; }
+.lrole strong { font-size: 2rem; font-weight: 800; }
+.lrole--lupo strong { color: #B91C1C; }
+.tally { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }

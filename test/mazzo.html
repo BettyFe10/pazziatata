@@ -1,0 +1,9 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css">
+<style>body{background:#166534;padding:20px} .row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap} .carta{width:96px}</style></head>
+<body data-theme="cinque"><div id="m"></div>
+<script type="module">
+import { carta, dorso, MAZZO } from '../js/carte.js';
+const m=document.getElementById('m');
+for (let s=0;s<4;s++){ const r=document.createElement('div'); r.className='row'; for(let v=0;v<10;v++) r.append(carta(s*10+v)); m.append(r); }
+const r=document.createElement('div'); r.className='row'; r.append(dorso()); [0,14,27,39].forEach(k=>r.append(carta(k,{mini:true}))); m.append(r);
+</script></body></html>
