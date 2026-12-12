@@ -2,7 +2,7 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Anche in due: Tombola (con la smorfia napoletana), La laurea (quiz a sei materie), Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+Anche in due: Tombola (con la smorfia napoletana), La laurea (quiz a sei materie), Botta e risposta, Perfido, Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
 
 In tanti: Lupi (dai 5 giocatori), Impostore, Mimo, Patata bollente, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
 

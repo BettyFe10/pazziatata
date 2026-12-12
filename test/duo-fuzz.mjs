@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta', 'perfido']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
@@ -13,6 +13,7 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  perfido: (gs, pid) => [{ type: 'play', k: Math.random() < 0.85 && gs.hands[pid] && gs.hands[pid].length ? pick(gs.hands[pid]) : Math.floor(Math.random() * 400) - 5, r: gs.r }, { type: pick(['write', 'redraw', 'pick', 'next']), text: pick(['<b>x</b>', 'ciao', '', 'a'.repeat(300)]), i: Math.floor(Math.random() * 6) - 1, r: Math.random() < 0.9 ? gs.r : num() }],
   botta: (gs) => [{ type: pick(['go', 'swap', 'yes', 'no', 'x']), r: Math.random() < 0.9 ? gs.r : num() }],
   spicchi: (gs) => [{ type: 'answer', i: Math.random() < 0.85 ? Math.floor(Math.random() * 4) : pick(junk), n: Math.random() < 0.9 ? gs.n : num() }],
   asso: (gs) => [{ type: pick(['keep', 'swap', 'deck', 'x']), hn: Math.random() < 0.9 ? gs.hn : num() }],
@@ -32,6 +33,7 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  perfido: (gs) => [{ type: pick(['open', 'next', 'skipq']), r: gs.r }, { type: 'again' }],
   botta: (gs) => [{ type: pick(['go', 'yes', 'no']), r: gs.r }, { type: 'again' }],
   spicchi: (gs) => [{ type: 'next', n: gs.n }, { type: 'close', n: gs.n }, { type: 'again' }],
   asso: (gs) => [{ type: 'next', hn: gs.hn }, { type: 'again' }],
@@ -79,6 +81,10 @@ function leaks(id, gs, pid, v) {
   if (id === 'asso' && v.card !== null && gs.hand[pid] !== v.card) return 'carta sbagliata';
   if ((id === 'settemezzo' || id === 'briscola') && (s.includes('"deck"') || s.includes('"hands"'))) return 'mazzo o mani visibili';
   if (id === 'settemezzo' && v.cards && JSON.stringify(v.cards) !== JSON.stringify(gs.cards[pid])) return 'carte sbagliate';
+  if (id === 'perfido') {
+    if (s.includes('"hands"') || (v && v.hand && JSON.stringify(v.hand.map((c) => c.k).sort()) !== JSON.stringify([...gs.hands[pid]].sort()))) return 'mano sbagliata o mani altrui visibili';
+    if (gs.phase === 'scegli' && v && v.authors) return 'autori visibili prima della scelta';
+  }
   if (id === 'spicchi' && gs.phase === 'domanda' && v && 'correct' in v) return 'risposta giusta visibile durante la domanda';
   if (id === 'lupi') {
     if (v.allRoles && gs.phase !== 'fine') return 'ruoli visibili';
@@ -111,7 +117,7 @@ for (const [id, g] of Object.entries(games)) {
         if (g.tick && Math.random() < 0.3) g.tick(gs, Date.now() + 10 * 60 * 1000);
         else {
           const who = Math.random() < 0.97 ? pick(ids) : pick(['intruso', '__proto__', 'constructor']);
-          g.action(gs, who, pick(ACTS[id](gs)), ctx);
+          g.action(gs, who, pick(ACTS[id](gs, who)), ctx);
         }
         JSON.parse(JSON.stringify(gs)); // lo stato deve restare salvabile
         for (const pid of ids) {
