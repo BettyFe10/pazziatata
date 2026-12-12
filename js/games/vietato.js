@@ -75,6 +75,9 @@ export default {
 
   tick(gs, now) {
     if (gs.phase === 'turno' && gs.endsAt && now >= gs.endsAt) {
+      // la carta su cui è scaduto il tempo si scarta: l'altra squadra ne pesca una nuova
+      gs.log.push({ card: gs.card, kind: 'tempo' });
+      nextCard(gs);
       gs.phase = 'riepilogo';
       gs.done[gs.active] += 1;
       return true;

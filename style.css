@@ -426,6 +426,7 @@ button, input, select { font: inherit; color: inherit; }
 .recap__item span { font-size: .92rem; font-weight: 700; }
 .recap__item.is-ok { background: var(--pop); color: var(--pop-ink); }
 .recap__item.is-pass { background: var(--soft); color: var(--on); box-shadow: none; }
+.recap__item.is-tempo { background: var(--soft); color: var(--on); box-shadow: none; opacity: .75; }
 .recap__item.is-buzz strong { text-decoration: line-through; text-decoration-thickness: 3px; }
 
 /* ---------- Chi di noi ---------- */
