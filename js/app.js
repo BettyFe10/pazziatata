@@ -32,8 +32,10 @@ import asso from './games/asso.js';
 import settemezzo from './games/settemezzo.js';
 import briscola from './games/briscola.js';
 import lupi from './games/lupi.js';
+import scarabocchi from './games/scarabocchi.js';
+import { setInkSource, inkBuffer, inkChanged } from './ink.js';
 
-const GAMES = [tombola, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -42,7 +44,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -344,7 +346,43 @@ function startHost(code) {
     if (sheetOpen) renderSheet();
   }
 
-  function commit() { if (yieldedHost) return; save(); renderBoard(); pushViews(); pushBoard(); }
+  function commit() { if (yieldedHost) return; save(); renderBoard(); pushViews(); pushInk(); pushBoard(); }
+
+  // Il disegno in diretta (Scarabocchi): ogni telefono riceve solo i pezzi che non ha ancora.
+  // Chi rientra riparte da zero e riceve tutto.
+  const inkSent = new Map();
+  const curInk = () => (S.gameId && G[S.gameId].stream && S.gs ? G[S.gameId].stream(S.gs) : null) || { key: null, items: [] };
+  setInkSource(curInk);
+  function pushInk() {
+    const st = curInk();
+    if (!st.key) { inkSent.clear(); return; }
+    for (const p of live()) {
+      if (p.id === HOST_PID) continue;
+      const c = conns.get(p.id);
+      if (!c) continue;
+      const was = inkSent.get(p.id);
+      let from = was && was.key === st.key ? was.n : 0;
+      if (from > st.items.length) from = 0;
+      while (from < st.items.length || (from === 0 && !(was && was.key === st.key))) {
+        const items = [];
+        let size = 0;
+        for (let i = from; i < st.items.length && size + st.items[i].length < 30000; i++) { items.push(st.items[i]); size += st.items[i].length + 3; }
+        c.send({ t: 'ink', k: st.key, from, items });
+        from += items.length;
+        if (!items.length) break;
+      }
+      inkSent.set(p.id, { key: st.key, n: from });
+    }
+  }
+  // un tratto non cambia il resto della partita: si salva ogni tanto, si spedisce subito, si ridipinge solo il foglio
+  let inkSaveT = null;
+  function commitInk() {
+    if (yieldedHost) return;
+    clearTimeout(inkSaveT);
+    inkSaveT = setTimeout(save, 1500);
+    pushInk();
+    inkChanged();
+  }
 
   // A distanza: dopo ogni cambio il tavolo manda a tutti una copia di ciò che mostra (niente di privato).
   let lastBoardHtml = '';
@@ -376,6 +414,7 @@ function startHost(code) {
 
   function playerAct(pid, a) {
     if (!S.gameId || !a) return;
+    if (a.type === 'ink') { G[S.gameId].action(S.gs, pid, a, ctx()); commitInk(); return; }
     const res = G[S.gameId].action(S.gs, pid, a, ctx());
     if (res && res.error) {
       if (pid === HOST_PID) toast(res.error);
@@ -662,6 +701,7 @@ function startHost(code) {
           S.own[pid] = conn.id;
           conns.set(pid, conn);
           connPid.set(conn.id, pid);
+          inkSent.delete(pid);
           commit();
           return;
         }
@@ -1059,6 +1099,8 @@ function startPlayer(code) {
   }
 
   function send(a) { if (net) net.send({ t: 'act', a }); }
+  const ink = inkBuffer();
+  setInkSource(ink.get);
 
   // A distanza: la copia del tavolo in cima al telefono, apribile e chiudibile.
   let boardNode = null;
@@ -1132,6 +1174,7 @@ function startPlayer(code) {
         if (!d) return;
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'board') gotBoard(d);
+        if (d.t === 'ink') ink.take(d);
         if (d.t === 'error') toast(d.msg);
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }

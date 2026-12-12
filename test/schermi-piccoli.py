@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import time, json, random, sys
 B='http://localhost:8765/'
-G={'botta':("Botta e risposta",3),'perfido':("Perfido",3),'spicchi':("La laurea",2),'asso':("Asso che fugge",3),'briscola':("Briscola",2),'bugiardi':("Bugiardi",3),'chidinoi':("Chi di noi",3),'cinque':("Cinque",2),'codice':("Codice segreto",2),'dadi':("Dadi bugiardi",3),'doppia':("Doppia Domanda",3),'dueverita':("Due verità e una bugia",3),'escape':("Fuga",2),'impostore':("Impostore",3),'lupi':("Lupi",5),'mimo':("Mimo",4),'navale':("Battaglia navale",2),'ncc':("Nomi, cose, città",2),'obbligo':("Obbligo o verità",3),'onda':("Onda",4),'patata':("Patata bollente",3),'settemezzo':("Sette e mezzo",3),'sincronia':("Sincronia",2),'storie':("Storie al buio",2),'telepatia':("Telepatia",2),'tombola':("Tombola",3),'vietato':("Vietato",4)}
+G={'scarabocchi':("Scarabocchi",3),'botta':("Botta e risposta",3),'perfido':("Perfido",3),'spicchi':("La laurea",2),'asso':("Asso che fugge",3),'briscola':("Briscola",2),'bugiardi':("Bugiardi",3),'chidinoi':("Chi di noi",3),'cinque':("Cinque",2),'codice':("Codice segreto",2),'dadi':("Dadi bugiardi",3),'doppia':("Doppia Domanda",3),'dueverita':("Due verità e una bugia",3),'escape':("Fuga",2),'impostore':("Impostore",3),'lupi':("Lupi",5),'mimo':("Mimo",4),'navale':("Battaglia navale",2),'ncc':("Nomi, cose, città",2),'obbligo':("Obbligo o verità",3),'onda':("Onda",4),'patata':("Patata bollente",3),'settemezzo':("Sette e mezzo",3),'sincronia':("Sincronia",2),'storie':("Storie al buio",2),'telepatia':("Telepatia",2),'tombola':("Tombola",3),'vietato':("Vietato",4)}
 only=sys.argv[1:] or list(G)
 SKIP=('Esci','Torna alla sala','Nuova partita','Cambia','Rivincita','Classifica')
 errs=[]; over={}

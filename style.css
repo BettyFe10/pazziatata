@@ -43,6 +43,7 @@
 [data-theme="spicchi"]   { --hue: #7A2E12; --hue-on: #FFFFFF; --pop-l: #FCD34D; --pop-ink-l: var(--ink); }
 [data-theme="botta"]     { --hue: #0E5E6F; --hue-on: #FFFFFF; --pop-l: #FDE047; --pop-ink-l: var(--ink); }
 [data-theme="perfido"]   { --hue: #1C1917; --hue-on: #FFFFFF; --pop-l: #FB7185; --pop-ink-l: #1C1917; }
+[data-theme="scarabocchi"] { --hue: #1D4E89; --hue-on: #FFFFFF; --pop-l: #FFD166; --pop-ink-l: var(--ink); }
 
 /* tema chiaro (default) */
 [data-theme] {
@@ -1579,3 +1580,48 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 .pf-jolly { margin: 4px 0 12px; }
 .pf-jolly__form { padding: 0 18px 18px; }
 @media (max-width: 900px) { .pf-pair { grid-template-columns: 1fr; } }
+
+/* ---- Scarabocchi: il foglio da disegno ---- */
+.sk-paper { background: #FFF8EA; border-radius: 6px; padding: 0; box-shadow: 0 6px 0 rgba(0, 0, 0, .28), 0 0 0 1px rgba(0, 0, 0, .08); transform: rotate(-.4deg); overflow: hidden; }
+.sk-canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.sk-canvas--pad { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.sk-paper--pad, .sk-paper--phone { transform: none; }
+.stage--sk { display: grid; gap: 16px; }
+.sk-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.sk-head .countdown { margin-left: auto; }
+.sk-mask { font-family: var(--font-display, inherit); font-size: clamp(1.6rem, 3vw, 2.8rem); letter-spacing: .08em; white-space: pre-wrap; }
+.sk-mask--phone { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+.sk-word { font-size: clamp(2rem, 4vw, 3.4rem); color: var(--pop); }
+.sk-main { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(220px, 1fr); gap: 22px; align-items: start; }
+.sk-main .sk-paper { width: min(100%, calc((100dvh - 380px) * 4 / 3)); min-width: 280px; justify-self: center; }
+.sk-side { display: grid; gap: 16px; align-content: start; }
+.sk-side .actions { margin-top: 8px; }
+.sk-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sk-feed__i { display: flex; align-items: center; gap: 8px; font-weight: 700; overflow-wrap: anywhere; }
+.sk-feed__i.is-ok { color: var(--pop); }
+.sk-feed--phone { font-size: .95rem; opacity: .9; }
+.sk-feed--phone .sk-feed__i { display: block; }
+.sk-drawhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 1.1rem; }
+.sk-drawhead strong { font-size: 1.35rem; }
+.sk-tools { display: grid; gap: 10px; }
+.sk-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.sk-acts { display: flex; gap: 8px; }
+.sk-tool { appearance: none; font: inherit; font-weight: 800; font-size: .95rem; color: var(--on); background: transparent; border: 2px solid currentColor; border-radius: 999px; padding: 8px 14px; min-height: 40px; cursor: pointer; opacity: .9; }
+.sk-tool:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+.sk-tool.btn { width: auto; background: transparent; color: var(--on); border: 2px solid currentColor; box-shadow: none; min-height: 40px; padding: 8px 14px; font-size: .95rem; }
+.sk-colors, .sk-sizes { display: flex; gap: 6px; flex-wrap: wrap; }
+.sk-swatch { appearance: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .85); background: var(--c); cursor: pointer; padding: 0; }
+.sk-swatch--gomma { background: repeating-linear-gradient(45deg, #FFF8EA 0 5px, #E7DCC6 5px 10px); }
+.sk-swatch.is-on { outline: 3px solid var(--pop); outline-offset: 2px; }
+.sk-size { appearance: none; width: 38px; height: 38px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .5); background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.sk-size::before { content: ""; width: var(--w); height: var(--w); border-radius: 50%; background: currentColor; }
+.sk-size.is-on { background: rgba(255, 255, 255, .18); border-color: var(--pop); }
+.sk-swatch:focus-visible, .sk-size:focus-visible, .sk-choice:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+.sk-choice { display: flex; justify-content: space-between; align-items: baseline; }
+.sk-choice span { font-size: 1.3rem; }
+.sk-choice small { font-weight: 700; opacity: .6; }
+.sk-form { display: flex; gap: 8px; }
+.sk-form .field { flex: 1; min-width: 0; }
+.sk-close { margin: 0; font-weight: 800; color: var(--pop); }
+.phone-stage--draw, .phone-stage--guess { padding-bottom: 12px; }
+@media (max-width: 900px) { .sk-main { grid-template-columns: 1fr; } }

@@ -1,0 +1,43 @@
+// Parole da disegnare in Scarabocchi, in tre livelli.
+// Regola per chi ne aggiunge: deve potersi disegnare senza scrivere lettere o numeri.
+export const PAROLE = {
+  facili: [
+    'casa', 'sole', 'luna', 'stella', 'albero', 'fiore', 'gatto', 'cane', 'pesce', 'uccello', 'mela', 'banana', 'pera', 'fragola', 'ciliegia',
+    'carota', 'pizza', 'gelato', 'torta', 'uovo', 'nuvola', 'pioggia', 'ombrello', 'montagna', 'mare', 'barca', 'nave', 'treno', 'aereo',
+    'macchina', 'bicicletta', 'palla', 'chiave', 'porta', 'finestra', 'sedia', 'tavolo', 'letto', 'lampada', 'occhiali', 'cappello', 'scarpa',
+    'calzino', 'maglietta', 'cuore', 'mano', 'piede', 'occhio', 'naso', 'orecchio', 'bocca', 'dente', 'libro', 'matita', 'forbici', 'orologio',
+    'telefono', 'televisore', 'chitarra', 'tamburo', 'campana', 'candela', 'regalo', 'palloncino', 'aquilone', 'farfalla', 'ape', 'ragno',
+    'serpente', 'tartaruga', 'coniglio', 'topo', 'maiale', 'mucca', 'pecora', 'cavallo', 'gallina', 'papera', 'rana', 'lumaca', 'fungo',
+    'foglia', 'cactus', 'arcobaleno', 'fulmine', 'pupazzo di neve', 'castello', 'corona', 'spada', 'razzo', 'robot', 'fantasma', 'zucca',
+    'scopa', 'drago', 'sirena', 'pirata', 'tesoro', 'bandiera', 'ancora', 'faro', 'isola', 'palma', 'conchiglia', 'granchio', 'stella marina',
+    'polpo', 'balena', 'squalo', 'medusa', 'occhiali da sole', 'cono', 'piramide', 'tenda', 'secchiello', 'chiocciola', 'pinguino', 'giraffa',
+    'elefante', 'leone', 'scimmia', 'zebra', 'gufo', 'riccio', 'carciofo', 'anguria', 'ananas', 'uva', 'limone', 'pomodoro', 'peperoncino',
+  ],
+  medie: [
+    'astronauta', 'pompiere', 'poliziotto', 'cuoco', 'pizzaiolo', 'dentista', 'cameriere', 'pittore', 'cantante', 'calciatore', 'portiere',
+    'arbitro', 'sciatore', 'pescatore', 'muratore', 'parrucchiere', 'postino', 'mago', 'pagliaccio', 'Vesuvio', 'Colosseo', 'Torre Eiffel',
+    'Torre di Pisa', 'gondola', 'mongolfiera', 'elicottero', 'sottomarino', 'trattore', 'ambulanza', 'camion', 'autobus', 'monopattino',
+    'skateboard', 'altalena', 'scivolo', 'ruota panoramica', 'montagne russe', 'falò', 'sacco a pelo', 'binocolo', 'bussola', 'semaforo',
+    'strisce pedonali', 'carrello della spesa', 'portafoglio', 'salvadanaio', 'ascensore', 'scala mobile', 'lavatrice', 'frigorifero',
+    'aspirapolvere', 'ferro da stiro', 'phon', 'spazzolino', 'doccia', 'vasca da bagno', 'specchio', 'moka', 'tazzina', 'cornetto',
+    'sfogliatella', 'spaghetti', 'lasagna', 'hamburger', 'popcorn', 'zucchero filato', 'melanzana', 'aglio', 'castagna', 'panettone', 'presepe',
+    'albero di Natale', 'Babbo Natale', 'renna', 'slitta', 'Befana', 'fuochi d\'artificio', 'maschera', 'selfie', 'karaoke', 'discoteca',
+    'sposa', 'torta nuziale', 'anello', 'brindisi', 'candeline', 'paracadute', 'cassaforte', 'lucchetto', 'calamita',
+    'lampadina', 'cuffie', 'microfono', 'pianoforte', 'violino', 'tromba', 'batteria', 'dado', 'carte da gioco', 'scacchi', 'puzzle',
+    'aquila', 'pavone', 'pipistrello', 'coccodrillo', 'canguro', 'koala', 'panda', 'fenicottero', 'dinosauro', 'unicorno', 'vampiro',
+    'zombie', 'supereroe', 'principessa', 'cavaliere', 'gladiatore', 'mummia', 'vichingo', 'cowboy', 'indovina', 'sfera di cristallo',
+  ],
+  difficili: [
+    'gelosia', 'ritardo', 'pigrizia', 'sbadiglio', 'singhiozzo', 'solletico', 'starnuto', 'russare', 'sonnambulo', 'incubo', 'terremoto',
+    'eruzione', 'eclissi', 'tramonto', 'nostalgia', 'vertigine', 'colpo di fulmine', 'friendzone', 'smart working', 'fila alla posta',
+    'parcheggio in doppia fila', 'ingorgo', 'casello', 'navigatore', 'ferragosto', 'valigia troppo piena', 'sciopero', 'bolletta',
+    'trasloco', 'vicino rumoroso', 'suocera', 'pranzo della domenica', 'dieta', 'palestra', 'videochiamata', 'batteria scarica',
+    'gol di testa', 'rigore', 'fuorigioco', 'tifoso', 'scudetto', 'fantacalcio', 'olimpiadi', 'maratona', 'podio', 'interrogazione',
+    'compito in classe', 'pagella', 'ricreazione', 'gita scolastica', 'gravità', 'buco nero', 'galassia', 'satellite', 'meteorite',
+    'fossile', 'evoluzione', 'corno portafortuna', 'malocchio', 'processione', 'tombola', 'smorfia', 'tarantella', 'matrimonio',
+    'luna di miele', 'divorzio', 'primo appuntamento', 'bacio', 'abbraccio', 'litigio', 'scherzo', 'sorpresa', 'segreto', 'bugia',
+    'paura', 'felicità', 'noia', 'fretta', 'sonno', 'fame', 'sete', 'freddo', 'caldo', 'vento', 'nebbia', 'grandine', 'onda',
+    'tsunami', 'uragano', 'deserto', 'oasi', 'ghiacciaio', 'cascata', 'grotta', 'vulcano', 'isola deserta', 'naufrago', 'sirena della nave',
+    'mal di mare', 'abbronzatura', 'scottatura', 'zanzara', 'insonnia', 'mal di testa', 'raffreddore', 'febbre', 'ospedale', 'dentiera',
+  ],
+};
