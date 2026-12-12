@@ -383,7 +383,7 @@ export default {
         h('div', { class: 'sk-drawhead' }, h('span', null, 'Disegna: ', h('strong', null, v.word)), countdown(v.left, 'countdown--quizphone')),
         h('div', { class: 'sk-paper sk-paper--pad' }, p.cv),
         p.tools,
-        h('p', { class: 'hint sk-count', role: 'status' }, `${v.guessed.length} hanno indovinato`),
+        h('p', { class: 'hint sk-count', role: 'status' }, `${v.guessed.length} ${v.guessed.length === 1 ? "ha" : "hanno"} indovinato`),
         button('Passo, troppo difficile', () => send({ type: 'skip', r: v.r }), { kind: 'ghost' }));
     }
     const input = h('input', { class: 'field sk-input', maxlength: '40', placeholder: 'Che cos\'è?', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', 'data-keep': 'sk-' + v.r });
@@ -403,7 +403,7 @@ export default {
     if (v.phase !== 'disegno' || old.phase !== 'disegno' || v.r !== old.r || v.isDrawer !== old.isDrawer) return false;
     if (v.isDrawer) {
       const c = root.querySelector('.sk-count');
-      if (c) c.textContent = `${v.guessed.length} hanno indovinato`;
+      if (c) c.textContent = `${v.guessed.length} ${v.guessed.length === 1 ? "ha" : "hanno"} indovinato`;
       return true;
     }
     if (v.iGuessed !== old.iGuessed || !!v.close !== !!old.close || v.close !== old.close) return false;
