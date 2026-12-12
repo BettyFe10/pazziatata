@@ -55,79 +55,88 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /* ---------- 1. Cifre del lucchetto ----------
-   Facile: ogni indizio dà una cifra. Medio/difficile: un'unica cifra è data,
-   le altre sono relative a cifre già note (catena sempre risolvibile). */
+   Facile: ogni indizio dà una cifra. Medio: una cifra è data, le altre dipendono da cifre note.
+   Difficile: nessuna cifra è data. Ogni cifra dipende da un'altra e c'è solo la somma di tutte:
+   bisogna esprimere tutto in funzione di una cifra e ricavarla dalla somma. */
 function cifre(r, L, p) {
   const len = [0, 3, 4, 5][L];
-  const d = Array.from({ length: len }, (_, i) => (i === 0 ? int(r, 1, 9) : int(r, 0, 9)));
   const objs = shuffle(r, p.objs);
-  const frags = [];
-  if (L === 1) {
-    shuffle(r, d.map((_, i) => i)).forEach((pos, k) => {
-      frags.push(`${cap(objs[k % objs.length])}: la ${ORD[pos]} cifra è ${d[pos]}.`);
-    });
-  } else {
-    const order = shuffle(r, d.map((_, i) => i));
-    const known = [order[0]];
-    frags.push(`${cap(objs[0])}: la ${ORD[order[0]]} cifra è ${d[order[0]]}.`);
-    order.slice(1).forEach((pos, k) => {
-      const ref = pick(r, known);
-      const diff = d[pos] - d[ref];
-      let rel;
-      if (diff === 0) rel = `è uguale alla ${ORD[ref]}`;
-      else if (d[ref] > 0 && d[pos] === 2 * d[ref] && L === 3) rel = `è il doppio della ${ORD[ref]}`;
-      else if (diff > 0) rel = `è ${diff} in più della ${ORD[ref]}`;
-      else rel = `è ${-diff} in meno della ${ORD[ref]}`;
-      frags.push(`${cap(objs[(k + 1) % objs.length])}: la ${ORD[pos]} cifra ${rel}.`);
-      known.push(pos);
-    });
+  const say = (k, t) => `${cap(objs[k % objs.length])}, ${pick(r, ['scritto a matita', 'inciso piccolo', 'su un\'etichetta', 'a penna, quasi cancellato'])}: «${t}»`;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const d = Array.from({ length: len }, (_, i) => (i === 0 ? int(r, 1, 9) : int(r, 0, 9)));
+    const frags = [];
+    if (L === 1) {
+      shuffle(r, d.map((_, i) => i)).forEach((pos, k) => frags.push(say(k, `la ${ORD[pos]} è ${d[pos]}`)));
+    } else {
+      const order = shuffle(r, d.map((_, i) => i));
+      const known = [order[0]];
+      if (L === 2) frags.push(say(0, `la ${ORD[order[0]]} è ${d[order[0]]}`));
+      let fine = true;
+      order.slice(1).forEach((pos, k) => {
+        const ref = pick(r, known);
+        const diff = d[pos] - d[ref];
+        let rel;
+        if (diff === 0) rel = `la ${ORD[pos]} è uguale alla ${ORD[ref]}`;
+        else if (d[ref] > 0 && d[pos] === 2 * d[ref] && L === 3) rel = `la ${ORD[pos]} è il doppio della ${ORD[ref]}`;
+        else if (diff > 0) rel = `la ${ORD[pos]} è la ${ORD[ref]} più ${diff}`;
+        else rel = `la ${ORD[pos]} è la ${ORD[ref]} meno ${-diff}`;
+        frags.push(say(k + 1, rel));
+        known.push(pos);
+      });
+      if (L === 3) {
+        const sum = d.reduce((x, y) => x + y, 0);
+        // senza cifre note serve che le relazioni non diano zero informazioni: almeno due cifre diverse
+        if (new Set(d).size < 3) fine = false;
+        frags.push(say(len, `tutte insieme fanno ${sum}`));
+      }
+      if (!fine) continue;
+    }
+    const code = d.join('');
+    return {
+      prompt: `${cap(p.lock)}: ${len} rotelle.`,
+      frags: shuffle(r, frags),
+      answers: [code],
+      shown: code,
+      numeric: Number(code),
+      hint: L === 3 ? 'Chiamate x una cifra e scrivete le altre partendo da x: la somma vi dice quanto vale x.' : `La prima cifra è ${d[0]}.`,
+    };
   }
-  const code = d.join('');
-  return {
-    prompt: `${cap(p.lock)} ha ${len} cifre. Ognuno di voi ha visto qualcosa: mettete insieme gli indizi.`,
-    frags: shuffle(r, frags),
-    answers: [code],
-    shown: code,
-    numeric: Number(code),
-    hint: `La prima cifra è ${d[0]}.`,
-  };
+  throw new Error('cifre: nessuna combinazione');
 }
 
 /* ---------- 2. Cifrario di Cesare ----------
-   La parola è spostata in avanti nell'alfabeto inglese; per leggerla si torna indietro. */
+   La parola è spostata in avanti nell'alfabeto inglese.
+   Facile: si sa di quanto. Medio: il numero va calcolato. Difficile: non si sa di quanto,
+   ma si conosce una lettera in chiaro: da lì si ricava lo spostamento. */
 function cesare(r, L, p) {
   const word = pick(r, p.words);
   let shift;
-  const frags = [`Per leggere la scritta, sposta ogni lettera INDIETRO nell'alfabeto inglese (26 lettere: prima della A c'è la Z).`];
+  const frags = [];
   if (L === 1) {
     shift = int(r, 1, 3);
-    frags.push(`Di quanti posti? ${shift}.`);
+    frags.push(`Chi l'ha scritto ha spostato ogni lettera di ${shift} ${shift === 1 ? 'posto' : 'posti'} più avanti nell'alfabeto.`);
+    frags.push('Alfabeto inglese, 26 lettere: dopo la Z si ricomincia dalla A.');
   } else if (L === 2) {
     const a = int(r, 2, 6);
     const b = int(r, 1, 5);
     shift = a + b;
-    frags.push('Il numero di posti è la somma dei due numeri che avete trovato.');
-    frags.push(`Primo numero: ${a}.`);
-    frags.push(`Secondo numero: ${b}.`);
+    frags.push('Ogni lettera è stata spinta in avanti nell\'alfabeto inglese (26 lettere, dopo la Z torna la A).');
+    frags.push(`Di quanto? Un appunto: «${a} + ${b}».`);
   } else {
-    const a = int(r, 2, 4);
-    const b = int(r, 2, 4);
-    const c = int(r, 1, 3);
-    shift = a * b - c;
-    frags.push('Il numero di posti è: (primo × secondo) − terzo.');
-    frags.push(`Primo numero: ${a}.`);
-    frags.push(`Secondo numero: ${b}.`);
-    frags.push(`Terzo numero: ${c}.`);
+    shift = int(r, 4, 21);
+    const pos = int(r, 0, Math.min(word.length, ORD.length) - 1);
+    frags.push('Le lettere sono tutte spostate dello stesso numero di posti, nell\'alfabeto inglese (26 lettere, ciclico).');
+    frags.push(`Qualcuno, a matita, ha decifrato una sola lettera: la ${ORD[pos]} è ${word[pos]}.`);
   }
   const enc = word.split('').map((ch) => AZ[(AZ.indexOf(ch) + shift) % 26]).join('');
   return {
-    prompt: `${p.where} c'è una scritta in codice: ${enc}`,
+    prompt: `${p.where}: ${enc}`,
     board: enc,
     frags,
     answers: [word],
     shown: word,
     numeric: null,
-    hint: `La parola inizia con ${word[0]} e le lettere vanno spostate di ${shift}.`,
+    hint: L === 3 ? `Confrontate la lettera nota con quella cifrata nello stesso posto: la distanza è ${shift}.` : `La parola inizia con ${word[0]}.`,
     check: { enc, shift },
   };
 }
@@ -138,10 +147,9 @@ function anagramma(r, L, p) {
   const w = item.w;
   let s = w;
   for (let i = 0; i < 50 && (s === w || s === w.split('').reverse().join('')); i++) s = shuffle(r, w.split('')).join('');
-  const frags = [`Indizio: ${item.clue}.`];
-  if (L <= 2) frags.push(`La parola inizia con ${w[0]}.`);
-  if (L === 1) frags.push(`La parola finisce con ${w[w.length - 1]}.`);
-  if (L === 3) frags.push(`La parola ha ${w.length} lettere e le usa tutte.`);
+  const frags = [`Scarabocchiato sotto: «${item.clue}».`];
+  if (L <= 2) frags.push(`La prima lettera è una ${w[0]}.`);
+  if (L === 1) frags.push(`L'ultima è una ${w[w.length - 1]}.`);
   return {
     prompt: `${p.where} le lettere sono mescolate: ${s.split('').join(' ')}`,
     board: s.split('').join(' '),
@@ -171,9 +179,17 @@ function conti(r, L, p) {
     formula = `(${vars[0].name} + ${vars[1].name}) × ${vars[2].name} − ${vars[3].name}`;
     result = (v[0] + v[1]) * v[2] - v[3];
   }
+  const frags = vars.map((x, i) => x.text.replace('{n}', String(v[i])));
+  if (L === 3) {
+    // una quantità non si conta: si sa solo di quanto differisce da un'altra
+    const i = int(r, 1, vars.length - 1);
+    const j = i - 1;
+    const k = v[i] - v[j];
+    frags[i] = k === 0 ? `Di ${vars[i].name} ce ne sono tanti quanti di ${vars[j].name}.` : `Di ${vars[i].name} ce ne sono ${Math.abs(k)} ${k > 0 ? 'in più' : 'in meno'} che di ${vars[j].name}.`;
+  }
   return {
     prompt: `${p.lead} Il codice è: ${formula}.`,
-    frags: vars.map((x, i) => x.text.replace('{n}', String(v[i]))),
+    frags,
     answers: [String(result)],
     shown: String(result),
     numeric: result,
@@ -201,7 +217,7 @@ function sequenza(r, L, p) {
     for (let i = 1; i < 6; i++) t.push(t[i - 1] + (i % 2 ? x : y));
     rule = `Si aggiunge alternando ${x} e ${y}.`;
   } else {
-    const kind = int(r, 0, 2);
+    const kind = int(r, 0, 3);
     if (kind === 0) {
       const a = int(r, 1, 4);
       const c = int(r, 1, 3);
@@ -210,20 +226,31 @@ function sequenza(r, L, p) {
       rule = `Ogni numero è il doppio del precedente più ${c}.`;
     } else if (kind === 1) {
       const a = int(r, 1, 5);
-      const b = int(r, 1, 5);
+      let b = int(r, 1, 5);
+      if (b === a) b += 1;
       t = [a, b];
       for (let i = 2; i < 6; i++) t.push(t[i - 1] + t[i - 2]);
       rule = 'Ogni numero è la somma dei due precedenti.';
+    } else if (kind === 2) {
+      // i salti crescono: +d, +(d+e), +(d+2e)...
+      const a = int(r, 1, 9);
+      const d = int(r, 1, 4);
+      const e = int(r, 2, 4);
+      t = [a];
+      for (let i = 1; i < 6; i++) t.push(t[i - 1] + d + (i - 1) * e);
+      rule = `I salti tra un numero e l'altro crescono ogni volta di ${e}.`;
     } else {
-      const s = int(r, 1, 4);
-      const c = int(r, 0, 5);
-      t = Array.from({ length: 6 }, (_, i) => (s + i) * (s + i) + c);
-      rule = c ? `Sono quadrati (${s}×${s}, ${s + 1}×${s + 1}, …) più ${c}.` : `Sono quadrati: ${s}×${s}, ${s + 1}×${s + 1}, …`;
+      // due operazioni a turno: per 2, poi meno c
+      const a = int(r, 3, 7);
+      const c = int(r, 1, 3);
+      t = [a];
+      for (let i = 1; i < 6; i++) t.push(i % 2 ? t[i - 1] * 2 : t[i - 1] - c);
+      rule = `Si alternano due mosse: per 2, poi meno ${c}.`;
     }
   }
   const frags = shuffle(r, t.slice(0, 5).map((n, i) => `${cap(p.unit)} ${ROMAN[i]}: ${n}.`));
   return {
-    prompt: `${p.lead} Ci sono cinque ${p.units} numerat${p.fem ? 'e' : 'i'} da I a V, ${p.fem ? 'ognuna' : 'ognuno'} con un numero. Il codice è il numero che verrebbe dopo il V.`,
+    prompt: `${p.lead} ${cap(p.units)} da I a V. Il codice è ${p.fem ? 'la sesta' : 'il sesto'}.`,
     frags,
     answers: [String(t[5])],
     shown: String(t[5]),
@@ -238,7 +265,7 @@ function sequenza(r, L, p) {
 function indovinello(r, L, p) {
   const rd = pick(r, p.riddles);
   return {
-    prompt: `${p.lead} Mettete in fila i versi e leggeteli ad alta voce. La risposta è una parola.`,
+    prompt: `${p.lead} La risposta è una parola sola.`,
     frags: rd.lines.map((l, i) => `Verso ${i + 1}: «${l}»`),
     answers: rd.a,
     shown: rd.a[0],
@@ -288,20 +315,40 @@ const BANK = {
   S: ['Stella', 'Slitta', 'Sciarpa', 'Sirena'], T: ['Torta', 'Tamburo', 'Trenino', 'Tazza'], U: ['Uva', 'Uovo', 'Uccello', 'Ufo'],
   V: ['Vela', 'Violino', 'Vaso', 'Volpe'], W: ['Würstel', 'Web', 'Windsurf'], X: ['Xilofono'], Y: ['Yogurt', 'Yacht', 'Yoga'], Z: ['Zucca', 'Zaino', 'Zebra', 'Zampogna'],
 };
+const ALLWORDS = [...new Set(Object.values(BANK).flat().concat(['Cassetta', 'Pentola', 'Martello', 'Bicicletta', 'Lavagna', 'Finestra', 'Bottiglia', 'Cuscino', 'Scarpone', 'Tappeto', 'Coperta', 'Fontana', 'Cartolina', 'Spazzola', 'Ventaglio', 'Specchio', 'Cucchiaio', 'Tovaglia', 'Valigia', 'Gelato', 'Pallone', 'Matita', 'Gomma', 'Panchina', 'Altalena', 'Scivolo', 'Ruscello', 'Mattone', 'Chitarra', 'Trombetta', 'Bambola', 'Soldatino', 'Pupazzo', 'Cavallo', 'Giraffa', 'Ippopotamo', 'Coccinella', 'Formica', 'Lucertola', 'Medusa', 'Tartaruga', 'Polipo', 'Gabbiano', 'Pesca', 'Albicocca', 'Melanzana', 'Zucchina', 'Peperone', 'Cipolla', 'Carciofo', 'Prezzemolo', 'Basilico', 'Rosmarino', 'Mozzarella', 'Sfogliatella', 'Pastiera', 'Tarallo', 'Zeppola', 'Friarielli', 'Vesuvio', 'Posillipo', 'Mergellina', 'Funicolare', 'Lungomare', 'Scugnizzo', 'Quaresima', 'Squadra', 'Equatore', 'Acquario', 'Liquore', 'Taxi', 'Fax', 'Boxe', 'Hobby', 'Kayak', 'Weekend', 'Puzzle', 'Pizza', 'Zanzara', 'Azzurro', 'Mezzanotte', 'Juventus', 'Vulcano', 'Uragano', 'Inverno', 'Estate', 'Autunno', 'Primavera', 'Domenica', 'Venerdi', 'Giovedi', 'Novembre', 'Dicembre', 'Gennaio', 'Febbraio', 'Ottobre', 'Settembre', 'Agosto', 'Luglio', 'Giugno', 'Maggio', 'Aprile', 'Marzo']))];
 function nascosta(r, L, p) {
   const word = pick(r, p.words);
+  if (L === 3) {
+    // il numero del biglietto dice in che ordine metterli E quale lettera leggere
+    const frags = [];
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      const ok = ALLWORDS.filter((w) => w.length > i && normPlain(w)[i] === ch.toLowerCase() && normPlain(w)[0] !== ch.toLowerCase());
+      if (!ok.length) return nascosta(r, 2, p);
+      frags.push(`Biglietto ${ROMAN[i]}: «${pick(r, ok)}»`);
+    }
+    return {
+      prompt: `${p.lead} ${word.length} biglietti con un numero romano. Sul retro di ognuno, la stessa frase: «conta fino al mio numero».`,
+      frags: shuffle(r, frags),
+      answers: [word],
+      shown: word,
+      numeric: null,
+      hint: 'Dal biglietto II prendete la seconda lettera, dal III la terza, e così via.',
+      check: { mode: 'pos' },
+    };
+  }
   const frags = word.split('').map((ch, i) => {
     const w = pick(r, BANK[ch]);
-    const num = L === 3 ? ROMAN[i] : String(i + 1);
-    return `Biglietto ${num}: «${w}»`;
+    return `Biglietto ${i + 1}: «${w}»`;
   });
   return {
-    prompt: `${p.lead} Ci sono ${word.length} biglietti numerati${L === 3 ? ' con numeri romani' : ''}. Messi in ordine, le loro iniziali formano la parola segreta.`,
+    prompt: `${p.lead} ${word.length} biglietti numerati, ognuno con una parola.`,
     frags: shuffle(r, frags),
     answers: [word],
     shown: word,
     numeric: null,
-    hint: `La parola inizia con ${word.slice(0, 2)}.`,
+    hint: `Mettete i biglietti in ordine e guardate le iniziali. La parola inizia con ${word.slice(0, 2)}.`,
+    check: { mode: 'ini' },
   };
 }
 
@@ -332,7 +379,7 @@ function orologio(r, L, p) {
   const frags = [`${cap(p.clock)} segna le ${h0}:${String(m0).padStart(2, '0')}.`];
   steps.forEach((s) => frags.push(s > 0 ? `Va avanti di ${fmt(s)}.` : `Poi torna indietro di ${fmt(s)}.`));
   return {
-    prompt: `${p.lead} È un orologio a 12 ore (dopo le 12 viene l'1). Il codice è l'ora finale scritta di seguito, senza i due punti: per esempio le 9:05 diventano 905.`,
+    prompt: `${p.lead} Orologio a 12 ore. Il codice è l'ora finale senza i due punti (le 9:05 diventano 905).`,
     frags,
     answers: [code, `${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}`],
     shown: `${hh}:${String(mm).padStart(2, '0')}`,
@@ -375,7 +422,7 @@ function griglia(r, L, p) {
     : `La ${ORD[i] || (i + 1) + 'ª'} lettera è nella casella ${coord(cells[i])}.`));
   const rows = Array.from({ length: size }, (_, y) => grid.slice(y * size, y * size + size).join(''));
   return {
-    prompt: `${p.lead} La griglia ha le righe ${ROWS.slice(0, size).split('').join(', ')} (dall'alto) e le colonne da 1 a ${size} (da sinistra). La casella B3 è la riga B, colonna 3. La parola ha ${word.length} lettere.`,
+    prompt: `${p.lead} Righe da A a ${ROWS[size - 1]} dall'alto, colonne da 1 a ${size} da sinistra. ${word.length} lettere.`,
     grid: rows,
     frags: shuffle(r, frags),
     answers: [word],

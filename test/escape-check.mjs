@@ -14,62 +14,77 @@ let checked = 0;
 const fail = (ctx, msg) => { fails++; if (fails < 40) console.log('ERRORE', ctx, '->', msg); };
 
 function solveCifre(z) {
-  const len = Number(/ha (\d) cifre/.exec(z.prompt)[1]);
-  const d = Array(len).fill(null);
+  const len = Number(/(\d) rotelle/.exec(z.prompt)[1]);
+  // ogni cifra come a*x + b, con x = una cifra scelta; se una cifra è data, x è nota subito
+  const known = Array(len).fill(null);
   const rels = [];
+  let sum = null;
   for (const f of z.frags) {
-    let m = /la (\w+) cifra è (\d)\./.exec(f);
-    if (m) { d[ORD.indexOf(m[1])] = Number(m[2]); continue; }
-    m = /la (\w+) cifra (è uguale alla|è il doppio della|è (\d) in più della|è (\d) in meno della) (\w+)\./.exec(f);
+    const t = /«(.+)»/.exec(f)[1];
+    let m = /^la (\w+) è (\d)$/.exec(t);
+    if (m) { known[ORD.indexOf(m[1])] = [0, Number(m[2])]; continue; }
+    m = /^tutte insieme fanno (\d+)$/.exec(t);
+    if (m) { sum = Number(m[1]); continue; }
+    m = /^la (\w+) è (uguale alla|il doppio della|la) (\w+)(?: (più|meno) (\d+))?$/.exec(t);
     if (!m) return null;
-    rels.push({ p: ORD.indexOf(m[1]), q: ORD.indexOf(m[5]), kind: m[2].startsWith('è uguale') ? 'eq' : m[2].startsWith('è il doppio') ? 'dbl' : m[3] ? 'plus' : 'minus', k: Number(m[3] || m[4] || 0) });
+    rels.push({ p: ORD.indexOf(m[1]), q: ORD.indexOf(m[3]), kind: m[2] === 'uguale alla' ? 'eq' : m[2] === 'il doppio della' ? 'dbl' : m[4] === 'più' ? 'plus' : 'minus', k: Number(m[5] || 0) });
+  }
+  if (known.every((x) => x === null)) {
+    // la prima cifra citata come riferimento e mai come risultato è la base
+    const base = rels.map((x) => x.q).find((q) => !rels.some((x) => x.p === q));
+    if (base === undefined) return null;
+    known[base] = [1, 0];
   }
   for (let it = 0; it < 10; it++) {
     for (const r of rels) {
-      if (d[r.q] === null || d[r.p] !== null) continue;
-      d[r.p] = r.kind === 'eq' ? d[r.q] : r.kind === 'dbl' ? d[r.q] * 2 : r.kind === 'plus' ? d[r.q] + r.k : d[r.q] - r.k;
+      if (known[r.q] === null || known[r.p] !== null) continue;
+      const [a, b] = known[r.q];
+      known[r.p] = r.kind === 'eq' ? [a, b] : r.kind === 'dbl' ? [2 * a, 2 * b] : r.kind === 'plus' ? [a, b + r.k] : [a, b - r.k];
     }
   }
-  if (d.some((x) => x === null || x < 0 || x > 9)) return null;
+  if (known.some((x) => x === null)) return null;
+  let x = 0;
+  const A = known.reduce((s, v) => s + v[0], 0);
+  const B = known.reduce((s, v) => s + v[1], 0);
+  if (A) { if (sum === null || (sum - B) % A) return null; x = (sum - B) / A; }
+  const d = known.map(([a, b]) => a * x + b);
+  if (d.some((v) => v < 0 || v > 9 || !Number.isInteger(v))) return null;
+  // con più valori possibili il lucchetto sarebbe ambiguo: x è unica perché A > 0
   return d.join('');
 }
 
 function solveCesare(z) {
-  const enc = /scritta in codice: ([A-Z]+)/.exec(z.prompt)[1];
-  const nums = {};
+  const enc = /: ([A-Z]+)$/.exec(z.prompt)[1];
   let shift = null;
   for (const f of z.frags) {
-    let m = /Di quanti posti\? (\d+)\./.exec(f);
+    let m = /spostato ogni lettera di (\d+) post/.exec(f);
     if (m) shift = Number(m[1]);
-    m = /(Primo|Secondo|Terzo) numero: (\d+)\./.exec(f);
-    if (m) nums[m[1]] = Number(m[2]);
+    m = /«(\d+) \+ (\d+)»/.exec(f);
+    if (m) shift = Number(m[1]) + Number(m[2]);
+    m = /la (\w+) è ([A-Z])\.$/.exec(f);
+    if (m) { const pos = ORD.indexOf(m[1]); shift = (AZ.indexOf(enc[pos]) - AZ.indexOf(m[2]) + 26) % 26; }
   }
-  if (shift === null) {
-    if (z.frags.some((f) => f.includes('somma'))) shift = nums.Primo + nums.Secondo;
-    else shift = nums.Primo * nums.Secondo - nums.Terzo;
-  }
+  if (shift === null) return null;
   return enc.split('').map((c) => AZ[(AZ.indexOf(c) - shift + 26 * 3) % 26]).join('');
 }
 
 function solveConti(z) {
   const formula = /Il codice è: (.+)\.$/.exec(z.prompt)[1];
-  const vals = {};
-  // il nome della variabile è nella frase; si cerca il numero accanto al nome
-  for (const f of z.frags) {
-    const n = Number(/(\d+)/.exec(f)[1]);
-    vals[f] = n;
-  }
-  // ricava il valore di ogni nome della formula cercando la frase che lo contiene
   const names = formula.replace(/[()]/g, '').split(/ [+×−] /);
   const map = {};
-  for (const nm of names) {
-    const re = new RegExp(`(^|[^a-zà-ù])${nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-zà-ù]|$)`, 'i');
-    const hits = z.frags.filter((f) => re.test(f));
-    if (hits.length !== 1) return { err: `nome "${nm}" trovato in ${hits.length} indizi` };
-    map[nm] = vals[hits[0]];
+  const rel = [];
+  const esc = (nm) => nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const f of z.frags) {
+    const m = /^Di (.+) ce ne sono (?:(\d+) (in più|in meno) che|tanti quanti) di (.+)\.$/.exec(f);
+    if (m) { rel.push({ a: m[1], b: m[4], k: m[2] ? (m[3] === 'in più' ? 1 : -1) * Number(m[2]) : 0 }); continue; }
+    const hits = names.filter((nm) => new RegExp(`(^|[^a-zà-ù])${esc(nm)}([^a-zà-ù]|$)`, 'i').test(f));
+    if (hits.length !== 1) return { err: `indizio con ${hits.length} nomi: ${f}` };
+    map[hits[0]] = Number(/(\d+)/.exec(f)[1]);
   }
+  for (const r of rel) { if (map[r.b] === undefined) return { err: 'relazione su un valore ignoto' }; map[r.a] = map[r.b] + r.k; }
+  if (names.some((nm) => map[nm] === undefined)) return { err: 'manca un valore' };
   let expr = formula;
-  for (const nm of names.sort((a, b) => b.length - a.length)) expr = expr.split(nm).join(String(map[nm]));
+  for (const nm of names.slice().sort((a, b) => b.length - a.length)) expr = expr.split(nm).join(String(map[nm]));
   expr = expr.replace(/×/g, '*').replace(/−/g, '-');
   // eslint-disable-next-line no-new-func
   return String(Function(`return (${expr})`)());
@@ -94,13 +109,14 @@ function solveOrdine(z) {
 }
 
 function solveNascosta(z) {
+  const pos = z.prompt.includes('conta fino al mio numero');
   const items = z.frags.map((f) => {
     const m = /Biglietto (\w+): «(.+)»/.exec(f);
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : ROMAN[m[1]];
-    return { n, w: m[2] };
+    return { n, w: m[2].normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase() };
   });
   items.sort((a, b) => a.n - b.n);
-  return items.map((x) => x.w.normalize('NFD').replace(/[̀-ͯ]/g, '')[0].toUpperCase()).join('');
+  return items.map((x) => (pos ? x.w[x.n - 1] : x.w[0])).join('');
 }
 
 function solveOrologio(z) {
