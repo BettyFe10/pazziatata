@@ -4,6 +4,7 @@ import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from '
 import qrcode from '../vendor/qrcode.mjs';
 import { icona } from './icone.js';
 import { snapshot, rebuild } from './tavolino.js';
+import { controllaVersione, versioneBox } from './aggiorna.js';
 import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -166,6 +167,7 @@ async function keepAwake() {
 
 /* ---------- avvio ---------- */
 
+controllaVersione();
 if (params.has('host')) startHost(cleanCode(params.get('host')));
 else if (params.has('r')) startPlayer(cleanCode(params.get('r')));
 else home();
@@ -255,6 +257,7 @@ function home() {
         h('label', { class: 'small-title', for: 'code' }, 'Hai già un codice?'),
         h('div', { class: 'inline' }, Object.assign(codeInput, { id: 'code' }), h('button', { class: 'btn btn--dark', type: 'submit' }, 'Entra')),
       ),
+      versioneBox(),
     )));
 }
 
@@ -913,6 +916,7 @@ function startHost(code) {
         h('span', { class: 'switch__track', 'aria-hidden': 'true' }), 'Giochiamo a distanza'),
       h('p', { class: 'note' }, S.remote ? 'Ogni telefono vede anche il tavolo, per chi gioca da casa sua.' : 'Accendilo se non siete tutti davanti alla stessa TV.'),
       button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
+      versioneBox(),
     );
 
     const gioco = h('div', { class: 'panel panel--gioco', 'data-panel': 'gioco' },
@@ -1322,6 +1326,7 @@ function phoneBody(v, send) {
       h('div', { class: 'plobby__prefs' },
         typeof navigator !== 'undefined' && navigator.vibrate ? toggle('Vibrazione', buzzOn, setBuzz) : null,
         toggle('Suoni', soundOn, setSound)),
+      versioneBox(),
     );
   }
   if (!v.view) {

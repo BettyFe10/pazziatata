@@ -98,6 +98,14 @@ Il carattere è Bricolage Grotesque (licenza SIL Open Font, in `fonts/`), servit
 
 Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `host`, `view`, `board`, `phone`, e `tick` se ha un timer). Lo si registra nella lista `GAMES` in `js/app.js` e gli si dà un colore in `style.css`. Con `duo: true` finisce nel gruppo "Anche in due".
 
+## Pubblicare una versione nuova
+
+Prima di ogni pubblicazione: `python3 tools/versione.py`. Alza il numero di versione, aggiorna `version.json` (con l'elenco dei file) e i `?v=` in `index.html`.
+
+Ogni dispositivo controlla `version.json` all'avvio, ogni tre minuti e quando torna in primo piano. Se trova un numero più alto mostra "Versione N disponibile" con il tasto Aggiorna: riscarica tutti i file scavalcando la cache del browser (utile sulle TV, che la tengono a lungo) e ricarica la pagina. La partita è salvata sul dispositivo e riprende da dov'era. Non si aggiorna mai da solo.
+
+In sala, in fondo alla pagina, ci sono il numero di versione e "Svuota la cache e ricarica", che fa la stessa cosa a mano.
+
 ## Provarlo sul computer senza telefoni
 
 Avvia un server locale nella cartella (per esempio `python3 -m http.server`) e apri:
