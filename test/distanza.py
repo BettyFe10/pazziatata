@@ -9,7 +9,7 @@ def ok(c,m):
     if not c: bad.append(m)
 with sync_playwright() as p:
     br=p.chromium.launch()
-    for gid,title,n in [('briscola','Briscola',2),('tombola','Tombola',2),('impostore','Impostore',3),('settemezzo','Sette e mezzo',3),('navale','Battaglia navale',2),('lupi','Lupi',5)]:
+    for gid,title,n in [('perfido','Perfido',3),('botta','Botta',3),('briscola','Briscola',2),('tombola','Tombola',2),('impostore','Impostore',3),('settemezzo','Sette e mezzo',3),('navale','Battaglia navale',2),('lupi','Lupi',5)]:
         code=('DIST'+gid[:2]).upper()
         ctx=br.new_context(color_scheme='dark')
         h=ctx.new_page(); h.set_viewport_size({'width':1440,'height':860}); h.on('pageerror',lambda e: errs.append(gid+' h '+str(e)))

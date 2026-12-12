@@ -35,10 +35,18 @@ function verdict(gs, ok) {
   if (gs.pts[gs.target] >= gs.goal) {
     gs.phase = 'fine';
     gs.winner = gs.target;
+    gs.podio = podio(gs);
     return;
   }
   gs.i += 1;
   newRound(gs);
+}
+
+
+// Classifica finale per la serata: gruppi di giocatori dal primo in giù, a pari punti insieme.
+function podio(gs) {
+  const vals = [...new Set(gs.ids.map((id) => gs.pts[id]))].sort((a, b) => b - a);
+  return vals.map((v) => gs.ids.filter((id) => gs.pts[id] === v));
 }
 
 const text = (gs) => deckFor(gs.s.lvl)[gs.card];

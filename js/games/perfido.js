@@ -54,6 +54,13 @@ function openPicks(gs) {
   gs.phase = 'scegli';
 }
 
+
+// Classifica finale per la serata: gruppi di giocatori dal primo in giù, a pari punti insieme.
+function podio(gs) {
+  const vals = [...new Set(gs.ids.map((id) => gs.pts[id]))].sort((a, b) => b - a);
+  return vals.map((v) => gs.ids.filter((id) => gs.pts[id] === v));
+}
+
 const qText = (gs) => pool(gs.s.lvl, 'q')[gs.q];
 const aText = (gs, x) => (typeof x === 'string' ? x : pool(gs.s.lvl, 'a')[x]);
 
@@ -111,6 +118,7 @@ export default {
       gs.pick = winner;
       gs.pts[winner] += 1;
       gs.phase = gs.pts[winner] >= gs.goal ? 'fine' : 'esito';
+      if (gs.phase === 'fine') gs.podio = podio(gs);
     }
     if (gs.phase === 'esito' && pid === gs.reader && a.type === 'next') {
       gs.reader = gs.pick;

@@ -1299,6 +1299,8 @@ function classifica(gid, gs) {
   }
   if (typeof gs.winner === 'string' && ids.includes(gs.winner)) return [[gs.winner]];
   if (gs.score && typeof gs.score === 'object' && !Array.isArray(gs.score)) return perNumero(gs.score);
+  if (gs.pts && typeof gs.pts === 'object' && ids.some((id) => typeof gs.pts[id] === 'number')) return perNumero(gs.pts);
+  if (gs.total && typeof gs.total === 'object' && ids.some((id) => typeof gs.total[id] === 'number')) return perNumero(gs.total);
   if (gs.beans && typeof gs.beans === 'object') return perNumero(gs.beans);
   return [];
 }

@@ -9,7 +9,7 @@ def ok(cond, msg):
     if not cond: bad.append(msg)
 with sync_playwright() as p:
     br=p.chromium.launch()
-    for gid,title,n in [('obbligo','Obbligo',3),('briscola','Briscola',2),('impostore','Impostore',3),('settemezzo','Sette e mezzo',3)]:
+    for gid,title,n in [('perfido','Perfido',3),('botta','Botta',3),('spicchi','La laurea',2),('obbligo','Obbligo',3)]:
         code=('STBY'+gid[:2]).upper()
         ctx=br.new_context()
         h=ctx.new_page(); h.set_viewport_size({'width':1440,'height':860}); h.on('pageerror',lambda e: errs.append(str(e)))
