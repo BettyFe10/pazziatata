@@ -1342,6 +1342,12 @@ html[data-mood] body[data-theme="lupi"] {
 .reacts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
 .reacts__b { appearance: none; border: 0; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .14); font-size: 1.6rem; line-height: 1; cursor: pointer; transition: transform .15s; }
 .reacts__b:active { transform: scale(.88); }
+.reacts-fab { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.reacts-fab__b { appearance: none; border: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--pop); font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.reacts-fab__b:focus-visible { outline: 3px solid var(--on); outline-offset: 3px; }
+.reacts--fab { display: none; margin: 0; flex-direction: column; padding: 8px; border-radius: 30px; background: color-mix(in srgb, var(--bg) 70%, #000 30%); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.reacts-fab.is-open .reacts--fab { display: flex; }
+.reacts-fab.is-open .reacts-fab__b { opacity: .7; }
 .reacts__b.is-sent { animation: sent .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes sent { 40% { transform: translateY(-10px) scale(1.25); } }
 .reaction { position: fixed; left: var(--x); bottom: -90px; z-index: 80; display: grid; justify-items: center; gap: 4px; pointer-events: none; animation: rise 2.5s cubic-bezier(.2, .7, .3, 1) forwards; }
@@ -1634,3 +1640,5 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 .sk-close { margin: 0; font-weight: 800; color: var(--pop); }
 .phone-stage--draw, .phone-stage--guess { padding-bottom: 12px; }
 @media (max-width: 900px) { .sk-main { grid-template-columns: 1fr; } }
+/* spazio in fondo, così il bottone delle faccine non copre l'ultimo tasto della pagina */
+.phone:has(.reacts-fab) .pbody, .pwrap:has(.reacts-fab) .pbody { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }

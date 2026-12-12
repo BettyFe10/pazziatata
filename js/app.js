@@ -1225,16 +1225,29 @@ function renderPhone(root, v, prev, send, status) {
   announce(root);
 }
 
-// Mentre aspetti puoi reagire: la faccina compare sul tavolo.
+// Le faccine: chi aspetta le ha in bella vista; durante il gioco c'è un bottone tondo in basso
+// che le apre, così si può reagire in qualsiasi momento. Non c'è dove servirebbe tutto lo schermo
+// (il foglio di chi disegna in Scarabocchi).
 function addReactions(root, v) {
   if (v.screen !== 'game' || !rawSend) return;
-  const w = root.querySelector('.wait');
-  if (!w || w.querySelector('.reacts')) return;
-  w.append(h('div', { class: 'reacts', role: 'group', 'aria-label': 'Reagisci sul tavolo' },
+  const row = (onSent) => h('div', { class: 'reacts', role: 'group', 'aria-label': 'Reagisci sul tavolo' },
     REAZIONI.map((e, i) => h('button', { type: 'button', class: 'reacts__b', 'aria-label': 'Reazione ' + e, onClick: (ev) => {
       rawSend({ t: 'react', e: i });
       const b = ev.currentTarget; b.classList.remove('is-sent'); void b.offsetWidth; b.classList.add('is-sent');
-    } }, e))));
+      if (onSent) setTimeout(onSent, 450);
+    } }, e)));
+  const w = root.querySelector('.wait');
+  if (w) { if (!w.querySelector('.reacts')) w.append(row()); return; }
+  if (root.querySelector('.reacts-fab') || root.querySelector('.sk-canvas--pad')) return;
+  const fab = h('div', { class: 'reacts-fab' });
+  const panel = row(() => { fab.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); });
+  panel.classList.add('reacts--fab');
+  const toggle = h('button', { type: 'button', class: 'reacts-fab__b', 'aria-label': 'Manda una faccina al tavolo', 'aria-expanded': 'false', onClick: () => {
+    const open = fab.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  } }, '😂');
+  fab.append(panel, toggle);
+  root.append(fab);
 }
 
 // Quando tocca a te il telefono te lo dice forte: vibra, suona e si riempie di colore per un attimo.
