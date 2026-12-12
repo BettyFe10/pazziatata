@@ -2,6 +2,7 @@
 // Tutti in un quadrato di 48 unità, colore del testo (currentColor).
 const P = {
   spicchi: '<path d="M4 19l20-9 20 9-20 9z"/><path d="M12 23v9c0 3 5 6 12 6s12-3 12-6v-9"/><path d="M40 21v11"/><circle cx="40" cy="34" r="2" fill="currentColor"/>',
+  botta: '<path d="M8 12h22v14H18l-7 6v-6H8z"/><path d="M36 18l4-6M38 24h6M36 30l4 6"/>',
   tombola: '<circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="8.5"/><path d="M21.5 20.5l3-2v11"/>',
   cinque: '<rect x="9" y="12" width="18" height="27" rx="2.5" transform="rotate(-10 18 25)"/><rect x="21" y="9" width="18" height="27" rx="2.5" transform="rotate(8 30 22)"/><circle cx="30" cy="22" r="4"/>',
   settemezzo: '<rect x="11" y="8" width="20" height="31" rx="2.5"/><path d="M16 16h9l-6 14"/><path d="M33 26l5 0M35.5 23.5v5" /><path d="M33 34l6-8"/>',

@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
@@ -13,6 +13,7 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  botta: (gs) => [{ type: pick(['go', 'swap', 'yes', 'no', 'x']), r: Math.random() < 0.9 ? gs.r : num() }],
   spicchi: (gs) => [{ type: 'answer', i: Math.random() < 0.85 ? Math.floor(Math.random() * 4) : pick(junk), n: Math.random() < 0.9 ? gs.n : num() }],
   asso: (gs) => [{ type: pick(['keep', 'swap', 'deck', 'x']), hn: Math.random() < 0.9 ? gs.hn : num() }],
   settemezzo: (gs) => [{ type: 'bet', n: Math.random() < 0.8 ? 1 + Math.floor(Math.random() * 6) : pick(junk), hn: gs.hn }, { type: pick(['card', 'stay']), n: Math.random() < 0.8 ? ((gs.cards[pick(Object.keys(gs.cards))] || []).length) : num(), hn: gs.hn }],
@@ -31,6 +32,7 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  botta: (gs) => [{ type: pick(['go', 'yes', 'no']), r: gs.r }, { type: 'again' }],
   spicchi: (gs) => [{ type: 'next', n: gs.n }, { type: 'close', n: gs.n }, { type: 'again' }],
   asso: (gs) => [{ type: 'next', hn: gs.hn }, { type: 'again' }],
   settemezzo: (gs) => [{ type: 'next', hn: gs.hn }, { type: 'again' }],

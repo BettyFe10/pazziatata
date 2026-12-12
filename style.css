@@ -41,6 +41,7 @@
 [data-theme="briscola"]  { --hue: #0F4C5C; --hue-on: #FFFFFF; --pop-l: #FDBA74; --pop-ink-l: var(--ink); }
 [data-theme="lupi"]      { --hue: #26214A; --hue-on: #FFFFFF; --pop-l: #C4B5FD; --pop-ink-l: var(--ink); }
 [data-theme="spicchi"]   { --hue: #7A2E12; --hue-on: #FFFFFF; --pop-l: #FCD34D; --pop-ink-l: var(--ink); }
+[data-theme="botta"]     { --hue: #0E5E6F; --hue-on: #FFFFFF; --pop-l: #FDE047; --pop-ink-l: var(--ink); }
 
 /* tema chiaro (default) */
 [data-theme] {
@@ -1536,3 +1537,19 @@ html.lite *, html.lite *::before, html.lite *::after { animation-duration: .01ms
 html.lite body { background-image: none !important; }
 html.lite .carta, html.lite .carta--big, html.lite .carta--dorso { box-shadow: none; }
 html.lite .reaction, html.lite .turnflood { display: none; }
+
+/* ---------- Botta e risposta ---------- */
+.botta__who { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.botta__role { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-weight: 800; }
+.botta__role--t { background: var(--pop); color: var(--pop-ink, #140F2E); }
+.botta__card { background: #FFF8EA; color: #1B1714; border-radius: 26px; padding: clamp(22px, 3vw, 46px); box-shadow: 0 8px 0 rgba(0, 0, 0, .25); transform: rotate(-1deg); max-width: 40ch; }
+.botta__card.is-live { box-shadow: 0 8px 0 rgba(0, 0, 0, .25), 0 0 0 6px var(--pop); }
+.botta__text { margin: 0; font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 3.4rem); line-height: 1.12; letter-spacing: -.01em; }
+.botta__card--phone { transform: none; margin: 8px 0 14px; padding: 20px; }
+.botta__card--phone .botta__text { font-size: 1.35rem; }
+.botta__clock { margin: 18px 0; min-height: 3rem; }
+.countdown--botta { font-size: clamp(3rem, 8vw, 7rem); font-weight: 800; line-height: 1; }
+.botta__stop { font-size: clamp(1.4rem, 2.6vw, 2.4rem); }
+.phone-actions--two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stage--botta .botta__card { max-width: none; width: min(1150px, 100%); }
+.stage--botta .botta__text { max-width: 26ch; }
