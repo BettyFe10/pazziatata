@@ -127,18 +127,25 @@ function makePad(send, r) {
   cv.addEventListener('pointermove', (e) => {
     if (!st.cur) return;
     e.preventDefault();
-    const p = at(e);
-    const last = st.cur.pts[st.cur.pts.length - 1];
-    if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 3) return;
-    st.cur.pts.push(p);
-    g.strokeStyle = COLORI[st.cur.c]; g.lineWidth = SPESSORI[st.cur.w]; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke();
+    const evs = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+    for (const ev of evs.length ? evs : [e]) {
+      const p = at(ev);
+      const last = st.cur.pts[st.cur.pts.length - 1];
+      if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 3) continue;
+      st.cur.pts.push(p);
+      g.strokeStyle = COLORI[st.cur.c]; g.lineWidth = SPESSORI[st.cur.w]; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke();
+    }
     if (st.cur.pts.length - st.cur.sent > 250) flush(); else sched();
   });
   const up = () => { if (!st.cur) return; clearTimeout(st.timer); flush(); st.cur = null; };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
-  cv.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  // Safari su iPhone: senza questi il dito sul foglio fa scorrere, zoomare o tornare indietro la pagina,
+  // e il tocco lungo apre la lente d'ingrandimento
+  for (const ev of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(ev, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  cv.addEventListener('gesturestart', (e) => e.preventDefault());
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
   const undo = () => {
     const strokes = parseInk(st.items);
     if (!strokes.length || st.cur) return;
@@ -172,6 +179,8 @@ function makePad(send, r) {
     paint(cv, st.items);
   };
   document.addEventListener('pazz-ink', adopt);
+  // il foglio del turno prima libera subito la memoria: Safari su iPhone ha un tetto basso per i canvas
+  if (pad && pad.cv !== cv) { pad.cv.width = 0; pad.cv.height = 0; }
   pad = { r, cv, tools };
   return pad;
 }
@@ -181,11 +190,39 @@ function feedList(feed) {
     h('b', null, f.n + ': '), f.ok ? 'ha indovinato!' : f.text)));
 }
 
+// Un solo canvas per pagina (uno per la TV, uno per il telefono), spostato da una schermata all'altra:
+// Safari su iPhone libera tardi la memoria dei canvas buttati, e dopo molti turni potrebbe smettere di disegnare.
+const lives = {};
 function liveCanvas(cls) {
-  const cv = h('canvas', { class: 'sk-canvas sk-live ' + (cls || ''), width: '1000', height: '750', role: 'img', 'aria-label': 'Il disegno' });
-  const ink = getInk();
-  paint(cv, ink.items);
+  const key = cls || 'phone';
+  let cv = lives[key];
+  if (!cv) {
+    cv = h('canvas', { class: 'sk-canvas sk-live ' + (cls || ''), width: '1000', height: '750', role: 'img', 'aria-label': 'Il disegno' });
+    lives[key] = cv;
+  }
+  paint(cv, getInk().items);
   return cv;
+}
+// Con la tastiera aperta su iPhone resta poco schermo: il foglio si rimpicciolisce per restare visibile.
+// Si misura quanto spazio resta tra il campo e la tastiera e si dà al foglio esattamente quello.
+let tallest = 0;
+function fitLater() { requestAnimationFrame(fitGuess); return null; }
+function fitGuess() {
+  if (typeof window === 'undefined') return;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  tallest = Math.max(tallest, vh);
+  document.documentElement.classList.toggle('kb-open', vh < tallest - 150);
+  const p = document.querySelector('.sk-paper--guess');
+  if (!p) return;
+  p.style.width = '';
+  const top = p.getBoundingClientRect().top + window.scrollY;
+  const room = vh - top - 10;
+  const w = p.parentNode.getBoundingClientRect().width;
+  p.style.width = Math.max(150, Math.min(w, room * 4 / 3)) + 'px';
+}
+if (typeof window !== 'undefined') {
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitGuess(); window.scrollTo(0, 0); });
+  window.addEventListener('resize', fitGuess);
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('pazz-ink', () => {
@@ -391,15 +428,22 @@ export default {
         h('p', { class: 'hint sk-count', role: 'status' }, `${v.guessed.length} ${v.guessed.length === 1 ? "ha" : "hanno"} indovinato`),
         button('Passo, troppo difficile', () => send({ type: 'skip', r: v.r }), { kind: 'ghost' }));
     }
-    const input = h('input', { class: 'field sk-input', maxlength: '40', placeholder: 'Che cos\'è?', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', 'data-keep': 'sk-' + v.r });
-    const submit = (e) => { e.preventDefault(); const t = input.value.trim(); if (t) { send({ type: 'guess', text: t, r: v.r }); input.value = ''; } };
+    // niente correttore automatico: su iPhone trasformerebbe "falo" in "fallo"
+    const input = h('input', { class: 'field sk-input', maxlength: '40', placeholder: 'Che cos\'è?', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', 'data-keep': 'sk-' + v.r });
+    const submit = (e) => {
+      e.preventDefault();
+      const t = input.value.trim();
+      if (t) { send({ type: 'guess', text: t, r: v.r }); input.value = ''; }
+      input.focus({ preventScroll: true }); // la tastiera resta aperta per il tentativo dopo
+    };
+    // il campo sta sopra il foglio: con la tastiera aperta si vedono tutti e due
     return h('div', { class: 'phone-stage phone-stage--guess' },
       h('div', { class: 'sk-drawhead' }, h('strong', { class: 'sk-mask sk-mask--phone' }, v.iGuessed ? v.word : spaced(v.mask)), countdown(v.left, 'countdown--quizphone')),
-      h('div', { class: 'sk-paper sk-paper--phone' }, liveCanvas()),
       v.iGuessed
         ? h('p', { class: 'qgain', role: 'status' }, `Indovinato! +${v.myPts}`)
-        : h('form', { class: 'sk-form', onSubmit: submit }, input, h('button', { class: 'btn btn--primary', type: 'submit' }, 'Prova')),
+        : h('form', { class: 'sk-form', onSubmit: submit }, input, h('button', { class: 'btn btn--primary', type: 'submit', onPointerdown: (e) => e.preventDefault() }, 'Prova')),
       v.close && !v.iGuessed ? h('p', { class: 'sk-close', role: 'status' }, `"${v.close}" ci sei quasi!`) : null,
+      h('div', { class: 'sk-paper sk-paper--phone sk-paper--guess' }, liveCanvas(), fitLater()),
       feedList(v.feed));
   },
 

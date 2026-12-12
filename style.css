@@ -1584,7 +1584,15 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 /* ---- Scarabocchi: il foglio da disegno ---- */
 .sk-paper { background: #FFF8EA; border-radius: 6px; padding: 0; box-shadow: 0 6px 0 rgba(0, 0, 0, .28), 0 0 0 1px rgba(0, 0, 0, .08); transform: rotate(-.4deg); overflow: hidden; }
 .sk-canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
-.sk-canvas--pad { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.sk-canvas--pad { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.sk-tools, .sk-drawhead { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sk-swatch, .sk-size, .sk-tool { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* con la tastiera aperta il foglio di chi indovina si stringe per restare sopra la tastiera */
+.sk-paper--guess { align-self: center; max-width: 100%; }
+/* tastiera aperta: via la barra col nome, tutto lo spazio va a campo e disegno */
+.kb-open .pwrap:has(.phone-stage--guess) .pbar { display: none; }
+.kb-open .phone-stage--guess { gap: 8px; }
+.phone-stage--draw { overscroll-behavior: none; }
 .sk-paper--pad, .sk-paper--phone { transform: none; }
 .stage--sk { display: grid; gap: 16px; }
 .sk-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }

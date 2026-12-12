@@ -59,6 +59,18 @@ with sync_playwright() as p:
         ok(bot<=vh, f'{dev}: foglio e strumenti stanno nello schermo ({int(bot)} su {vh})')
         small=D.evaluate("[...document.querySelectorAll('.sk-swatch,.sk-size,.sk-tool')].filter(e=>{const r=e.getBoundingClientRect();return r.width<32||r.height<32}).length")
         ok(small==0, f'{dev}: nessun tasto troppo piccolo per il dito')
+        Q=G[1]
+        ok(Q.evaluate("(()=>{const i=document.querySelector('.sk-input');return i.getAttribute('autocorrect')==='off'&&i.getAttribute('spellcheck')==='false'})()"), f'{dev}: niente correttore automatico sul campo')
+        Q.evaluate("document.querySelector('canvas.sk-live').__tag=1")
+        Q.locator('.sk-input').tap(); Q.keyboard.type('boh'); Q.locator('.sk-form button').tap(); time.sleep(.6)
+        ok(Q.evaluate("document.activeElement && document.activeElement.classList.contains('sk-input')"), f'{dev}: dopo "Prova" la tastiera resta aperta')
+        ok(Q.evaluate("document.querySelectorAll('canvas.sk-live').length===1 && document.querySelector('canvas.sk-live').__tag===1"), f'{dev}: il foglio di chi indovina è sempre lo stesso canvas')
+        # tastiera aperta: lo schermo visibile si accorcia di circa 300 punti
+        vp=Q.viewport_size; Q.set_viewport_size({'width':vp['width'],'height':vp['height']-300}); time.sleep(.4)
+        Q.evaluate('scrollTo(0,0)')
+        r=Q.evaluate("(()=>{const c=document.querySelector('.sk-paper--guess').getBoundingClientRect(), i=document.querySelector('.sk-input').getBoundingClientRect(); return [c.bottom, i.bottom, innerHeight, c.width]})()")
+        ok(r[0]<=r[2]+2 and r[1]<=r[2], f'{dev}: con la tastiera aperta campo e disegno restano visibili (foglio fino a {int(r[0])}, schermo {r[2]}, largo {int(r[3])})')
+        Q.set_viewport_size(vp); time.sleep(.3)
         G[0].locator('.sk-input').tap(); G[0].keyboard.type(g['word']); G[0].locator('.sk-form button').tap(); time.sleep(.7)
         ok(S(h,code)['gs']['guessed'], f'{dev}: chi indovina scrive e invia dal telefono')
         D.screenshot(path=f'{OUT}/touch_{dev.replace(" ","_")}_disegna.png'); G[1].screenshot(path=f'{OUT}/touch_{dev.replace(" ","_")}_indovina.png')
