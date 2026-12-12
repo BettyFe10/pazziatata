@@ -46,17 +46,33 @@ export function parseInk(items) {
   return strokes;
 }
 
+// Ridisegna solo i pezzi nuovi quando si può: su una TV lenta rifare tutto il foglio a ogni tratto pesa.
+// Se arriva un Annulla o un Cancella, o la lista è un'altra, si ridipinge da capo.
 export function paint(canvas, items) {
   if (!canvas || !canvas.getContext) return;
   const g = canvas.getContext('2d');
   if (!g) return;
+  const done = canvas.__ink;
+  if (done && done.ref === items && done.n <= items.length) {
+    const fresh = items.slice(done.n);
+    if (!fresh.some((x) => x === 'C' || x.startsWith('U:'))) {
+      drawStrokes(g, canvas, parseInk(fresh));
+      canvas.__ink = { ref: items, n: items.length };
+      return;
+    }
+  }
+  canvas.__ink = { ref: items, n: items.length };
   g.fillStyle = SFONDO;
   g.fillRect(0, 0, canvas.width, canvas.height);
+  drawStrokes(g, canvas, parseInk(items));
+}
+
+function drawStrokes(g, canvas, strokes) {
   const kx = canvas.width / 1000;
   const ky = canvas.height / 750;
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  for (const st of parseInk(items)) {
+  for (const st of strokes) {
     g.strokeStyle = COLORI[st.c];
     g.fillStyle = COLORI[st.c];
     g.lineWidth = SPESSORI[st.w] * kx;

@@ -227,7 +227,7 @@ export default {
     return gs.phase === 'disegno' || gs.phase === 'svela' ? { key: 'r' + gs.r, items: gs.ink } : null;
   },
 
-  action(gs, pid, a) {
+  action(gs, pid, a, ctx) {
     if (!gs.ids.includes(pid) || a.r !== gs.r) return;
     const now = Date.now();
     if (a.type === 'choose' && gs.phase === 'scelta' && pid === gs.drawer && Number.isInteger(a.i) && a.i >= 0 && a.i < 3) startDrawing(gs, a.i, now);
@@ -246,7 +246,9 @@ export default {
         gs.score[pid] += p;
         gs.feed.push({ pid, ok: true });
         delete gs.close[pid];
-        if (guessers(gs).every((id) => gs.guessed[id])) endTurn(gs, now);
+        // si aspetta solo chi è collegato adesso: un telefono spento non blocca il turno
+        const here = ctx && ctx.onlineIds ? ctx.onlineIds() : gs.ids;
+        if (guessers(gs).filter((id) => here.includes(id)).every((id) => gs.guessed[id])) endTurn(gs, now);
       } else if (res === 'quasi') {
         gs.close[pid] = text;
       } else {
@@ -256,10 +258,13 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     const now = Date.now();
     if (a.type === 'next' && gs.phase === 'svela' && a.r === gs.r) {
       gs.t += 1;
+      // chi è uscito dal tavolo non disegna: si passa al prossimo
+      const here = ctx && ctx.activeIds ? ctx.activeIds() : gs.ids;
+      while (gs.t < gs.turns && !here.includes(gs.order[gs.t % gs.order.length])) gs.t += 1;
       if (gs.t >= gs.turns) { gs.phase = 'fine'; const vals = [...new Set(gs.ids.map((id) => gs.score[id]))].sort((x, y) => y - x); gs.podio = vals.map((v) => gs.ids.filter((id) => gs.score[id] === v)); }
       else newTurn(gs, now);
     }
