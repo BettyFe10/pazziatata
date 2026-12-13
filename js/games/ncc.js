@@ -1,4 +1,5 @@
 import { h, button, token, playerChip, shuffle, countdown } from '../ui.js';
+import { play, buzz } from '../sfx.js';
 
 export const CATEGORIE = {
   classiche: ['Nomi', 'Cose', 'Città', 'Animali', 'Fiori e frutti'],
@@ -42,6 +43,13 @@ function score(gs) {
     }
   }
   return pts;
+}
+
+// Quando qualcuno dice Stop lo si vede su ogni telefono, ovunque si sia arrivati a scrivere:
+// una fascia fissa in alto con il nome e i secondi che restano.
+function stopBanner(who, left) {
+  return h('div', { class: 'ncc-stop', role: 'alert' },
+    h('strong', null, `${who} ha finito!`), h('span', null, 'Stop: ultimi secondi'), countdown(left, 'countdown--inline ncc-stop__cd'));
 }
 
 export default {
@@ -199,7 +207,7 @@ export default {
       queueMicrotask(check);
       return h('div', { class: 'phone-stage' },
         h('div', { class: 'ncc-top' }, h('span', { class: 'ncc-letter ncc-letter--phone' }, v.letter), countdown(v.left, 'countdown--phone')),
-        v.phase === 'stop' ? h('p', { class: 'alert ncc-stop', role: 'alert' }, `${v.stopByName || P[v.stopBy].name} ha detto Stop! Hai 10 secondi.`) : null,
+        v.phase === 'stop' ? stopBanner(v.stopByName || (P[v.stopBy] && P[v.stopBy].name) || 'Qualcuno', v.left) : null,
         h('div', { class: 'ncc-form' }, fields),
         stopBtn,
         h('p', { class: 'hint' }, 'Stop si accende quando hai riempito tutte le colonne con la lettera giusta.'));
@@ -234,8 +242,9 @@ export default {
     if (v.phase === 'stop' && !root.querySelector('.ncc-stop')) {
       const who = v.stopByName || 'Qualcuno';
       const top = root.querySelector('.ncc-top');
-      const al = h('p', { class: 'alert ncc-stop', role: 'alert' }, `${who} ha detto Stop! Hai 10 secondi.`);
+      const al = stopBanner(who, v.left);
       if (top) top.after(al);
+      play('bad'); buzz([200, 80, 200]);
       const st = root.querySelector('.ncc-stopbtn');
       if (st) { st.dataset.locked = '1'; st.disabled = true; }
     }

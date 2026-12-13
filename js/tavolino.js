@@ -8,7 +8,7 @@ const MAX = 42000; // sotto il limite di 50.000 caratteri per messaggio delle re
 
 // Lato tavolo: fotografa il palco del gioco senza tasti e senza i disegni delle carte (li rifà il telefono).
 export function snapshot(root) {
-  const stage = root && root.querySelector('.board__main > .stage');
+  const stage = root && root.querySelector('.board__main > .fit > .stage');
   if (!stage) return null;
   const c = stage.cloneNode(true);
   c.querySelectorAll('.actions, button, input, select, textarea, details, .claims, .roster__x, .flash').forEach((el) => el.remove());

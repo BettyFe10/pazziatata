@@ -1,10 +1,11 @@
 {
- "n": 3,
+ "n": 4,
  "data": "13/12/2026",
  "files": [
   "index.html",
   "style.css",
   "manifest.webmanifest",
+  "js/adatta.js",
   "js/aggiorna.js",
   "js/app.js",
   "js/carte.js",

@@ -5,6 +5,7 @@ import qrcode from '../vendor/qrcode.mjs';
 import { icona } from './icone.js';
 import { snapshot, rebuild } from './tavolino.js';
 import { controllaVersione, versioneBox } from './aggiorna.js';
+import { adattaTavolo, avvisoScorri } from './adatta.js';
 import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -168,6 +169,8 @@ async function keepAwake() {
 /* ---------- avvio ---------- */
 
 controllaVersione();
+avvisoScorri();
+window.addEventListener('resize', () => { if (params.has('host')) adattaTavolo(app); });
 if (params.has('host')) startHost(cleanCode(params.get('host')));
 else if (params.has('r')) startPlayer(cleanCode(params.get('r')));
 else home();
@@ -1003,9 +1006,10 @@ function startHost(code) {
       header(),
       claimsBar(),
       bigQr(),
-      h('main', { class: 'board__main' }, S.gameId ? safeBoard() : lobby()),
+      h('main', { class: 'board__main' }, h('div', { class: 'fit' }, S.gameId ? safeBoard() : lobby())),
       S.gameId ? scoreStrip() : null,
     ));
+    adattaTavolo(app);
     if (dk) renderSheet();
   }
 
