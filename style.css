@@ -1689,3 +1689,22 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 }
 /* Sette e mezzo su schermo largo: le righe dei giocatori su due colonne, così stanno tutte senza rimpicciolire */
 @media (min-width: 1200px) { .smrows:has(> li:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; } }
+
+/* Che serata è: tra amici o in famiglia */
+.pubblico-scelta { text-align: center; min-height: 70vh; }
+.pubblico-scelta__due { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; width: min(900px, 100%); margin: 24px auto 0; }
+.pubblico-card { appearance: none; font: inherit; color: inherit; text-align: left; display: grid; gap: 10px; padding: 26px 26px 28px; border-radius: 26px; border: 3px solid var(--edge); background: var(--card); color: var(--card-ink); box-shadow: 0 8px 0 var(--edge); cursor: pointer; transition: transform .15s; }
+.pubblico-card strong { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.05; }
+.pubblico-card span { font-size: 1.05rem; line-height: 1.35; opacity: .85; }
+.pubblico-card--amici { background: #1C1917; color: #FFFFFF; }
+.pubblico-card--amici strong { color: #FB7185; }
+.pubblico-card--famiglia strong { color: #1F6FD1; }
+.pubblico-card:hover { transform: translateY(-3px); }
+.pubblico-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--edge); }
+.pubblico-card:focus-visible { outline: 4px solid var(--pop); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .pubblico-card { transition: none; } }
+.pubblico { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--soft); }
+.pubblico p { margin: 0; }
+.pubblico span { opacity: .75; }
+.pubblico .btn { min-height: 40px; padding-inline: 1em; }
+.pubblico-scelta .display, .pubblico-scelta .lead { margin-inline: auto; text-align: center; align-self: center; }

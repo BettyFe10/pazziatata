@@ -291,6 +291,8 @@ function startHost(code) {
 
   let optsOpen = false; // il pannello delle opzioni resta come l'hai lasciato
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
+  // nei test sul computer (rete finta) la scelta della serata si salta, a meno di chiederla con &scegli=1
+  if (!S.pubblico && params.get('net') === 'local' && !params.has('scegli')) S.pubblico = 'amici';
   if (!G[S.selected]) S.selected = 'tombola';
   if (S.gameId && !G[S.gameId]) { S.gameId = null; S.gs = null; }
   if (!MOOD_IDS.includes(S.mood)) S.mood = MOOD_IDS.includes(store.get('sgx-mood')) ? store.get('sgx-mood') : seasonMood();
@@ -330,10 +332,17 @@ function startHost(code) {
     onlineIds: () => live().filter((p) => p.connected).map((p) => p.id),
   });
 
+  // Serata in famiglia: le opzioni 18+ non si vedono e non si possono usare, anche se erano state scelte prima.
+  const famiglia = () => S.pubblico === 'famiglia';
+  const optionsFor = (st) => (famiglia() && st.adult ? st.options.filter(([v]) => !st.adult.includes(v)) : st.options);
   function settingsFor(id) {
     const g = G[id];
     const s = {};
-    for (const st of g.settings || []) s[st.key] = (S.settings[id] && S.settings[id][st.key]) || st.def;
+    for (const st of g.settings || []) {
+      let v = (S.settings[id] && S.settings[id][st.key]) || st.def;
+      if (famiglia() && st.adult && st.adult.includes(v)) v = (optionsFor(st)[0] || [st.def])[0];
+      s[st.key] = v;
+    }
     return s;
   }
 
@@ -853,7 +862,26 @@ function startHost(code) {
         h('p', { class: 'note' }, 'Chi entra adesso gioca dal prossimo giro. Tocca per chiudere.')));
   }
 
+  // All'ingresso si decide che serata è: tra amici (tutto il mazzo) o in famiglia (niente carte 18+).
+  function sceltaPubblico() {
+    const scegli = (v) => { S.pubblico = v; commit(); };
+    return h('section', { class: 'stage stage--center pubblico-scelta' },
+      h('h1', { class: 'display' }, 'Che serata è?'),
+      h('p', { class: 'lead' }, 'Vale per tutti i giochi. Si può cambiare dalla sala.'),
+      h('div', { class: 'pubblico-scelta__due' },
+        h('button', { type: 'button', class: 'pubblico-card pubblico-card--amici', onClick: () => scegli('amici') },
+          h('strong', null, 'Serata tra amici'),
+          h('span', null, 'Tutto il mazzo: carte cattive, spinte e domande scomode. Solo maggiorenni.')),
+        h('button', { type: 'button', class: 'pubblico-card pubblico-card--famiglia', onClick: () => scegli('famiglia') },
+          h('strong', null, 'Serata in famiglia'),
+          h('span', null, 'Niente carte 18+. Si gioca con tutti, nonna e nipoti compresi.'))));
+  }
+  const pubblicoBox = () => h('div', { class: 'pubblico' },
+    h('p', null, h('strong', null, famiglia() ? 'Serata in famiglia' : 'Serata tra amici'), ' ', h('span', null, famiglia() ? 'Niente carte 18+.' : 'Anche le carte 18+.')),
+    button('Cambia', () => { S.pubblico = null; commit(); }, { kind: 'ghost' }));
+
   function lobby() {
+    if (!S.pubblico) return sceltaPubblico();
     const qr = { createSvgTag: () => qrSvg() };
     const players = live();
     const g = G[S.selected];
@@ -896,6 +924,7 @@ function startHost(code) {
 
     const invita = h('div', { class: 'panel panel--invita', 'data-panel': 'invita' },
       greet ? h('p', { class: 'greet' }, greet) : null,
+      pubblicoBox(),
       h('div', { class: 'ticket' },
         h('p', { class: 'ticket__top' }, 'Inquadra e entra'),
         h('div', { class: 'qr', html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }),
@@ -956,7 +985,7 @@ function startHost(code) {
                 const val = e.target.value;
                 S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: val }; commit();
               } },
-              st.options.map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
+              optionsFor(st).map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
             return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
           })));
         d.addEventListener('toggle', () => { optsOpen = d.open; });
