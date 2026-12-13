@@ -2,7 +2,10 @@ import { h, button, token, voteList, playerChip, shuffle, tally, once } from '..
 import { DOMANDE } from '../content/chidinoi.js';
 
 function draw(gs) {
-  const pool = gs.s.lvl === 'audace' ? DOMANDE.audace : gs.s.lvl === 'mix' ? [...DOMANDE.tranquilla, ...DOMANDE.audace] : DOMANDE.tranquilla;
+  const pool = gs.s.lvl === 'audace' ? DOMANDE.audace
+    : gs.s.lvl === 'cattiva' ? [...DOMANDE.cattiva, ...DOMANDE.audace]
+    : gs.s.lvl === 'mix' ? [...DOMANDE.tranquilla, ...DOMANDE.audace, ...DOMANDE.cattiva]
+    : DOMANDE.tranquilla;
   if (!gs.deck.length || gs.pool !== gs.s.lvl) { gs.deck = shuffle([...pool, ...(gs.mine || [])]); gs.pool = gs.s.lvl; }
   gs.q = gs.deck.pop();
   gs.votes = {};
@@ -22,7 +25,7 @@ export default {
     'Chi vuole può scrivere una domanda sua dallo schermo principale.',
   ],
   settings: [
-    { key: 'lvl', label: 'Domande', def: 'mix', adult: ['audace', 'mix'], options: [['tranquilla', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
+    { key: 'lvl', label: 'Domande', def: 'mix', adult: ['audace', 'cattiva', 'mix'], options: [['tranquilla', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['cattiva', 'Cattive e audaci, 18+'], ['mix', 'Mescolate, 18+']] },
     { key: 'open', label: 'Voti', def: 'segreti', options: [['segreti', 'Segreti'], ['palesi', 'Palesi']] },
   ],
 
