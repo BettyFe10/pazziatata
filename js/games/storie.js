@@ -155,7 +155,7 @@ export default {
       h('p', { class: 'kicker' }, 'Sei il custode: solo tu sai com\'è andata'),
       h('h2', { class: 'phone-title' }, v.t),
       h('details', { class: 'rules secret', open: true }, h('summary', null, 'La verità (non farla vedere)'), h('p', null, v.sol)),
-      h('div', { class: 'answers' },
+      h('div', { class: 'answers answers--storie' },
         button('Sì', () => ans('si'), { kind: 'primary', class: 'ans ans--si' }),
         button('No', () => ans('no'), { kind: 'dark', class: 'ans ans--no' }),
         button('Non c\'entra', () => ans('nc'), { kind: 'option', class: 'ans ans--nc' })),

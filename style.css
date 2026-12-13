@@ -894,7 +894,7 @@ html[data-mood="festa"] .ticket {
 .ask__count strong { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; font-stretch: 78%; }
 .aiuti { margin: 0 0 14px; padding-left: 1.3em; display: grid; gap: 6px; font-size: 1.15rem; }
 .aiuti--phone { font-size: 1rem; }
-.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.answers.answers--storie { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
 .answers .ans { min-height: 76px; font-size: 1.5rem; border-radius: 22px; }
 .answers .ans--nc { grid-column: 1 / -1; justify-content: center; text-align: center; min-height: 58px; font-size: 1.15rem; }
 .btn--wrap { white-space: normal; text-align: left; justify-content: flex-start; border-radius: 18px; }
@@ -1113,9 +1113,10 @@ body.has-dock .flash { right: clamp(360px, 28vw, 460px); }
 .qrbig { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 8, 25, .7); padding: 20px; }
 .qrbig__ticket { width: min(420px, 90vw); position: relative; }
 /* rientro da un altro telefono */
-.claims { position: fixed; z-index: 55; top: 16px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(760px, 92vw); }
-.claims__item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #FFFFFF; color: #140F2E; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 0 rgba(20, 15, 46, .45), 0 20px 50px rgba(0, 0, 0, .3); }
-.claims__item p { flex: 1; min-width: 200px; margin: 0; font-weight: 700; }
+/* la richiesta di riprendere un posto (non c'entra con le frasi di Due verità, che usano .claims) */
+.seatclaims { position: fixed; z-index: 55; top: 16px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(760px, 92vw); }
+.seatclaims__item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #FFFFFF; color: #140F2E; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 0 rgba(20, 15, 46, .45), 0 20px 50px rgba(0, 0, 0, .3); }
+.seatclaims__item p { flex: 1; min-width: 200px; margin: 0; font-weight: 700; }
 .seats { margin-top: 18px; }
 
 /* ---------- sala sul telefono del giocatore ---------- */
@@ -1654,3 +1655,11 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 .versione { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .versione__b { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 8px 0; cursor: pointer; }
 .versione__b:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; border-radius: 4px; }
+
+/* Perfido: la risposta letta dentro la frase, e le carte da due */
+.pf-fill { font-weight: 800; color: #B4232F; }
+.pf-a.is-win .pf-fill, .pf-a .pf-fill { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pf-said { display: block; margin: 0; font-weight: 600; text-align: left; }
+.pf-due { display: inline-block; margin: 10px 0 0; padding: 6px 14px; border-radius: 999px; background: var(--pop); color: var(--pop-ink); font-weight: 800; }
+.pf-partial { display: grid; gap: 8px; }
+.pf-partial .btn { justify-self: start; min-height: 40px; }

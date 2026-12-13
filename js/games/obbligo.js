@@ -33,7 +33,7 @@ export default {
     'Se un obbligo coinvolge un altro giocatore e lui dice no, non è un rifiuto: cambi carta e basta.',
   ],
   settings: [
-    { key: 'lvl', label: 'Carte', def: 'tranquillo', adult: ['audace', 'mix'], options: [['tranquillo', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
+    { key: 'lvl', label: 'Carte', def: 'mix', adult: ['audace', 'mix'], options: [['tranquillo', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
   ],
 
   setup(ids, s, ctx) {

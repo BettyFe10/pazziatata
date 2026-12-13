@@ -18,7 +18,7 @@ const ACTS = {
     { type: 'ink', seg: pick(['1:0:1:10,10,20,20', 'C', 'U:1', '9:7:2:' + '5,5,'.repeat(400) + '1,1', '1:9:1:1,1', 'x'.repeat(5000), pick(junk), '1:0:1:<b>']), r: gs.r },
     { type: 'guess', text: pick([gs.word || 'casa', (gs.word || 'casa').toUpperCase(), 'casa', '', '<img src=x onerror=1>', 'x'.repeat(300), pick(junk)]), r: Math.random() < 0.9 ? gs.r : num() },
     { type: 'skip', r: gs.r }],
-  perfido: (gs, pid) => [{ type: 'play', k: Math.random() < 0.85 && gs.hands[pid] && gs.hands[pid].length ? pick(gs.hands[pid]) : Math.floor(Math.random() * 400) - 5, r: gs.r }, { type: pick(['write', 'redraw', 'pick', 'next']), text: pick(['<b>x</b>', 'ciao', '', 'a'.repeat(300)]), i: Math.floor(Math.random() * 6) - 1, r: Math.random() < 0.9 ? gs.r : num() }],
+  perfido: (gs, pid) => [{ type: 'play', k: Math.random() < 0.85 && gs.hands[pid] && gs.hands[pid].length ? pick(gs.hands[pid]) : Math.floor(Math.random() * 400) - 5, r: gs.r }, { type: pick(['write', 'redraw', 'pick', 'next', 'undo']), text: pick(['<b>x</b>', 'ciao', '', 'a'.repeat(300)]), i: Math.floor(Math.random() * 6) - 1, r: Math.random() < 0.9 ? gs.r : num() }],
   botta: (gs) => [{ type: pick(['go', 'swap', 'yes', 'no', 'x']), r: Math.random() < 0.9 ? gs.r : num() }],
   spicchi: (gs) => [{ type: 'answer', i: Math.random() < 0.85 ? Math.floor(Math.random() * 4) : pick(junk), n: Math.random() < 0.9 ? gs.n : num() }],
   asso: (gs) => [{ type: pick(['keep', 'swap', 'deck', 'x']), hn: Math.random() < 0.9 ? gs.hn : num() }],
@@ -90,6 +90,11 @@ function leaks(id, gs, pid, v) {
   if (id === 'perfido') {
     if (s.includes('"hands"') || (v && v.hand && JSON.stringify(v.hand.map((c) => c.k).sort()) !== JSON.stringify([...gs.hands[pid]].sort()))) return 'mano sbagliata o mani altrui visibili';
     if (gs.phase === 'scegli' && v && v.authors) return 'autori visibili prima della scelta';
+    if (s.includes('"partial"') && v.partial && JSON.stringify(v.partial.length) !== JSON.stringify(((gs.partial || {})[pid] || []).length)) return 'carte a metà sbagliate';
+    // nessuna carta può sparire o duplicarsi: mano + a metà + giocate devono essere tutte diverse
+    const all = [...Object.values(gs.hands).flat(), ...Object.values(gs.partial || {}).flat(), ...Object.values(gs.played).flat().filter((x) => typeof x === 'number')];
+    if (new Set(all).size !== all.length) return 'carta duplicata';
+    if (gs.need === 2 && Object.values(gs.played).some((x) => typeof x === 'number')) return 'una carta sola su domanda da due';
   }
   if (id === 'scarabocchi') {
     if ((gs.phase === 'scelta' && pid !== gs.drawer && s.includes('"choices"')) || (gs.phase === 'scelta' && gs.choices.some((w) => pid !== gs.drawer && s.includes(JSON.stringify(w))))) return 'parole da scegliere visibili';

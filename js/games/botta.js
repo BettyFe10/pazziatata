@@ -65,7 +65,7 @@ export default {
     'Vince chi arriva per primo ai punti scelti. Le carte audaci sono per adulti: niente contatti senza un sì.',
   ],
   settings: [
-    { key: 'lvl', label: 'Carte', def: 'tranquille', adult: ['audaci', 'mix'], options: [['tranquille', 'Tranquille, per tutti'], ['audaci', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
+    { key: 'lvl', label: 'Carte', def: 'mix', adult: ['audaci', 'mix'], options: [['tranquille', 'Tranquille, per tutti'], ['audaci', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
     { key: 'secs', label: 'Tempo per rispondere', def: '8', options: [['8', '8 secondi'], ['12', '12 secondi'], ['20', '20 secondi']] },
     { key: 'goal', label: 'Punti per vincere', def: '7', options: [['5', '5 punti'], ['7', '7 punti'], ['10', '10 punti']] },
   ],

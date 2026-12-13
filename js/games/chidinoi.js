@@ -22,7 +22,7 @@ export default {
     'Chi vuole può scrivere una domanda sua dallo schermo principale.',
   ],
   settings: [
-    { key: 'lvl', label: 'Domande', def: 'tranquilla', adult: ['audace', 'mix'], options: [['tranquilla', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
+    { key: 'lvl', label: 'Domande', def: 'mix', adult: ['audace', 'mix'], options: [['tranquilla', 'Tranquille, per tutti'], ['audace', 'Audaci, 18+'], ['mix', 'Mescolate, 18+']] },
     { key: 'open', label: 'Voti', def: 'segreti', options: [['segreti', 'Segreti'], ['palesi', 'Palesi']] },
   ],
 

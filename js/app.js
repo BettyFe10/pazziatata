@@ -646,9 +646,9 @@ function startHost(code) {
   function claimsBar() {
     const list = (S.claims || []).filter((c) => S.players.some((p) => p.id === c.target));
     if (!list.length) return null;
-    return h('div', { class: 'claims', role: 'alert' }, list.map((c) => {
+    return h('div', { class: 'seatclaims', role: 'alert' }, list.map((c) => {
       const t = S.players.find((p) => p.id === c.target);
-      return h('div', { class: 'claims__item' },
+      return h('div', { class: 'seatclaims__item' },
         token(t, { size: 'sm' }),
         h('p', null, c.from ? `Un altro telefono vuole riprendere il posto di ${t.name}. È davvero ${t.name}?` : `${t.name} vuole rientrare, ma il telefono non viene riconosciuto. È davvero ${t.name}?`),
         button('Sì, è lui', () => answerSeat(c.target, true), { kind: 'primary' }),
@@ -951,7 +951,6 @@ function startHost(code) {
           h('div', { class: 'settings' }, g.settings.map((st) => {
             const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => {
                 const val = e.target.value;
-                if ((st.adult || []).includes(val) && !window.confirm('Carte per adulti: domande e obblighi spinti. Al tavolo siete tutti maggiorenni e d\'accordo?')) { e.target.value = cur[st.key]; return; }
                 S.settings[g.id] = { ...(S.settings[g.id] || {}), [st.key]: val }; commit();
               } },
               st.options.map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
