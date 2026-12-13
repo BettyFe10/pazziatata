@@ -74,8 +74,10 @@ with sync_playwright() as p:
                 # quasi: una parola vicina ma non giusta resta privata
                 if len(word.replace(' ',''))>5:
                     near=word[:-2]
+                    others[1].evaluate("document.querySelector('.sk-input').__tag=1")
                     others[1].fill('.sk-input',near); others[1].press('.sk-input','Enter'); time.sleep(.8)
                     ok(near not in h.inner_text('.sk-feed'), f'{scheme}: "{near}" (quasi) non finisce sul tavolo')
+                    ok(others[1].locator('.sk-close').count()==1 and others[1].evaluate("document.querySelector('.sk-input').__tag===1 && document.activeElement===document.querySelector('.sk-input')"), f'{scheme}: "ci sei quasi" compare senza ridisegnare il campo (la tastiera resta aperta)')
                     time.sleep(.7)
             # tutti indovinano: il primo con un errore di battitura se la parola è lunga
             for k,o in enumerate(others):

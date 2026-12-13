@@ -185,6 +185,8 @@ function makePad(send, r) {
   return pad;
 }
 
+const closeNote = (t) => h('p', { class: 'sk-close', role: 'status' }, `"${t}" ci sei quasi!`);
+
 function feedList(feed) {
   return h('ol', { class: 'sk-feed sk-feed--phone', 'aria-live': 'polite' }, feed.map((f) => h('li', { class: 'sk-feed__i' + (f.ok ? ' is-ok' : '') },
     h('b', null, f.n + ': '), f.ok ? 'ha indovinato!' : f.text)));
@@ -205,11 +207,16 @@ function liveCanvas(cls) {
 }
 // Con la tastiera aperta su iPhone resta poco schermo: il foglio si rimpicciolisce per restare visibile.
 // Si misura quanto spazio resta tra il campo e la tastiera e si dà al foglio esattamente quello.
+// l'altezza "senza tastiera" si ricorda per larghezza: girando il telefono cambia la larghezza
+// e si ricomincia; la tastiera invece cambia solo l'altezza
 let tallest = 0;
+let tallestW = 0;
 function fitLater() { requestAnimationFrame(fitGuess); return null; }
 function fitGuess() {
   if (typeof window === 'undefined') return;
+  if (!document.querySelector('.sk-paper--guess')) { document.documentElement.classList.remove('kb-open'); return; }
   const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (window.innerWidth !== tallestW) { tallestW = window.innerWidth; tallest = 0; }
   tallest = Math.max(tallest, vh);
   document.documentElement.classList.toggle('kb-open', vh < tallest - 150);
   const p = document.querySelector('.sk-paper--guess');
@@ -221,8 +228,9 @@ function fitGuess() {
   p.style.width = Math.max(150, Math.min(w, room * 4 / 3)) + 'px';
 }
 if (typeof window !== 'undefined') {
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitGuess(); window.scrollTo(0, 0); });
-  window.addEventListener('resize', fitGuess);
+  // solo sulla schermata di chi indovina: negli altri giochi la pagina non va toccata
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (document.querySelector('.sk-paper--guess')) { fitGuess(); window.scrollTo(0, 0); } });
+  window.addEventListener('resize', () => { if (document.querySelector('.sk-paper--guess')) fitGuess(); });
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('pazz-ink', () => {
@@ -442,7 +450,7 @@ export default {
       v.iGuessed
         ? h('p', { class: 'qgain', role: 'status' }, `Indovinato! +${v.myPts}`)
         : h('form', { class: 'sk-form', onSubmit: submit }, input, h('button', { class: 'btn btn--primary', type: 'submit', onPointerdown: (e) => e.preventDefault() }, 'Prova')),
-      v.close && !v.iGuessed ? h('p', { class: 'sk-close', role: 'status' }, `"${v.close}" ci sei quasi!`) : null,
+      v.close && !v.iGuessed ? closeNote(v.close) : null,
       h('div', { class: 'sk-paper sk-paper--phone sk-paper--guess' }, liveCanvas(), fitLater()),
       feedList(v.feed));
   },
@@ -455,7 +463,15 @@ export default {
       if (c) c.textContent = `${v.guessed.length} ${v.guessed.length === 1 ? "ha" : "hanno"} indovinato`;
       return true;
     }
-    if (v.iGuessed !== old.iGuessed || !!v.close !== !!old.close || v.close !== old.close) return false;
+    if (v.iGuessed !== old.iGuessed) return false;
+    // il "ci sei quasi" si cambia sul posto: ridisegnare la pagina chiuderebbe la tastiera dell'iPhone
+    if (v.close !== old.close) {
+      const was = root.querySelector('.sk-close');
+      const now = v.close ? closeNote(v.close) : null;
+      if (was && now) was.replaceWith(now);
+      else if (was) was.remove();
+      else if (now) { const form = root.querySelector('.sk-form'); if (!form) return false; form.after(now); }
+    }
     const m = root.querySelector('.sk-mask');
     if (m) m.textContent = spaced(v.mask);
     const f = root.querySelector('.sk-feed--phone');
