@@ -430,7 +430,7 @@ export default {
     if (v.isDrawer) {
       const p = pad && pad.r === v.r ? pad : makePad(send, v.r);
       return h('div', { class: 'phone-stage phone-stage--draw' },
-        h('div', { class: 'sk-drawhead' }, h('span', null, 'Disegna: ', h('strong', null, v.word)), countdown(v.left, 'countdown--quizphone')),
+        h('div', { class: 'sk-drawhead' }, h('span', { class: 'phone-title sk-what' }, 'Disegna: ', h('strong', null, v.word)), countdown(v.left, 'countdown--quizphone')),
         h('div', { class: 'sk-paper sk-paper--pad' }, p.cv),
         p.tools,
         h('p', { class: 'hint sk-count', role: 'status' }, `${v.guessed.length} ${v.guessed.length === 1 ? "ha" : "hanno"} indovinato`),
@@ -449,9 +449,10 @@ export default {
       h('div', { class: 'sk-drawhead' }, h('strong', { class: 'sk-mask sk-mask--phone' }, v.iGuessed ? v.word : spaced(v.mask)), countdown(v.left, 'countdown--quizphone')),
       v.iGuessed
         ? h('p', { class: 'qgain', role: 'status' }, `Indovinato! +${v.myPts}`)
-        : h('form', { class: 'sk-form', onSubmit: submit }, input, h('button', { class: 'btn btn--primary', type: 'submit', onPointerdown: (e) => e.preventDefault() }, 'Prova')),
+        : h('form', { class: 'sk-form', onSubmit: submit, 'aria-label': 'Indovina il disegno' }, input, h('button', { class: 'btn btn--primary', type: 'submit', onPointerdown: (e) => e.preventDefault() }, 'Prova')),
       v.close && !v.iGuessed ? closeNote(v.close) : null,
       h('div', { class: 'sk-paper sk-paper--phone sk-paper--guess' }, liveCanvas(), fitLater()),
+      v.iGuessed || v.feed.some((f) => f.n === (ctx.P[ctx.me] || {}).name) ? null : h('p', { class: 'hint sk-help' }, 'Scrivi cosa pensi che sia e premi Prova. Puoi provare quante volte vuoi.'),
       feedList(v.feed));
   },
 

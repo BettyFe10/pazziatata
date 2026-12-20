@@ -134,6 +134,7 @@ export default {
       const submit = () => { if (input.value.trim()) send({ type: 'answer', text: input.value }); };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
       return h('div', { class: 'phone-stage' },
+        h('p', { class: 'kicker' }, 'Rispondi alla domanda'),
         h('div', { class: 'qcard' }, v.q),
         input,
         button('Invia', submit, { kind: 'primary' }),

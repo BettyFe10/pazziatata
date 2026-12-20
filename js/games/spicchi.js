@@ -274,7 +274,7 @@ export default {
           type: 'button', class: 'qbtn qopt--' + i + (v.my === i ? ' is-mine' : '') + (done && v.my !== i ? ' is-off' : ''), disabled: done ? true : null,
           onClick: () => send({ type: 'answer', i, n: v.n }),
         }, h('span', { class: 'qopt__l', 'aria-hidden': 'true' }, LETTERE[i]), h('span', null, o)))),
-        done ? h('p', { class: 'hint', role: 'status' }, 'Risposta data. Vediamo gli altri...') : null);
+        h('p', { class: 'hint', role: 'status' }, done ? 'Risposta data. Vediamo gli altri...' : 'Tocca la risposta giusta. Si può rispondere una volta sola.'));
     }
     if (v.phase === 'svela') {
       const right = v.my === v.correct;

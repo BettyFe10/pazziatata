@@ -1,2 +1,2 @@
 // Scritto da tools/versione.py: non toccare a mano.
-export const VERSIONE = { n: 6, data: '13/12/2026' };
+export const VERSIONE = { n: 7, data: '20/12/2026' };

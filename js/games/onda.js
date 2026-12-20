@@ -234,6 +234,7 @@ export default {
       });
       range.addEventListener('change', () => { push(); delete range.dataset.dragging; });
       return h('div', { class: 'phone-stage' }, head,
+        h('p', { class: 'kicker' }, 'Dove sta l\'indizio?'),
         v.clue ? h('div', { class: 'qcard qcard--small' }, `“${v.clue}”`) : h('p', { class: 'hint' }, 'Indizio detto a voce.'),
         dialSVG({ dial: v.dial, small: true }), ends(v.spec), range,
         h('p', { class: 'hint' }, 'Discutete e muovete la lancetta. Si muove su tutti i telefoni della squadra.'),

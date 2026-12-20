@@ -178,9 +178,11 @@ export default {
           h('ul', { class: 'taboo__list', 'aria-labelledby': 'vietate' }, v.card.no.map((n) => h('li', null, n))));
         if (v.role === 'giver') {
           return h('div', { class: 'phone-stage' }, timer, card,
+            h('p', { class: 'hint' }, 'Falla indovinare alla tua squadra senza dire queste parole. Indovinata? Premi il tasto.'),
             h('div', { class: 'split phone-actions' }, button('Passo', () => send({ type: 'pass', n: v.n }), { kind: 'option' }), button('Indovinata', () => send({ type: 'ok', n: v.n }), { kind: 'primary' })));
         }
         return h('div', { class: 'phone-stage' }, timer, card,
+          h('p', { class: 'hint' }, 'Controlli tu: se dice una di queste parole, premi il tasto rosso.'),
           button('Parola vietata!', () => send({ type: 'buzz', n: v.n }), { kind: 'danger', class: 'btn--huge' }));
       }
       return h('div', { class: 'phone-stage phone-stage--mid' }, timer,

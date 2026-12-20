@@ -1,6 +1,6 @@
 {
- "n": 6,
- "data": "13/12/2026",
+ "n": 7,
+ "data": "20/12/2026",
  "files": [
   "index.html",
   "style.css",
@@ -16,6 +16,7 @@
   "js/content/escape-gen.js",
   "js/content/escape-storie.js",
   "js/content/fatti.js",
+  "js/content/mercante-carte.js",
   "js/content/mimo.js",
   "js/content/obbligo.js",
   "js/content/parole.js",
@@ -40,6 +41,7 @@
   "js/games/escape.js",
   "js/games/impostore.js",
   "js/games/lupi.js",
+  "js/games/mercante.js",
   "js/games/mimo.js",
   "js/games/navale.js",
   "js/games/ncc.js",

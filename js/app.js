@@ -582,7 +582,9 @@ function startHost(code) {
 
   function safeBoard() {
     try {
-      return G[S.gameId].board(S.gs, ctx());
+      // Il tavolo disegna da una copia dello stato: i tasti ricordano quello che c'era a schermo
+      // quando sono stati disegnati, così un doppio tocco non fa due mosse.
+      return G[S.gameId].board(JSON.parse(JSON.stringify(S.gs)), ctx());
     } catch (err) {
       console.error(err);
       return h('section', { class: 'stage' },

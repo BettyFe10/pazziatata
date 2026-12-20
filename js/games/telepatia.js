@@ -162,6 +162,7 @@ export default {
     });
     range.addEventListener('change', () => { push(); delete range.dataset.dragging; });
     return h('div', { class: 'phone-stage' },
+      h('p', { class: 'kicker' }, 'Sposta la lancetta dove pensi che stia l\'indizio'),
       v.clue ? h('div', { class: 'qcard qcard--small' }, `“${v.clue}”`) : h('p', { class: 'hint' }, 'Indizio detto a voce.'),
       dialSVG({ dial: v.dial, small: true }), ends(v.spec),
       h('div', { class: 'phone-actions' }, range, button('Confermo qui', () => send({ type: 'lock', round: v.round }), { kind: 'primary' })));

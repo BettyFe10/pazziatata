@@ -1786,3 +1786,54 @@ html.lite .reaction, html.lite .turnflood { display: none; }
 .mf-pick__b { appearance: none; font: inherit; font-weight: 800; font-size: 1.1rem; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px 10px 10px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; min-height: 52px; }
 .mf-pick__b:hover { background: rgba(255, 255, 255, .12); }
 .mf-pick__b:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+input, select, textarea { font-size: max(16px, 1em); } /* sotto i 16px Safari su iPhone ingrandisce la pagina quando si tocca il campo */
+/* Battaglia navale sui telefoni stretti (iPhone SE): colonna delle lettere più sottile e meno spazio tra le caselle, così ogni casella resta grande quanto un dito */
+@media (max-width: 380px) {
+  .sea { border-spacing: 2px; }
+  .sea tr > *:first-child { width: 16px; }
+  .phone-stage:has(.sea) { padding-left: 8px; padding-right: 8px; }
+}
+.sk-what { font-size: 1.1rem; margin: 0; } .sk-help { margin: 0; }
+.phone-stage:has(.c__tap) { padding-left: 8px; padding-right: 8px; } /* tombola: 9 colonne, ogni pixel di larghezza va alle caselle */
+.kb-open .sk-help { display: none; }
+/* tombola sul telefono: la cartella prende quasi tutta la larghezza, caselle più grandi da toccare */
+.phone-stage .cartella:not(.cartella--small) { width: calc(100% + 28px); margin-left: -14px; margin-right: -14px; border-spacing: 2px; padding: 3px; }
+.phone-stage .cartella:not(.cartella--small) td { height: 44px; }
+/* tombola: il panariello di vimini che si agita a ogni estrazione */
+.tball__pan { width: clamp(140px, 17vw, 220px); flex: none; }
+.tball__pan--big { width: clamp(170px, 22vw, 260px); }
+.pan { display: block; width: 100%; height: auto; overflow: visible; }
+.pan__cesto { transform-box: fill-box; transform-origin: 50% 90%; }
+.pan.is-shaking .pan__cesto { animation: pan-scuoti .9s cubic-bezier(.36, .07, .19, .97); }
+.pan.is-shaking.is-long .pan__cesto { animation-iteration-count: infinite; animation-duration: 1.1s; }
+.pan.is-shaking .pan__pezzo { animation: pan-salta .45s ease-in-out 2 alternate; }
+.pan.is-shaking .pan__pezzo:nth-of-type(2n) { animation-delay: .12s; }
+.pan.is-shaking .pan__pezzo:nth-of-type(3n) { animation-delay: .22s; }
+.pan.is-shaking.is-long .pan__pezzo { animation-iteration-count: infinite; }
+.pan.is-shaking .pan__ombra { animation: pan-ombra .9s ease-in-out; transform-box: fill-box; transform-origin: center; }
+@keyframes pan-scuoti {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  12% { transform: rotate(-9deg) translateY(-6px); }
+  26% { transform: rotate(8deg) translateY(-10px); }
+  40% { transform: rotate(-7deg) translateY(-4px); }
+  54% { transform: rotate(6deg) translateY(-8px); }
+  70% { transform: rotate(-3deg) translateY(-2px); }
+  85% { transform: rotate(2deg); }
+}
+@keyframes pan-salta { to { translate: 0 -9px; } }
+@keyframes pan-ombra { 30%, 60% { transform: scaleX(.8); opacity: .6; } }
+/* il numero arriva dopo che il panariello si è agitato */
+.tball.is-new .tball__n { animation: roll-in .7s .7s cubic-bezier(.2, .9, .3, 1.15) both; }
+.tball.is-new .tball__voce { animation: voce-in .7s .95s both; }
+/* estrazione da sola: la barretta che si riempie fino al prossimo numero */
+.twait { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .22); overflow: hidden; max-width: 420px; margin: 4px 0 10px; }
+.twait__bar { display: block; height: 100%; width: 100%; background: #FFFFFF; border-radius: inherit; transform-origin: left; animation-name: twait; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes twait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pan.is-shaking .pan__cesto, .pan.is-shaking .pan__pezzo, .pan.is-shaking .pan__ombra { animation: none; }
+  .tball.is-new .tball__n, .tball.is-new .tball__voce { animation: none; }
+  .twait__bar { animation: none; transform: scaleX(.5); }
+}
+/* una parola lunghissima scritta da un giocatore va a capo invece di allargare la pagina */
+.stage, .phone-stage, .flash, .toast { overflow-wrap: break-word; }
+.stage :is(h1, h2, p, .display, .qcard), .phone-stage :is(h1, h2, p, .qcard) { overflow-wrap: anywhere; }

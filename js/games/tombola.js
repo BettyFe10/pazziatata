@@ -100,6 +100,52 @@ function draw(gs) {
   gs.lastAt = Date.now();
   gs.news = caught;
   if (gs.auto) checkPrizes(gs);
+  if (gs.every) {
+    // se è appena uscito un premio si lascia il tempo di festeggiarlo
+    const extra = gs.news && gs.news.length ? 4500 : 0;
+    gs.waitFrom = Date.now();
+    gs.nextAt = gs.waitFrom + gs.every * 1000 + extra;
+  }
+}
+
+// Estrazione da sola, come al bingo: un numero ogni tot secondi, con la pausa sul tavolo.
+const RITMI = { lenta: 12, normale: 8, veloce: 5 };
+function setAuto(gs, on) {
+  if (gs.phase !== 'gioco') return;
+  if (on) {
+    gs.every = gs.every || RITMI[gs.ritmo] || 8;
+    gs.paused = false;
+    gs.waitFrom = Date.now();
+    gs.nextAt = gs.waitFrom + (gs.drawn.length ? gs.every * 1000 : 1200);
+  } else {
+    gs.paused = true;
+    gs.nextAt = 0;
+  }
+}
+
+// Il panariello di vimini con i numeretti di legno che spuntano.
+export function panariello(cls = '') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, kids = []) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); kids.forEach((c) => e.append(c)); return e; };
+  const pezzi = [[52, 30, -14, 27], [76, 24, 8, 61], [100, 27, -4, 90], [124, 23, 12, 18], [146, 31, -10, 44], [88, 36, 20, 7], [114, 37, -18, 77]].map(([x, y, r, n]) =>
+    el('g', { class: 'pan__pezzo', transform: `translate(${x} ${y}) rotate(${r})` }, [
+      el('rect', { x: -11, y: -9, width: 22, height: 18, rx: 4, fill: '#E9C48F', stroke: '#8A5A2B', 'stroke-width': 2 }),
+      (() => { const t = el('text', { x: 0, y: 5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#5A3515' }); t.textContent = String(n); return t; })(),
+    ]));
+  const trama = [];
+  for (let y = 56; y < 120; y += 12) trama.push(el('path', { d: `M${30 + (y - 56) * .3} ${y} Q100 ${y + 10} ${170 - (y - 56) * .3} ${y}`, fill: 'none', stroke: '#8A5A2B', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .55 }));
+  for (let x = 44; x <= 156; x += 14) trama.push(el('path', { d: `M${x} 48 L${100 + (x - 100) * .72} 128`, fill: 'none', stroke: '#7A4C22', 'stroke-width': 2, opacity: .35 }));
+  return el('svg', { class: 'pan ' + cls, viewBox: '0 0 200 140', 'aria-hidden': 'true' }, [
+    el('ellipse', { cx: 100, cy: 132, rx: 66, ry: 7, fill: 'rgba(0,0,0,.22)', class: 'pan__ombra' }),
+    el('g', { class: 'pan__cesto' }, [
+      el('ellipse', { cx: 100, cy: 46, rx: 76, ry: 16, fill: '#6E431D' }),
+      ...pezzi,
+      el('path', { d: 'M24 46 Q28 126 100 130 Q172 126 176 46 Q100 70 24 46 Z', fill: '#C68B4E' }),
+      ...trama,
+      el('path', { d: 'M24 46 Q100 70 176 46', fill: 'none', stroke: '#A8703A', 'stroke-width': 9, 'stroke-linecap': 'round' }),
+      el('path', { d: 'M24 46 Q100 70 176 46', fill: 'none', stroke: '#E0A867', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': '6 7' }),
+    ]),
+  ]);
 }
 
 const voce = (gs, n) => {
@@ -114,6 +160,7 @@ function begin(gs) {
     gs.marks[id] = gs.cards[id].map(() => []);
   }
   gs.phase = 'gioco';
+  if (gs.every) setAuto(gs, true);
 }
 
 /* ---------- disegni ---------- */
@@ -152,13 +199,14 @@ export default {
   duo: true,
   rules: [
     'Prima si scelgono le cartelle sul telefono, e il segnalino: nocciolina, scorza di mandarino o fagiolo.',
-    'Chi tiene il tavolo estrae i numeri. Sulla TV compare anche la smorfia napoletana.',
+    'Chi tiene il tavolo estrae i numeri, oppure li fa uscire da soli ogni tot secondi, come al bingo, con la pausa quando serve. Sulla TV compare anche la smorfia napoletana.',
     'Ognuno si segna da solo i numeri usciti, toccandoli sulla cartella. Chi si distrae rischia che un altro faccia il premio prima di lui: i numeri dimenticati li copre il tavolo solo quando esce quello dopo.',
     'Premi in ordine: ambo, terno, quaterna e cinquina sulla stessa riga, poi tombola con tutta la cartella. Li controlla il tavolo: si può segnare solo un numero uscito.',
   ],
   settings: [
     { key: 'cart', label: 'Cartelle al massimo', def: '3', options: [['1', '1'], ['2', '2'], ['3', '3'], ['6', '6']] },
     { key: 'segna', label: 'Numeri', def: 'mano', options: [['mano', 'Ognuno se li segna; quelli dimenticati li copre il tavolo al numero dopo'], ['severa', 'Ognuno se li segna, e chi si dimentica peggio per lui'], ['auto', 'Si segnano da soli']] },
+    { key: 'estrai', label: 'Estrazione', def: 'mano', options: [['mano', 'A mano, la fa chi tiene il tavolo'], ['lenta', 'Da sola, un numero ogni 12 secondi'], ['normale', 'Da sola, un numero ogni 8 secondi'], ['veloce', 'Da sola, un numero ogni 5 secondi']] },
     { key: 'smorfia', label: 'Smorfia', def: 'tutta', options: [['tutta', 'Tutta, come a casa'], ['famiglie', 'Per famiglie, senza doppi sensi'], ['no', 'Senza smorfia']] },
   ],
 
@@ -171,6 +219,8 @@ export default {
       helped: {},
       famiglie: s.smorfia === 'famiglie',
       smorfia: s.smorfia !== 'no',
+      ritmo: RITMI[s.estrai] ? s.estrai : 'normale',
+      every: RITMI[s.estrai] || 0, paused: true, nextAt: 0,
       offers: Object.fromEntries(ids.map((id) => [id, Array.from({ length: OFFERTE }, cartella)])),
       picked: Object.fromEntries(ids.map((id) => [id, [0]])),
       seg: Object.fromEntries(ids.map((id, i) => [id, SEGNI[i % SEGNI.length].id])),
@@ -220,7 +270,15 @@ export default {
   host(gs, a, ctx) {
     if (a.type === 'begin' && gs.phase === 'scelta') begin(gs);
     if (a.type === 'draw' && a.n === gs.drawn.length) draw(gs);
+    if (a.type === 'auto') setAuto(gs, !!a.on);
     if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(ctx.activeIds(), gs.s));
+  },
+
+  tick(gs, now) {
+    if (gs.phase !== 'gioco' || !gs.every || gs.paused || !gs.nextAt || now < gs.nextAt) return false;
+    if (!gs.bag.length) { gs.paused = true; return true; }
+    draw(gs);
+    return true;
   },
 
   boardFlash(gs, ctx) {
@@ -276,11 +334,16 @@ export default {
     const tab = h('div', { class: 'tabellone', role: 'img', 'aria-label': `Numeri usciti: ${gs.drawn.length} su 90` },
       Array.from({ length: 90 }, (_, i) => i + 1).map((n) => h('span', { class: 'tab__n' + (gs.drawn.includes(n) ? ' is-out' : '') + (n === gs.last ? ' is-last' : '') }, String(n))));
 
+    const going = gs.every && !gs.paused && gs.nextAt;
+    const shown = gs.drawn.length; // il tasto estrae solo se nel frattempo non è uscito altro: un doppio tocco vale uno
+    const wait = going ? h('div', { class: 'twait', role: 'timer', 'aria-label': 'Prossimo numero tra poco' },
+      h('span', { class: 'twait__bar', style: { animationDuration: Math.max(1, gs.nextAt - (gs.waitFrom || Date.now())) + 'ms', animationDelay: -Math.max(0, Date.now() - (gs.waitFrom || Date.now())) + 'ms' } })) : null;
     const ball = gs.last
       ? h('div', { class: 'tball' + (isNew ? ' is-new' : '') },
+        h('div', { class: 'tball__pan' }, panariello(isNew ? 'is-shaking' : '')),
         h('div', { class: 'tball__n', 'aria-live': 'polite' }, String(gs.last)),
         v ? h('div', { class: 'tball__voce' }, h('strong', null, v.n), h('span', null, v.it)) : null)
-      : h('div', { class: 'tball tball--empty' }, h('div', { class: 'panariello', 'aria-hidden': 'true' }), h('p', { class: 'lead' }, 'Il panariello è pronto: il primo numero lo estrae chi tiene il tavolo.'));
+      : h('div', { class: 'tball tball--empty' }, h('div', { class: 'tball__pan tball__pan--big' }, panariello(going ? 'is-shaking is-long' : 'is-idle')), h('p', { class: 'lead' }, going ? 'Si mischia: il primo numero esce da solo.' : 'Il panariello è pronto: il primo numero lo estrae chi tiene il tavolo.'));
 
     if (gs.phase === 'fine') {
       const top = Object.entries(gs.score).filter(([id]) => P[id]).sort((a, b) => b[1] - a[1]);
@@ -294,9 +357,15 @@ export default {
     return h('section', { class: 'stage stage--tombola' },
       h('div', { class: 'tgrid' },
         h('div', { class: 'tgrid__main' }, ball,
+          wait,
           h('div', { class: 'actions' },
-            button(gs.drawn.length ? 'Estrai il prossimo' : 'Estrai il primo numero', () => ctx.act({ type: 'draw', n: gs.drawn.length }), { kind: 'primary', class: 'btn--huge' }),
-            h('p', { class: 'note' }, `Usciti ${gs.drawn.length} su 90${gs.auto ? '' : '. Ognuno si segna i numeri dal telefono.'}`))),
+            going
+              ? button('Pausa', () => ctx.act({ type: 'auto', on: false }), { kind: 'primary', class: 'btn--huge' })
+              : button(gs.drawn.length ? 'Estrai il prossimo' : 'Estrai il primo numero', () => ctx.act({ type: 'draw', n: shown }), { kind: 'primary', class: 'btn--huge' }),
+            going
+              ? button('Estrai subito', () => ctx.act({ type: 'draw', n: shown }), { kind: 'ghost' })
+              : button(gs.every ? 'Riprendi da sola' : 'Fai uscire da sola', () => ctx.act({ type: 'auto', on: true }), { kind: 'ghost' }),
+            h('p', { class: 'note' }, `Usciti ${gs.drawn.length} su 90${going ? `, uno ogni ${gs.every} secondi` : gs.every ? ', in pausa' : ''}${gs.auto ? '' : '. Ognuno si segna i numeri dal telefono.'}`))),
         h('div', { class: 'tgrid__side' }, prizes, tab)));
   },
 

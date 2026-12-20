@@ -30,7 +30,7 @@ with sync_playwright() as p:
             for i,pg in enumerate(pl):
                 r=pg.evaluate(CHECK)
                 if r: over.setdefault(gid,set()).add(f"{ph}@{'320' if i%2==0 else 'oriz'}:{','.join(r)}")
-                if (ph,i%2) not in seen and r: pg.screenshot(path=f'/home/claude/test/ov_{gid}_{ph}_{i%2}.png'); seen.add((ph,i%2))
+                if (ph,i%2) not in seen and r: pg.screenshot(path=f'/tmp/ov_{gid}_{ph}_{i%2}.png'); seen.add((ph,i%2))
             if ph=='fine': break
             for pg in random.sample(pl,len(pl)):
                 bs=[b for b in pg.locator('.phone-stage button:not([disabled]), .bhand.is-mine .bhand__c').all() if b.is_visible() and not any(s in (b.inner_text() or '') for s in SKIP) and 'btn--hold' not in (b.get_attribute('class') or '')]

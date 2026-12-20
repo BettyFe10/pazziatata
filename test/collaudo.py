@@ -15,7 +15,7 @@ os.makedirs(OUT, exist_ok=True)
 GIOCHI = json.load(open('/tmp/giochi.json'))
 DEVICES = ['iPhone SE', 'iPhone 13', 'Pixel 5']
 TESTI = ['casa', 'Pizza margherita', '', '   ', '<img src=x onerror=alert(1)>', '🍕🍕🍕', 'a' * 200, "l'amico", 'Ciao Mamma', '12', 'Rana', 'Napoli']
-CHECK_PHONE = """(() => {
+CHECK_PHONE = r"""(() => {
   const vw = innerWidth, out = {};
   out.wide = document.documentElement.scrollWidth - vw;
   const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
@@ -24,10 +24,12 @@ CHECK_PHONE = """(() => {
     .map((e) => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)).slice(0, 6);
   out.tiny = [...document.querySelectorAll('#app p, #app span, #app li, #app label, #app button, #app strong, #app small, #app h1, #app h2')].filter(vis)
     .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 2))
+    .filter((e) => !e.closest('.sr-only'))
     .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12.5).map((e) => (e.className || e.tagName) + ':' + getComputedStyle(e).fontSize).slice(0, 6);
   const t = (document.querySelector('#app') || document.body).innerText.trim();
   out.empty = t.length < 8;
-  out.guide = !!document.querySelector('#app h1, #app h2, #app .kicker, #app .lead, #app .hint, #app .display, #app [role=status], #app .wait');
+  out.guide = [...document.querySelectorAll('#app h1, #app h2, #app h3, #app .kicker, #app .lead, #app .hint, #app .display, #app [role=status], #app .wait, #app .phone-title, #app .holdcard, #app [class*=__kicker], #app label')].some(vis);
+  if (!out.guide) out.what = (document.querySelector('#app .pbody') || document.querySelector('#app')).innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').slice(0, 300);
   out.join = !!document.querySelector('#pname');
   return out;
 })()"""
@@ -115,7 +117,7 @@ with sync_playwright() as p:
                         for s_ in c['small']: seen_small.add(s_.split(':')[0])
                         for s_ in c['tiny']: seen_tiny.add(s_)
                         if c['empty']: probs.append(f'telefono {j}: schermata vuota')
-                        if not c['guide']: probs.append(f'telefono {j}: schermata senza indicazioni')
+                        if not c['guide']: probs.append(f'telefono {j}: schermata senza indicazioni: ' + c.get('what', '')[:160])
                     try:
                         over = h.evaluate("document.documentElement.scrollHeight - innerHeight")
                         if over > 2 and h.locator('.lobby').count() == 0: probs.append(f'TV: {over}px da scorrere')
