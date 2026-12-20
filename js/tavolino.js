@@ -1,4 +1,5 @@
 // Modalità a distanza: una copia del tavolo arriva su ogni telefono.
+import { CARTA, cartaSvg, dorsoMercante } from './content/mercante-carte.js';
 // Il tavolo manda solo ciò che già mostra a tutti sulla TV, mai le viste private.
 // Il telefono non si fida di quello che riceve: tiene solo elementi e attributi di una lista fissa,
 // niente script, link, immagini esterne o gestori di eventi. Le carte si ridisegnano in locale.
@@ -11,8 +12,9 @@ export function snapshot(root) {
   const stage = root && root.querySelector('.board__main > .fit > .stage');
   if (!stage) return null;
   const c = stage.cloneNode(true);
-  c.querySelectorAll('.actions, button, input, select, textarea, details, .claims, .roster__x, .flash').forEach((el) => el.remove());
+  c.querySelectorAll('.actions, button, input, select, textarea, details, .seatclaims, .roster__x, .flash').forEach((el) => el.remove());
   c.querySelectorAll('.carta').forEach((el) => { el.innerHTML = ''; });
+  c.querySelectorAll('svg.mcard').forEach((el) => { el.innerHTML = ''; }); // si ridisegnano sul telefono dal data-k
   const html = c.outerHTML.replace(/\s{2,}/g, ' ');
   return html.length > MAX ? null : html;
 }
@@ -49,5 +51,13 @@ export function rebuild(html) {
     if (Number.isInteger(k) && k >= 0 && k < 40) el.innerHTML = cardSvg(k, el.classList.contains('carta--mini'));
   });
   stage.querySelectorAll('.carta[data-dorso]').forEach((el) => { el.innerHTML = dorsoSvg(); });
+  // le carte del Mercante: ridisegnate qui dal loro nome, con i dettagli che la pulizia toglie (ritagli, motivi)
+  let n = 0;
+  stage.querySelectorAll('svg.mcard').forEach((el) => {
+    const k = el.getAttribute('data-k');
+    const extra = [...el.classList].filter((c) => c !== 'mcard' && /^[\w-]+$/.test(c)).join(' ');
+    const fresh = el.classList.contains('mcard--dorso') ? dorsoMercante('t' + (n++)) : (k && CARTA[k] ? cartaSvg(CARTA[k], { uid: 't' + (n++), cls: extra }) : '');
+    if (fresh) el.outerHTML = fresh; else el.remove();
+  });
   return document.importNode(stage, true);
 }

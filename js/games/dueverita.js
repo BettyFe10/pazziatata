@@ -49,7 +49,7 @@ export default {
   action(gs, pid, a) {
     if (!gs.ids.includes(pid)) return;
     if (a.type === 'set' && gs.phase === 'scrivi') {
-      const lines = (a.lines || []).map((l) => String(l || '').trim().slice(0, 90));
+      const lines = (Array.isArray(a.lines) ? a.lines.slice(0, 3) : []).map((l) => (typeof l === 'string' ? l : '').trim().slice(0, 90));
       const lie = Number(a.lie);
       if (lines.length !== 3 || lines.some((l) => !l)) return { error: 'Scrivi tutte e tre le frasi.' };
       if (![0, 1, 2].includes(lie)) return { error: 'Scegli quale delle tre è la bugia.' };

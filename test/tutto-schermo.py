@@ -8,7 +8,7 @@ bad=[]; errs=[]
 def ok(c,m):
     print(('OK   ' if c else 'NO   ')+m)
     if not c: bad.append(m)
-GAMES=[('perfido','Perfido',6),('dueverita','Due verità',6),('ncc','Nomi, cose',6),('scarabocchi','Scarabocchi',6),('botta','Botta',6),('vietato','Vietato',6),('tombola','Tombola',6),('impostore','Impostore',6),('spicchi','La laurea',6),('lupi','Lupi',8),('chidinoi','Chi di noi',6),('escape','Fuga',4),('briscola','Briscola',4),('settemezzo','Sette e mezzo',6)]
+GAMES=[('mercante','Mercante',6),('perfido','Perfido',6),('dueverita','Due verità',6),('ncc','Nomi, cose',6),('scarabocchi','Scarabocchi',6),('botta','Botta',6),('vietato','Vietato',6),('tombola','Tombola',6),('impostore','Impostore',6),('spicchi','La laurea',6),('lupi','Lupi',8),('chidinoi','Chi di noi',6),('escape','Fuga',4),('briscola','Briscola',4),('settemezzo','Sette e mezzo',6)]
 with sync_playwright() as p:
     br=p.chromium.launch()
     for W,H in [(1920,1080),(1280,720)]:

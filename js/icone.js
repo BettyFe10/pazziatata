@@ -1,6 +1,7 @@
 // Pittogrammi dei giochi, disegnati a mano in SVG: tratto spesso e arrotondato, come i timbri.
 // Tutti in un quadrato di 48 unità, colore del testo (currentColor).
 const P = {
+  mercante: '<rect x="8" y="12" width="18" height="26" rx="3" transform="rotate(-10 17 25)"/><rect x="22" y="10" width="18" height="26" rx="3" transform="rotate(8 31 23)"/><path d="M24 40c2 3 6 3 8 0"/>',
   scarabocchi: '<path d="M8 36c6-14 10-20 14-16s-6 14 0 14 8-18 14-18 2 10 6 10"/><path d="M33 8l7 7-16 16-8 1 1-8z"/>',
   spicchi: '<path d="M4 19l20-9 20 9-20 9z"/><path d="M12 23v9c0 3 5 6 12 6s12-3 12-6v-9"/><path d="M40 21v11"/><circle cx="40" cy="34" r="2" fill="currentColor"/>',
   botta: '<path d="M8 12h22v14H18l-7 6v-6H8z"/><path d="M36 18l4-6M38 24h6M36 30l4 6"/>',

@@ -4,7 +4,7 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta', 'perfido', 'scarabocchi']) games[id] = (await import(`../js/games/${id}.js`)).default;
+for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta', 'perfido', 'scarabocchi', 'mercante']) games[id] = (await import(`../js/games/${id}.js`)).default;
 
 const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
@@ -13,6 +13,21 @@ const num = () => (Math.random() < 0.7 ? Math.floor(Math.random() * 70) : pick(j
 const code = () => (Math.random() < 0.8 ? Array.from({ length: Math.random() < 0.9 ? 4 : 5 }, () => Math.floor(Math.random() * 6)) : pick(junk));
 
 const ACTS = {
+  mercante: (gs, pid) => {
+    const au = gs.auction;
+    const cards = Object.keys(gs.owner || {});
+    const c = pick(cards.length ? cards : ['pizzaiolo']);
+    return [
+      { type: 'claim' },
+      { type: 'open' }, { type: 'stopAsta' }, { type: 'draw', n: (gs.drawn || []).length }, { type: 'reveal', n: gs.revealed },
+      { type: 'hammer', aid: au ? au.id : 0 }, { type: 'pass', aid: au ? au.id : 0 },
+      { type: 'bid', aid: au ? au.id : 0, p: au ? pick([au.best, au.best + 1, au.best + 5, au.best + 100, -5, 1e9, 2.5, '7', null]) : 1 },
+      { type: 'sell', card: c, price: pick([5, 10, 0, -3, 1e6, 2.5, '5', null]) },
+      { type: 'unsell', card: c },
+      { type: 'buy', card: c, price: gs.offers && gs.offers[c] ? pick([gs.offers[c].price, gs.offers[c].price - 1]) : 5 },
+      { type: pick(['buy', 'sell']), card: pick(junk), price: pick(junk) },
+    ];
+  },
   scarabocchi: (gs, pid) => [
     { type: 'choose', i: Math.random() < 0.85 ? Math.floor(Math.random() * 3) : pick(junk), r: gs.r },
     { type: 'ink', seg: pick(['1:0:1:10,10,20,20', 'C', 'U:1', '9:7:2:' + '5,5,'.repeat(400) + '1,1', '1:9:1:1,1', 'x'.repeat(5000), pick(junk), '1:0:1:<b>']), r: gs.r },
@@ -38,6 +53,7 @@ const ACTS = {
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
 };
 const HOST = {
+  mercante: (gs) => [{ type: 'random' }, { type: 'pick', pid: pick([...gs.ids, 'intruso', null]) }, { type: 'open' }, { type: 'hammer', aid: gs.auction ? gs.auction.id : 0 }, { type: 'pass', aid: gs.auction ? gs.auction.id : 0 }, { type: 'draw', n: (gs.drawn || []).length }, { type: 'reveal', n: gs.revealed }, { type: 'again' }],
   scarabocchi: (gs) => [{ type: 'next', r: gs.r }, { type: 'skip', r: gs.r }, { type: 'again' }],
   perfido: (gs) => [{ type: pick(['open', 'next', 'skipq']), r: gs.r }, { type: 'again' }],
   botta: (gs) => [{ type: pick(['go', 'yes', 'no']), r: gs.r }, { type: 'again' }],
@@ -95,6 +111,23 @@ function leaks(id, gs, pid, v) {
     const all = [...Object.values(gs.hands).flat(), ...Object.values(gs.partial || {}).flat(), ...Object.values(gs.played).flat().filter((x) => typeof x === 'number')];
     if (new Set(all).size !== all.length) return 'carta duplicata';
     if (gs.need === 2 && Object.values(gs.played).some((x) => typeof x === 'number')) return 'una carta sola su domanda da due';
+  }
+  if (id === 'mercante') {
+    // le fiches non si creano e non spariscono: quelle in mano più il piatto (meno quanto già pagato in premi) restano costanti
+    if (gs.merchant !== null && gs.beans) {
+      const tot = Object.values(gs.beans).reduce((a, b) => a + b, 0) + gs.pot - gs.results.reduce((a, r) => a + r.amount, 0);
+      const start = Object.keys(gs.beans).length * gs.s.fiches;
+      if (tot !== start) return `fiches sbagliate: ${tot} invece di ${start}`;
+      if (Object.values(gs.beans).some((b) => !Number.isInteger(b) || b < 0)) return 'fiches negative o non intere';
+      if (gs.owner[gs.merchant]) return 'il mercante ha comprato';
+    }
+    if (gs.auction && gs.auction.bidder && gs.beans[gs.auction.bidder] < gs.auction.best) return 'offerta oltre le fiches';
+    if (v && v.frase && pid !== gs.merchant) return 'battute del mercante a un altro';
+    if (gs.phase === 'gira' || gs.phase === 'svela') {
+      // i premi coperti non devono arrivare a nessun telefono finché non si scoprono
+      const hidden = gs.prizes.filter((c, i) => !gs.results.some((r) => r.place === i + 1));
+      if (hidden.some((c) => s.includes('"prizes"') || (v.lastDrawn !== c && JSON.stringify(v).includes('"' + c + '"') && !v.mine.includes(c) && !(v.offers || []).some((o) => o.card === c) && !(v.burnedMine || []).includes(c) && !(v.results || []).some((r) => r.card === c) && !(v.last && v.last.card === c)))) return 'premio coperto visibile';
+    }
   }
   if (id === 'scarabocchi') {
     if ((gs.phase === 'scelta' && pid !== gs.drawer && s.includes('"choices"')) || (gs.phase === 'scelta' && gs.choices.some((w) => pid !== gs.drawer && s.includes(JSON.stringify(w))))) return 'parole da scegliere visibili';

@@ -35,9 +35,10 @@ import settemezzo from './games/settemezzo.js';
 import briscola from './games/briscola.js';
 import lupi from './games/lupi.js';
 import scarabocchi from './games/scarabocchi.js';
+import mercante from './games/mercante.js';
 import { setInkSource, inkBuffer, inkChanged } from './ink.js';
 
-const GAMES = [tombola, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -46,7 +47,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 16;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine', mercante: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -340,6 +341,7 @@ function startHost(code) {
     const s = {};
     for (const st of g.settings || []) {
       let v = (S.settings[id] && S.settings[id][st.key]) || st.def;
+      if (!st.options.some(([o]) => o === v)) v = st.def; // un valore che non è tra le opzioni (vecchio o manomesso) non arriva al gioco
       if (famiglia() && st.adult && st.adult.includes(v)) v = (optionsFor(st)[0] || [st.def])[0];
       s[st.key] = v;
     }
@@ -420,17 +422,31 @@ function startHost(code) {
     }, 120);
   }
 
+  // Una mossa che manda in errore un gioco (un bug, o un telefono che manda roba strana apposta)
+  // non deve lasciare la partita a metà: si torna allo stato di prima e si va avanti come se niente fosse.
+  function safely(fn) {
+    let before = null;
+    try { before = JSON.stringify(S.gs); } catch (e) { before = null; }
+    try { return { ok: true, res: fn() }; } catch (e) {
+      console.warn('mossa ignorata:', e && e.message);
+      if (before !== null) { try { S.gs = JSON.parse(before); } catch (er) { /* niente */ } }
+      return { ok: false };
+    }
+  }
+
   function hostAct(a) {
     if (!S.gameId) return;
     if (a && a.type === 'again') serata(); // la rivincita chiude la partita precedente: il podio prende i punti
-    G[S.gameId].host(S.gs, a, ctx());
+    safely(() => G[S.gameId].host(S.gs, a, ctx()));
     commit();
   }
 
   function playerAct(pid, a) {
-    if (!S.gameId || !a) return;
-    if (a.type === 'ink') { G[S.gameId].action(S.gs, pid, a, ctx()); commitInk(); return; }
-    const res = G[S.gameId].action(S.gs, pid, a, ctx());
+    if (!S.gameId || !a || typeof a !== 'object') return;
+    if (a.type === 'ink') { try { G[S.gameId].action(S.gs, pid, a, ctx()); } catch (e) { return; } commitInk(); return; }
+    const done = safely(() => G[S.gameId].action(S.gs, pid, a, ctx()));
+    if (!done.ok) return;
+    const res = done.res;
     if (res && res.error) {
       if (pid === HOST_PID) toast(res.error);
       else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error }); }
@@ -1063,7 +1079,7 @@ function startHost(code) {
   }
 
   setInterval(() => {
-    if (S.gameId && G[S.gameId].tick && G[S.gameId].tick(S.gs, Date.now())) commit();
+    if (S.gameId && G[S.gameId].tick) { const t = safely(() => G[S.gameId].tick(S.gs, Date.now())); if (t.ok && t.res) commit(); }
   }, 250);
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });

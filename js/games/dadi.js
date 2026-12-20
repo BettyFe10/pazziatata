@@ -76,7 +76,7 @@ export default {
   ],
 
   setup(ids, s) {
-    const n = Number(s.dadi) || 5;
+    const n = [3, 4, 5, 6].includes(Number(s.dadi)) ? Number(s.dadi) : 5;
     const gs = {
       ids, s, jolly: s.jolly !== 'no',
       order: shuffle(ids),
