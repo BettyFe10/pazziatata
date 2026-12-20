@@ -1156,32 +1156,88 @@ function startPlayer(code) {
   const ink = inkBuffer();
   setInkSource(ink.get);
 
-  // A distanza: la copia del tavolo in cima al telefono, apribile e chiudibile.
+  // A distanza: il telefono mostra anche il tavolo. Su un telefono si passa da una vista all'altra
+  // con due linguette; su tablet e computer (o telefono in orizzontale largo) stanno affiancati.
   let boardNode = null;
-  let boardOpen = true;
+  let boardHtml = '';
+  let boardSeen = '';
   let boardFlashK = null;
+  let rbTab = 'tel';
+  let phoneSig = '';
+  let phoneSeenSig = '';
+  let wasMineRB = false;
+  const SPLIT = window.matchMedia('(min-width: 820px)');
   function gotBoard(d) {
+    boardHtml = d.h || '';
     boardNode = d.h ? rebuild(d.h) : null;
     const f = d.f && typeof d.f.k === 'string' ? d.f : null;
     if (f && f.k !== boardFlashK && boardFlashK !== null && Date.now() - lastFlashAt() > 1500) flash({ text: f.text, sub: f.sub }, { tone: f.tone, side: true });
     boardFlashK = f ? f.k : '';
     attachBoard();
   }
+  function fitBoard(frame) {
+    const inner = frame.querySelector('.miniboard__in');
+    if (!inner) return;
+    const w = frame.clientWidth - 20; // meno il bordo interno
+    if (!w) return;
+    // il tavolo si disegna largo (1280 come la TV, 460 sul telefono) e si rimpicciolisce finché entra
+    const base = SPLIT.matches ? 1280 : 460;
+    inner.style.zoom = String(Math.min(1, Math.max(0.24, w / base)));
+  }
   function attachBoard() {
-    const body = shell.querySelector('.pbody');
+    const wrap = shell.querySelector('.pwrap');
     const old = shell.querySelector('.miniboard');
-    if (!body || !lastView || !lastView.remote || lastView.screen !== 'game' || !boardNode) { if (old) old.remove(); return; }
+    const oldTabs = shell.querySelector('.rb-tabs');
+    const on = wrap && lastView && lastView.remote && lastView.screen === 'game' && boardNode;
+    if (!on) {
+      if (old) old.remove();
+      if (oldTabs) oldTabs.remove();
+      if (wrap) wrap.classList.remove('pwrap--split', 'is-tavolo', 'pwrap--rb');
+      return;
+    }
+    const split = SPLIT.matches;
+    if (split) rbTab = 'tel';
+    if (rbTab === 'tavolo') boardSeen = boardHtml;
+    else if (!split && !boardSeen) boardSeen = boardHtml;
+    if (rbTab === 'tel') phoneSeenSig = phoneSig;
+    wrap.classList.add('pwrap--rb');
+    wrap.classList.toggle('pwrap--split', split);
+    wrap.classList.toggle('is-tavolo', !split && rbTab === 'tavolo');
+
     const inner = h('div', { class: 'miniboard__in' });
     inner.append(boardNode.cloneNode(true));
-    const d = h('details', { class: 'miniboard', open: boardOpen ? true : null },
-      h('summary', { class: 'miniboard__sum' }, 'Il tavolo'), h('div', { class: 'miniboard__frame' }, inner));
-    d.addEventListener('toggle', () => { boardOpen = d.open; });
-    if (old) old.replaceWith(d); else body.prepend(d);
+    const frame = h('div', { class: 'miniboard__frame' }, inner);
+    const board = h('section', { class: 'miniboard', 'aria-label': 'Il tavolo' },
+      split ? h('p', { class: 'miniboard__sum' }, 'Il tavolo') : null,
+      frame,
+      !split ? h('p', { class: 'miniboard__hint' }, 'Gira il telefono in orizzontale per vederlo più grande.') : null);
+    if (old) old.replaceWith(board); else wrap.querySelector('.pbody').after(board);
+
+    if (oldTabs) oldTabs.remove();
+    if (!split) {
+      const tab = (id, label, news) => h('button', {
+        type: 'button', role: 'tab', class: 'rb-tabs__b' + (rbTab === id ? ' is-on' : ''), 'aria-selected': rbTab === id ? 'true' : 'false',
+        onClick: () => { if (rbTab === id) return; rbTab = id; attachBoard(); window.scrollTo(0, 0); },
+      }, label, news ? h('span', { class: 'rb-tabs__dot' }, h('span', { class: 'sr-only' }, ', novità')) : null);
+      const tabs = h('div', { class: 'rb-tabs', role: 'tablist', 'aria-label': 'Cosa guardare' },
+        tab('tel', 'Il mio telefono', rbTab !== 'tel' && phoneSig !== phoneSeenSig),
+        tab('tavolo', 'Il tavolo', rbTab !== 'tavolo' && boardHtml !== boardSeen));
+      wrap.querySelector('.pbar').after(tabs);
+    }
+    requestAnimationFrame(() => fitBoard(frame));
   }
+  SPLIT.addEventListener('change', () => attachBoard());
+  window.addEventListener('resize', () => { const f = shell.querySelector('.miniboard__frame'); if (f) fitBoard(f); });
 
   function show() {
     if (stopped) return;
-    if (lastView) { renderPhone(shell, lastView, prev, send, status); attachBoard(); }
+    if (lastView) {
+      phoneSig = JSON.stringify(lastView.view || null);
+      // quando tocca a te si torna da soli sul proprio telefono
+      const turnNow = lastView.screen === 'game' && isMine(lastView);
+      if (turnNow && !wasMineRB) rbTab = 'tel';
+      wasMineRB = turnNow;
+      renderPhone(shell, lastView, prev, send, status); attachBoard(); }
     else if (status === 'auth-off') waiting('Gioco non ancora pronto', 'Chi ha creato il gioco deve completare la configurazione di Firebase. Riprova più tardi.');
     else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
 
