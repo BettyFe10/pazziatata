@@ -1,4 +1,4 @@
-import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash, lastFlashAt,
+import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash, feedback, lastFlashAt,
 } from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
@@ -448,8 +448,9 @@ function startHost(code) {
     if (!done.ok) return;
     const res = done.res;
     if (res && res.error) {
-      if (pid === HOST_PID) toast(res.error);
-      else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error }); }
+      // fx: è una mossa rifiutata dal gioco, il telefono dà lo scossone
+      if (pid === HOST_PID) { toast(res.error); feedback('ko'); }
+      else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error, fx: 1 }); }
     }
     commit();
   }
@@ -1285,7 +1286,7 @@ function startPlayer(code) {
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'board') gotBoard(d);
         if (d.t === 'ink') ink.take(d);
-        if (d.t === 'error') toast(d.msg);
+        if (d.t === 'error') { toast(d.msg); if (d.fx) feedback('ko'); }
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
         if (d.t === 'seat-wait') waiting('Un attimo', 'Il telefono è stato fuori per un po\': chi tiene il tavolo deve confermare che sei tu. Poi riprendi da dove eri.');
@@ -1315,9 +1316,10 @@ function startPlayer(code) {
 function renderPhone(root, v, prev, send, status) {
   if (v.screen === 'game' && prev.view && prev.view.screen === 'game' && prev.view.gameId === v.gameId && v.view && prev.view.view) {
     const g = G[v.gameId];
-    if (g && g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); prev.view = v; return; }
+    if (g && g.patchPhone && g.patchPhone(root, v.view, prev.view.view)) { phoneFlash(v, prev); phoneFx(v, prev); prev.view = v; return; }
   }
   phoneFlash(v, prev);
+  phoneFx(v, prev);
   yourTurn(v, prev);
   const wasFinale = prev.view && prev.view.view && isFinale(prev.view.gameId, prev.view.view);
   if (v.view && isFinale(v.gameId, v.view) && !wasFinale) snow();
@@ -1386,6 +1388,15 @@ function phoneFlash(v, prev) {
   const k = f ? v.gameId + ':' + f.k : null;
   if (k && prev.flashK !== undefined && k !== prev.flashK && !prev.noFlash) flash(f, { tone: f.tone });
   prev.flashK = k;
+}
+
+// Giusto o sbagliato deciso dal gioco (la risposta della squadra, il voto svelato): view.fx = { k, kind: 'ok'|'ko', msg }.
+// Scatta solo quando la chiave cambia, mai alla prima schermata: chi ricarica la pagina non rivede il timbro.
+function phoneFx(v, prev) {
+  const f = v.screen === 'game' && v.view && v.view.fx;
+  const k = f ? v.gameId + ':' + f.k : null;
+  if (k && prev.fxK !== undefined && k !== prev.fxK) feedback(f.kind, { msg: f.msg });
+  prev.fxK = k;
 }
 
 // Chi era già al tavolo con un altro telefono (o un altro browser) può chiedere di riprendere il suo posto.

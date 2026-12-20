@@ -332,6 +332,42 @@ export function flash(msg, opts = {}) {
   flashTimer = setTimeout(() => flashLayer.classList.remove('is-on'), opts.ms || 2200);
 }
 
+// Giusto o sbagliato, detto con il corpo e non solo a parole.
+// Sbagliato: il telefono dà uno scossone, i bordi si accendono di rosso, vibra due volte.
+// Giusto: cade un timbro tondo con la spunta, i bordi si accendono di verde, vibra leggero.
+// Non copre niente (non si tocca), dura meno di un secondo e non ripete lo stesso segnale
+// se arriva due volte di fila (l'errore che torna dal tavolo e quello del gioco).
+const fxLast = { ok: 0, ko: 0 };
+let fxLive = null;
+export function feedback(kind, opts = {}) {
+  if (typeof document === 'undefined' || (kind !== 'ok' && kind !== 'ko')) return;
+  const now = Date.now();
+  if (now - fxLast[kind] < 800) return;
+  fxLast[kind] = now;
+  const ok = kind === 'ok';
+  buzz(ok ? [16, 50, 16] : [45, 40, 45]);
+  play(ok ? 'yes' : 'no');
+  // lo scossone va al contenitore che resta (il contenuto dentro si ridisegna a ogni mossa)
+  document.querySelectorAll('.pwrap').forEach((w) => {
+    const box = w.parentElement;
+    if (!box) return;
+    box.classList.remove('fx-shake', 'fx-pop');
+    void box.offsetWidth;
+    box.classList.add(ok ? 'fx-pop' : 'fx-shake');
+    setTimeout(() => box.classList.remove('fx-shake', 'fx-pop'), 600);
+  });
+  const layer = h('div', { class: 'fx fx--' + kind, 'aria-hidden': 'true' },
+    ok ? h('span', { class: 'fx__stamp', html: '<svg viewBox="0 0 48 48" width="56%" height="56%"><path d="M12 25.5l8 8L36.5 15" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>' }) : null);
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 1100);
+  // il lettore di schermo sente il giusto (lo sbagliato ha già il suo messaggio scritto)
+  if (ok) {
+    if (!fxLive) { fxLive = h('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' }); document.body.append(fxLive); }
+    fxLive.textContent = '';
+    setTimeout(() => { fxLive.textContent = opts.msg || 'Giusto!'; }, 60);
+  }
+}
+
 // Schermata di attesa sul telefono: chi sta giocando, in grande, al centro dello schermo.
 export function waitFor(p, title, sub, extra) {
   return h('div', { class: 'wait' },

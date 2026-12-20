@@ -345,6 +345,7 @@ export default {
       phase: gs.phase, r: gs.r, drawer: gs.drawer, isDrawer: drawer, myTurn: drawer && gs.phase === 'scelta',
       turn: gs.t + 1, turns: gs.turns, score: gs.score[pid],
       guessed: Object.keys(gs.guessed), iGuessed: !!gs.guessed[pid], myPts: gs.guessed[pid] ? gs.guessed[pid].pts : 0,
+      fx: gs.guessed[pid] ? { k: 't' + gs.t, kind: 'ok', msg: 'Indovinato!' } : null,
       feed: gs.feed.slice(-6).map((f) => ({ n: P[f.pid] ? P[f.pid].name : '', ok: !!f.ok, text: f.ok ? '' : f.text })), close: gs.close[pid] || null,
     };
     if (gs.phase === 'scelta') { v.left = gs.chooseUntil - now; if (drawer) v.choices = gs.choices.slice(); }

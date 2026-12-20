@@ -8,6 +8,12 @@ const SKIP_MS = 2 * 60000; // in squadra unica si può saltare un enigma, costa 
 
 const storyOf = (gs) => STORIE.find((s) => s.id === gs.storyId);
 
+// Parola scritta in simboli: caselle grandi, una per simbolo, con il numero sotto per potersi capire a voce.
+function glyphsEl(g, small) {
+  return h('ol', { class: 'glyphs' + (small ? ' glyphs--small' : ''), 'aria-label': `Parola di ${g.length} simboli` },
+    g.map((x, i) => h('li', { class: 'glyphs__c' }, h('span', { class: 'glyphs__s' }, x), h('span', { class: 'glyphs__n', 'aria-hidden': 'true' }, String(i + 1)))));
+}
+
 // Griglia di lettere con le coordinate (righe A, B, C... e colonne 1, 2, 3...).
 function gridEl(rows, small) {
   const n = rows.length;
@@ -44,7 +50,15 @@ function fresh(ids, s) {
     startedAt: null,
     endsAt: null,
     result: null, // 'vinto' | 'perso' | 'A' | 'B' | 'pari'
+    fx: { A: { n: 0, kind: null, title: '' }, B: { n: 0, kind: null, title: '' } }, // ultimo giusto/sbagliato della squadra
   };
+}
+
+// Giusto o sbagliato arriva a tutta la squadra, non solo a chi ha scritto: si festeggia (e si sbuffa) insieme.
+function mark(gs, t, kind, title) {
+  if (!gs.fx) gs.fx = { A: { n: 0, kind: null, title: '' }, B: { n: 0, kind: null, title: '' } };
+  gs.fx[t] = { n: gs.fx[t].n + 1, kind, title: title || '' };
+  gs.lastFxT = t;
 }
 
 function teamOf(gs, pid) {
@@ -139,11 +153,13 @@ export default {
           gs.skipped[t] = Math.max(0, gs.skipped[t] - 1);
           if (gs.endsAt) gs.endsAt += SKIP_MS / 2;
           gs.lastLater = { t, title: z.title };
+          mark(gs, t, 'ok', z.title);
           return;
         }
         gs.prog[t] += 1;
         gs.wrong[t] = 0;
         gs.lastLater = null;
+        mark(gs, t, 'ok', z.title);
         if (gs.prog[t] >= gs.run.length) {
           gs.doneAt[t] = now;
           if (!gs.two || gs.doneAt.A || gs.doneAt.B) finish(gs, now);
@@ -151,6 +167,7 @@ export default {
         return;
       }
       gs.wrong[t] += 1;
+      mark(gs, t, 'ko');
       if (gs.wrong[t] >= LOCK_AFTER) {
         gs.wrong[t] = 0;
         gs.lockUntil[t] = now + LOCK_MS;
@@ -221,14 +238,20 @@ export default {
     };
     if (gs.phase === 'intro') return { ...base, intro: story.intro };
     if (gs.phase === 'fine') {
-      return { ...base, outro: story.outro, lose: story.lose, solved: gs.prog[t], other: gs.two ? gs.prog[t === 'A' ? 'B' : 'A'] : null };
+      const won = gs.two ? gs.result === t : gs.result === 'vinto';
+      return { ...base, outro: story.outro, lose: story.lose, solved: gs.prog[t], other: gs.two ? gs.prog[t === 'A' ? 'B' : 'A'] : null,
+        fx: gs.result === 'pari' ? null : { k: 'fine', kind: won ? 'ok' : 'ko', msg: won ? 'Siete fuori!' : 'Tempo scaduto' } };
     }
     const done = !!gs.doneAt[t];
+    const f = gs.fx && gs.fx[t];
     return {
       ...base,
       done,
+      fx: f && f.n ? { k: f.n, kind: f.kind, msg: f.kind === 'ok' ? `Aperto: ${f.title}` : 'Risposta sbagliata' } : null,
       left: gs.endsAt - now,
-      puzzle: done ? null : { title: z.title, text: z.text, prompt: z.prompt, grid: z.grid || null },
+      puzzle: done ? null : { title: z.title, text: z.text, prompt: z.prompt, grid: z.grid || null, glyphs: z.glyphs || null },
+      // il finale usa codici di enigmi saltati: senza quei codici non si può fare, meglio dirlo
+      missing: done || !z.refs ? [] : z.refs.filter((title) => later.some((k) => gs.run[k].title === title)),
       frags: done ? [] : this.myFrags(gs, t, pid, i, ctx && ctx.P),
       hint: !done && gs.hintShown[t][i] ? z.hint : null,
       hintsLeft: gs.hintsLeft[t],
@@ -239,6 +262,14 @@ export default {
       back: cur !== null && cur !== undefined, mainIdx: gs.prog[t],
       other: gs.two ? gs.prog[t === 'A' ? 'B' : 'A'] : null,
     };
+  },
+
+  boardFlash(gs) {
+    if (gs.phase !== 'gioco' || !gs.fx) return null;
+    const t = gs.lastFxT === 'B' ? 'B' : 'A';
+    const f = gs.fx[t];
+    if (!f.n || f.kind !== 'ok') return null;
+    return { k: t + f.n, text: gs.two ? `${TEAM_NAMES[t]}: aperto!` : 'Aperto!', sub: f.title, tone: 'big', side: gs.two };
   },
 
   board(gs, ctx) {
@@ -306,6 +337,7 @@ export default {
         h('h1', { class: 'esc-card__title' }, z.title),
         h('p', { class: 'esc-card__text' }, z.text),
         h('p', { class: 'esc-card__prompt' }, z.prompt),
+        z.glyphs ? glyphsEl(z.glyphs) : null,
         z.grid ? gridEl(z.grid) : null,
         gs.hintShown.A[i] ? h('p', { class: 'esc-hint' }, h('strong', null, 'Aiuto: '), z.hint) : null),
       h('p', { class: 'note' }, `Gli indizi sono divisi tra i vostri telefoni. Aiuti rimasti: ${gs.hintsLeft.A}.${later.length ? ` Enigmi saltati da riprendere: ${later.length}, si riaprono dal telefono.` : ''}`),
@@ -346,7 +378,9 @@ export default {
         h('h2', { class: 'phone-title' }, v.puzzle.title),
         h('p', { class: 'hint' }, v.puzzle.text),
         h('p', { class: 'esc-pcard__prompt' }, v.puzzle.prompt),
+        v.puzzle.glyphs ? glyphsEl(v.puzzle.glyphs, true) : null,
         v.puzzle.grid ? gridEl(v.puzzle.grid, true) : null),
+      v.missing && v.missing.length ? h('p', { class: 'esc-hint', role: 'status' }, h('strong', null, 'Attenzione: '), `serve il codice di ${v.missing.map((t) => `«${t}»`).join(' e ')}, che avete saltato. Riprendetelo qui sotto.`) : null,
       h('div', { class: 'esc-frags' },
         h('p', { class: 'esc-frags__label' }, v.frags.length ? 'I tuoi indizi (leggili ad alta voce)' : 'Per questo enigma non hai indizi: aiuta gli altri a ragionare.'),
         v.frags.length ? h('ul', null, v.frags.map((f) => h('li', null, f))) : null),

@@ -493,6 +493,45 @@ button, input, select { font: inherit; color: inherit; }
 }
 .toast.is-on { transform: translate(-50%, 0); }
 
+/* ---------- giusto e sbagliato ----------
+   Sbagliato: scossone del cartone e bordi rossi. Giusto: un timbro tondo, con lo spessore
+   del cartone come i gettoni, che cade e preme; bordi verdi. Non si tocca e sparisce da solo. */
+.fx { position: fixed; inset: 0; z-index: 45; pointer-events: none; display: grid; place-items: center; }
+.fx--ok { --fx: #22C55E; }
+.fx--ko { --fx: #FF5A36; }
+.fx::before { content: ''; position: absolute; inset: 0; opacity: 0;
+  box-shadow: inset 0 0 0 5px var(--fx), inset 0 0 70px 6px color-mix(in srgb, var(--fx) 50%, transparent);
+  animation: fx-edge .9s ease-out forwards; }
+.fx__stamp { display: grid; place-items: center; width: clamp(92px, 26vmin, 140px); aspect-ratio: 1; border-radius: 50%;
+  background: #22C55E; color: #0B2A17; border: 4px solid #0B2A17;
+  box-shadow: 0 7px 0 #0B2A17, 0 18px 40px rgba(0, 0, 0, .28); opacity: 0;
+  animation: fx-stamp 1s cubic-bezier(.2, .9, .3, 1.25) forwards; }
+.fx__stamp path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: fx-tick .3s .14s ease-out forwards; }
+@keyframes fx-edge { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-stamp {
+  0% { opacity: 0; transform: translateY(-14px) scale(1.7) rotate(-22deg); }
+  16% { opacity: 1; transform: translateY(4px) scale(.92) rotate(-7deg); box-shadow: 0 2px 0 #0B2A17, 0 6px 14px rgba(0, 0, 0, .2); }
+  28% { transform: translateY(0) scale(1) rotate(-8deg); box-shadow: 0 7px 0 #0B2A17, 0 18px 40px rgba(0, 0, 0, .28); }
+  72% { opacity: 1; transform: rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-6px) rotate(-8deg); }
+}
+@keyframes fx-tick { to { stroke-dashoffset: 0; } }
+.fx-shake { animation: fx-shake .44s cubic-bezier(.36, .07, .19, .97); }
+/* durante lo scossone la pagina non deve allargarsi né far comparire la barra di scorrimento */
+html:has(.fx-shake, .fx-pop), body:has(.fx-shake, .fx-pop) { overflow-x: clip; }
+.fx-pop { animation: fx-pop .38s cubic-bezier(.3, .9, .3, 1.4); }
+@keyframes fx-shake { 12%, 88% { transform: translateX(-2px); } 24%, 76% { transform: translateX(5px); } 36%, 60% { transform: translateX(-9px) rotate(-.4deg); } 48% { transform: translateX(9px) rotate(.4deg); } }
+@keyframes fx-pop { 40% { transform: scale(1.018); } }
+@media (prefers-reduced-motion: reduce) {
+  /* niente movimento: solo i bordi colorati e il timbro che compare e sparisce */
+  .fx-shake, .fx-pop { animation: none !important; }
+  .fx::before { animation: fx-fade 1s linear forwards !important; animation-duration: 1s !important; }
+  .fx__stamp { animation: fx-fade 1s linear forwards !important; animation-duration: 1s !important; transform: rotate(-8deg); }
+  .fx__stamp path { animation: none !important; stroke-dashoffset: 0; }
+  @keyframes fx-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+@media (forced-colors: active) { .fx__stamp { border-color: CanvasText; } .fx::before { box-shadow: inset 0 0 0 5px Highlight; } }
+
 /* ---------- nevica, nevica ---------- */
 .snow { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; transition: opacity .9s ease; }
 .snow.is-out { opacity: 0; }
@@ -591,6 +630,21 @@ button, input, select { font: inherit; color: inherit; }
 .lgrid--small { border-spacing: 4px; margin-top: 12px; }
 .lgrid--small td { width: 2.3rem; height: 2.3rem; font-size: 1.2rem; border-radius: 8px; }
 .lgrid--small th { font-size: .85rem; }
+
+/* parola in simboli: tasselli di cartone con il numero sotto, per dirsi "il terzo è il triangolo" */
+.glyphs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; }
+.glyphs__c { display: grid; justify-items: center; gap: 4px; }
+.glyphs__s {
+  display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 12px;
+  font-family: ui-sans-serif, system-ui, 'Segoe UI Symbol', 'Apple Symbols', sans-serif; font-variant-emoji: text;
+  font-size: 2rem; line-height: 1; color: var(--card-ink);
+  background: color-mix(in srgb, var(--card-ink) 8%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--card-ink) 14%, transparent), 0 3px 0 color-mix(in srgb, var(--card-ink) 22%, transparent);
+}
+.glyphs__n { font-size: .85rem; font-weight: 700; color: var(--card-sub); font-variant-numeric: tabular-nums; }
+.glyphs--small { gap: 6px; margin-top: 12px; }
+.glyphs--small .glyphs__s { width: 2.5rem; height: 2.5rem; font-size: 1.45rem; border-radius: 9px; }
+.esc-frags li { font-variant-emoji: text; }
 
 /* ---------- Sincronia ---------- */
 .syncs { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }

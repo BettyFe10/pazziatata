@@ -26,6 +26,8 @@ Dieci storie (tre di Natale), ognuna in tre livelli:
 
 - Gli indizi di ogni enigma sono divisi tra i telefoni della squadra: bisogna parlarsi.
 - Numeri, codici, parole e ordine degli enigmi cambiano a ogni partita, quindi le storie si possono rigiocare.
+- 16 tipi di enigma. Quattro sono fatti apposta per giocare insieme: chi siede dove (ogni frase serve), parola in simboli con la chiave divisa, mappa con le mosse sparse tra i telefoni, bilancia con i pesi in catena. Il finale del Difficile cambia ricetta: somma, differenza o cifre prese da codici diversi.
+- Risposta giusta: timbro verde su tutti i telefoni della squadra e "Aperto!" sulla TV. Sbagliata: scossone e bordi rossi.
 - Si gioca tutti insieme contro il tempo, oppure in due squadre in gara sulla stessa storia.
 - Non serve preparare niente. Per il Difficile conviene avere carta e penna.
 - Le risposte non arrivano mai sui telefoni dei giocatori: le conosce solo il telefono madre.

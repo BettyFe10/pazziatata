@@ -201,6 +201,7 @@ export default {
       v.my = gs.answers[pid] ? gs.answers[pid].i : null;
       v.pts = gs.res.pts[pid] || 0;
       v.got = gs.res.newSlice.includes(pid);
+      if (v.my !== null) v.fx = { k: 'q' + gs.n, kind: v.my === gs.correct ? 'ok' : 'ko', msg: v.my === gs.correct ? 'Risposta giusta' : 'Risposta sbagliata' };
     }
     if (gs.phase === 'fine') {
       v.place = gs.podio.findIndex((g) => g.includes(pid)) + 1;

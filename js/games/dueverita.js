@@ -83,6 +83,9 @@ export default {
       myVote: gs.votes ? gs.votes[pid] : undefined,
       delta: gs.delta ? gs.delta[pid] || 0 : 0,
       total: gs.score[pid] || 0,
+      fx: gs.phase === 'svela' && gs.votes && Number.isInteger(gs.votes[pid])
+        ? (() => { const hit = !!(gs.shown[gs.votes[pid]] || {}).lie; return { k: 'v' + gs.author, kind: hit ? 'ok' : 'ko', msg: hit ? 'Hai scovato la bugia' : 'Non era la bugia' }; })()
+        : null,
     };
   },
 

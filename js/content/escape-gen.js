@@ -50,6 +50,8 @@ export function normAnswer(s) {
 }
 
 const ORD = ['prima', 'seconda', 'terza', 'quarta', 'quinta', 'sesta', 'settima', 'ottava'];
+// "la prima", ma "l'ottava"
+const laOrd = (i, up) => { const w = ORD[i] || `${i + 1}ª`; const a = /^[aeiou]/.test(w) ? 'l\'' : 'la '; return (up ? a[0].toUpperCase() + a.slice(1) : a) + w; };
 const ORDM = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -124,7 +126,7 @@ function cesare(r, L, p) {
     frags.push(`Di quanto? Un appunto: «${a} + ${b}».`);
   } else {
     shift = int(r, 4, 21);
-    const pos = int(r, 0, Math.min(word.length, ORD.length) - 1);
+    const pos = int(r, 0, Math.min(word.length, 7) - 1);
     frags.push('Le lettere sono tutte spostate dello stesso numero di posti, nell\'alfabeto inglese (26 lettere, ciclico).');
     frags.push(`Qualcuno, a matita, ha decifrato una sola lettera: la ${ORD[pos]} è ${word[pos]}.`);
   }
@@ -390,21 +392,60 @@ function orologio(r, L, p) {
 }
 
 /* ---------- 10. Finale (solo difficile) ----------
-   Somma i codici numerici di due enigmi già risolti. */
+   Usa i codici numerici di enigmi già risolti, ma non sempre allo stesso modo:
+   somma, differenza o cifre pescate da codici diversi. La ricetta è spezzata tra i telefoni:
+   ognuno ha un pezzo, nessuno sa da solo da dove prendere i numeri. */
 function finale(r, L, p, solvedNumeric) {
-  const [a, b] = shuffle(r, solvedNumeric).slice(0, 2);
+  const pool = shuffle(r, solvedNumeric);
+  const mode = pool.length >= 3 && r() < 0.4 ? 'cifre' : pick(r, ['somma', 'somma', 'differenza']);
+  if (mode === 'cifre') {
+    // tre cifre, ognuna da un codice diverso: «la prima cifra di A», «l'ultima di B»...
+    const src = pool.slice(0, 3);
+    const parts = src.map((x) => {
+      const digits = String(x.numeric);
+      const which = digits.length === 1 ? 0 : pick(r, [0, digits.length - 1]);
+      return { x, which, d: digits[which], last: which === digits.length - 1 && digits.length > 1 };
+    });
+    const code = parts.map((q) => q.d).join('');
+    const say = (q, k) => `Cifra ${ROMAN[k]}: ${q.last ? 'l\'ultima' : 'la prima'} cifra del codice di «${q.x.title}».`;
+    return {
+      prompt: `${p.lead} Il codice finale ha 3 cifre, prese dai codici che avete già trovato. Ognuno di voi ha la ricetta di una cifra; il taccuino sul telefono ha i codici.`,
+      frags: [...parts.map(say), p.frag],
+      answers: [code],
+      shown: code,
+      numeric: Number(code),
+      hint: `I codici che servono sono ${parts.map((q) => q.x.numeric).join(', ')}.`,
+      check: { mode, parts: parts.map((q) => ({ title: q.x.title, which: q.last ? 'last' : 'first' })), code },
+      refs: src.map((x) => x.title),
+    };
+  }
+  const [a, b] = pool.slice(0, 2);
+  // due codici uguali darebbero zero: lì meglio la somma
+  if (mode === 'differenza' && a.numeric !== b.numeric) {
+    const result = Math.abs(a.numeric - b.numeric);
+    return {
+      prompt: `${p.lead} Il codice finale è la differenza tra due codici già trovati: il più grande meno il più piccolo. Il taccuino sul telefono ha i codici.`,
+      frags: [`Primo numero: il codice di «${a.title}».`, `Secondo numero: il codice di «${b.title}».`, p.frag],
+      answers: [String(result)],
+      shown: String(result),
+      numeric: result,
+      hint: `Sono ${Math.max(a.numeric, b.numeric)} e ${Math.min(a.numeric, b.numeric)}.`,
+      check: { mode, a: a.title, b: b.title },
+      refs: [a.title, b.title],
+    };
+  }
   const result = a.numeric + b.numeric;
   return {
-    prompt: `${p.lead} Il codice finale è la somma dei codici di due enigmi già risolti: «${a.title}» e «${b.title}». Il taccuino sul telefono li ha segnati.`,
-    frags: [p.frag],
+    prompt: `${p.lead} Il codice finale è la somma di due codici già trovati. Il taccuino sul telefono ha i codici.`,
+    frags: [`Primo numero: il codice di «${a.title}».`, `Secondo numero: il codice di «${b.title}».`, p.frag],
     answers: [String(result)],
     shown: String(result),
     numeric: result,
     hint: `Sono ${a.numeric} e ${b.numeric}.`,
-    check: { a: a.numeric, b: b.numeric },
+    check: { mode, a: a.title, b: b.title },
+    refs: [a.title, b.title],
   };
 }
-
 
 /* ---------- 11. Griglia di lettere ----------
    Sullo schermo c'è una griglia; ognuno ha le coordinate di alcune lettere. */
@@ -419,7 +460,7 @@ function griglia(r, L, p) {
   const coord = (c) => `${ROWS[Math.floor(c / size)]}${(c % size) + 1}`;
   const frags = word.split('').map((ch, i) => (L === 3
     ? `Lettera ${ROMAN[i]}: riga ${ROWS[Math.floor(cells[i] / size)]}, colonna ${(cells[i] % size) + 1}.`
-    : `La ${ORD[i] || (i + 1) + 'ª'} lettera è nella casella ${coord(cells[i])}.`));
+    : `${laOrd(i, true)} lettera è nella casella ${coord(cells[i])}.`));
   const rows = Array.from({ length: size }, (_, y) => grid.slice(y * size, y * size + size).join(''));
   return {
     prompt: `${p.lead} Righe da A a ${ROWS[size - 1]} dall'alto, colonne da 1 a ${size} da sinistra. ${word.length} lettere.`,
@@ -477,8 +518,273 @@ function bugiardo(r, L, p) {
   throw new Error('bugiardo: nessuna combinazione univoca');
 }
 
-const GEN = { cifre, cesare, anagramma, conti, sequenza, indovinello, ordine, nascosta, orologio, finale, griglia, bugiardo };
-export const NUMERIC_TYPES = ['cifre', 'conti', 'sequenza', 'orologio'];
+/* ---------- 13. Chi siede dove ----------
+   Alcune persone sedute in fila. Ogni telefono ha una sola frase su chi sta accanto a chi:
+   solo mettendole tutte insieme la fila è una sola. Le frasi superflue vengono tolte,
+   quindi ognuna serve davvero (verificato a forza bruta su tutte le file possibili). */
+function perms(n) {
+  if (n === 1) return [[0]];
+  const out = [];
+  for (const q of perms(n - 1)) for (let i = 0; i <= q.length; i++) out.push([...q.slice(0, i), n - 1, ...q.slice(i)]);
+  return out;
+}
+// vale per la fila "seat" (seat[persona] = posto, da 0)
+export function postiTrue(c, seat, n) {
+  const a = seat[c.i];
+  const b = c.j !== undefined ? seat[c.j] : null;
+  switch (c.k) {
+    case 'left': return b - a === 1;
+    case 'adj': return Math.abs(a - b) === 1;
+    case 'notadj': return Math.abs(a - b) !== 1;
+    case 'before': return b - a > 1;
+    case 'end': return a === 0 || a === n - 1;
+    case 'notend': return a !== 0 && a !== n - 1;
+    case 'at': return a === c.s;
+    case 'notat': return a !== c.s;
+    default: return false;
+  }
+}
+function posti(r, L, p) {
+  const n = L === 1 ? 3 : L === 2 ? 4 : 5;
+  const all = perms(n).map((q) => { const seat = []; q.forEach((pi, s) => { seat[pi] = s; }); return seat; });
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const people = shuffle(r, p.people).slice(0, n);
+    const seat = all[int(r, 0, all.length - 1)];
+    const cands = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        if (seat[j] - seat[i] === 1) cands.push({ k: 'left', i, j });
+        if (seat[i] < seat[j] && seat[j] - seat[i] > 1) cands.push({ k: 'before', i, j });
+        if (i < j) cands.push({ k: Math.abs(seat[i] - seat[j]) === 1 ? 'adj' : 'notadj', i, j });
+      }
+      cands.push({ k: seat[i] === 0 || seat[i] === n - 1 ? 'end' : 'notend', i });
+      if (L < 3) cands.push({ k: 'at', i, s: seat[i] });
+      cands.push({ k: 'notat', i, s: (seat[i] + int(r, 1, n - 1)) % n });
+    }
+    const left = (clues) => all.filter((st) => clues.every((c) => postiTrue(c, st, n)));
+    const clues = [];
+    for (const c of shuffle(r, cands)) {
+      if (left(clues).length === 1) break;
+      if (left([...clues, c]).length < left(clues).length) clues.push(c);
+    }
+    if (left(clues).length !== 1) continue;
+    // si tolgono le frasi che non servono: ognuna deve essere necessaria
+    for (const c of shuffle(r, clues.slice())) {
+      const rest = clues.filter((x) => x !== c);
+      if (left(rest).length === 1) clues.splice(clues.indexOf(c), 1);
+    }
+    if (clues.length < (L === 1 ? 2 : L === 2 ? 3 : 4) || clues.length > 7) continue;
+    const nm = (i, up) => (up ? cap(people[i]) : people[i]);
+    // "a sinistra di il custode" non si dice: di + articolo diventa del, della, dell'...
+    const di = (i) => {
+      const w = people[i];
+      const m = /^(il|lo|la|l'|i|gli|le) (.*)$/.exec(w) || /^(l')(.*)$/.exec(w);
+      if (!m) return `di ${w}`;
+      return ({ il: 'del ', lo: 'dello ', la: 'della ', "l'": "dell'", i: 'dei ', gli: 'degli ', le: 'delle ' })[m[1]] + m[2];
+    };
+    const say = (c) => ({
+      left: `${nm(c.i, 1)} sta subito a sinistra ${di(c.j)}.`,
+      before: `${nm(c.i, 1)} sta più a sinistra ${di(c.j)}, ma non accanto.`,
+      adj: `${nm(c.i, 1)} e ${nm(c.j)} sono seduti vicini.`,
+      notadj: `${nm(c.i, 1)} e ${nm(c.j)} non sono vicini.`,
+      end: `${nm(c.i, 1)} sta a un'estremità della fila.`,
+      notend: `${nm(c.i, 1)} non sta alle estremità.`,
+      at: `${nm(c.i, 1)} sta al posto ${c.s + 1}.`,
+      notat: `${nm(c.i, 1)} non sta al posto ${c.s + 1}.`,
+    })[c.k];
+    const target = int(r, 0, n - 1);
+    const holder = seat.indexOf(target);
+    return {
+      prompt: `${p.lead} ${cap(people.join(', '))}: sono seduti in fila ${p.where}, ${n} posti numerati da 1 a ${n} da sinistra. Chi sta al posto ${target + 1}? Scrivete il nome.`,
+      frags: clues.map(say),
+      answers: nameForms(people[holder]),
+      shown: cap(people[holder]),
+      numeric: null,
+      hint: `Al posto 1 c'è ${people[seat.indexOf(0)]}.`,
+      check: { people, n, clues, target, holder },
+    };
+  }
+  throw new Error('posti: nessuna fila univoca');
+}
+
+/* ---------- 14. Simboli ----------
+   Sullo schermo una parola scritta con simboli. La chiave è spezzata tra i telefoni,
+   con qualche simbolo in più che non serve. Nel difficile alcune lettere vanno ricavate
+   da altre ("viene due lettere dopo quella di ▲"): solo lettere che hanno lo stesso
+   ordine nell'alfabeto italiano e in quello inglese, così non c'è da discutere su J, K, W, X, Y. */
+export const GLYPHS = ['●', '■', '▲', '◆', '★', '○', '□', '△', '◇', '☆', '▼', '◐', '✚', '✱'];
+const FOREIGN = 'JKWXY';
+function simboli(r, L, p) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const word = pick(r, p.words);
+    const letters = [...new Set(word.split(''))];
+    const direct = new Set(letters);
+    const rels = [];
+    if (L === 3) {
+      // da due a tre lettere della parola si ricavano contando nell'alfabeto
+      for (const c of shuffle(r, letters).slice(0, Math.min(3, letters.length - 1))) {
+        const k = int(r, 1, 3);
+        const bi = AZ.indexOf(c) - k;
+        if (bi < 0) continue;
+        const span = AZ.slice(bi, AZ.indexOf(c) + 1);
+        if ([...span].some((x) => FOREIGN.includes(x))) continue;
+        const base = AZ[bi];
+        if (rels.some((x) => x.c === base) || rels.some((x) => x.base === c)) continue;
+        direct.delete(c);
+        direct.add(base);
+        rels.push({ c, base, k });
+      }
+      if (rels.length < 2) continue;
+    }
+    const decoyN = L === 1 ? 0 : 2;
+    const pool = shuffle(r, AZ.split('').filter((x) => !direct.has(x) && !letters.includes(x) && !FOREIGN.includes(x)));
+    const decoys = pool.slice(0, decoyN);
+    const keys = [...new Set([...direct, ...rels.map((x) => x.c), ...decoys])];
+    if (keys.length > GLYPHS.length) continue;
+    const g = shuffle(r, GLYPHS);
+    const sym = {};
+    keys.forEach((c, i) => { sym[c] = g[i]; });
+    const enc = word.split('').map((c) => sym[c]);
+    const frags = [];
+    for (const c of keys) if (direct.has(c) || decoys.includes(c)) frags.push(`${sym[c]} vale ${c}.`);
+    for (const x of rels) frags.push(`${sym[x.c]} è la lettera che viene ${x.k === 1 ? 'subito dopo' : `${x.k} lettere dopo`} quella di ${sym[x.base]}.`);
+    return {
+      prompt: `${p.lead} ${word.length} simboli, una parola. Ognuno di voi ha un pezzo della chiave.`,
+      glyphs: enc,
+      frags: shuffle(r, frags),
+      answers: [word],
+      shown: word,
+      numeric: null,
+      hint: `La parola inizia con ${word.slice(0, 2)}.`,
+      check: { enc, sym, rels },
+    };
+  }
+  throw new Error('simboli: nessuna chiave');
+}
+
+/* ---------- 15. La mappa ----------
+   Sullo schermo una griglia di lettere. Si parte da una casella e si fanno le mosse in ordine;
+   le mosse sono sparse tra i telefoni, quindi bisogna chiamarle a voce una dopo l'altra.
+   Dove ci si ferma dopo ogni mossa c'è una lettera della parola. */
+const MOVES = [[-1, 0, 'in su'], [1, 0, 'in giù'], [0, -1, 'a sinistra'], [0, 1, 'a destra']];
+function mappa(r, L, p) {
+  const size = L === 3 ? 6 : 5;
+  const maxLen = L === 1 ? 5 : L === 2 ? 6 : 7;
+  const words = p.words.filter((w) => w.length >= 4 && w.length <= maxLen);
+  const coord = (c) => `${ROWS[Math.floor(c / size)]}${(c % size) + 1}`;
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const word = pick(r, words.length ? words : p.words.slice(0, 1));
+    const start = int(r, 0, size * size - 1);
+    let cur = start;
+    const used = new Set([start]);
+    const moves = [];
+    let ok = true;
+    for (let i = 0; i < word.length; i++) {
+      const opts = [];
+      for (const [dr, dc, label] of MOVES) {
+        for (let k = 1; k <= size - 1; k++) {
+          const y = Math.floor(cur / size) + dr * k;
+          const x = (cur % size) + dc * k;
+          if (y < 0 || y >= size || x < 0 || x >= size) break;
+          const to = y * size + x;
+          if (!used.has(to)) opts.push({ to, k, label, dr, dc });
+        }
+      }
+      if (!opts.length) { ok = false; break; }
+      const m = pick(r, opts);
+      moves.push(m);
+      used.add(m.to);
+      cur = m.to;
+    }
+    if (!ok) continue;
+    const grid = Array.from({ length: size * size }, () => AZ[int(r, 0, 25)]);
+    moves.forEach((m, i) => { grid[m.to] = word[i]; });
+    const frags = moves.map((m, i) => `Mossa ${ROMAN[i]}: ${m.k} ${m.k === 1 ? 'casella' : 'caselle'} ${m.label}.`);
+    if (L === 3) {
+      // una mossa si ricava da un'altra: stessa lunghezza, direzione diversa
+      const i = moves.findIndex((m, k) => k > 0 && moves.slice(0, k).some((o) => o.k === m.k && o.label !== m.label));
+      if (i > 0) {
+        const j = moves.slice(0, i).findIndex((o) => o.k === moves[i].k && o.label !== moves[i].label);
+        frags[i] = `Mossa ${ROMAN[i]}: tante caselle quante la mossa ${ROMAN[j]}, ma ${moves[i].label}.`;
+      }
+    }
+    const rows = Array.from({ length: size }, (_, y) => grid.slice(y * size, y * size + size).join(''));
+    return {
+      prompt: `${p.lead} Partite dalla casella ${coord(start)}: righe da A a ${ROWS[size - 1]} dall'alto, colonne da 1 a ${size} da sinistra, "in su" è verso la riga A. Fate le ${word.length} mosse in ordine: dove vi fermate ogni volta c'è una lettera della parola.`,
+      grid: rows,
+      frags: shuffle(r, frags),
+      answers: [word],
+      shown: word,
+      numeric: null,
+      hint: `La prima mossa porta alla casella ${coord(moves[0].to)}, la parola inizia con ${word.slice(0, 2)}.`,
+      check: { start, size, moves: moves.map((m) => ({ to: m.to, k: m.k, label: m.label })) },
+    };
+  }
+  throw new Error('mappa: nessun percorso');
+}
+
+/* ---------- 16. La bilancia ----------
+   Oggetti uguali di colori diversi. Ogni telefono ha un confronto ("la rossa pesa il doppio
+   della blu"): solo mettendoli in catena si arriva al peso chiesto. Nel difficile non si
+   conosce nessun peso, solo il totale: si scrive tutto partendo da un oggetto e si ricava. */
+const COLORI = ['rossa', 'blu', 'verde', 'gialla', 'nera', 'bianca', 'viola', 'grigia'];
+function bilancia(r, L, p) {
+  const n = L === 1 ? 3 : 4;
+  const unit = p.unit || 'chili';
+  const un = (k) => (k === 1 ? ({ chili: 'chilo', etti: 'etto', grammi: 'grammo' })[unit] || unit : unit);
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const cols = shuffle(r, COLORI).slice(0, n);
+    const la = (i) => `la ${p.box} ${cols[i]}`;
+    const della = (i) => `della ${p.box} ${cols[i]}`;
+    const ex = [[1, 0]]; // peso = a*x + b
+    const rels = [];
+    for (let i = 1; i < n; i++) {
+      const kinds = ['dbl', 'plus', 'minus'];
+      if (i >= 2) kinds.push('sum', 'sum');
+      if (L > 1) kinds.push('tri');
+      const kind = pick(r, kinds);
+      const j = int(r, 0, i - 1);
+      let w;
+      let rel;
+      if (kind === 'dbl' || kind === 'tri') { const m = kind === 'dbl' ? 2 : 3; w = [ex[j][0] * m, ex[j][1] * m]; rel = { kind, i, j }; }
+      else if (kind === 'plus' || kind === 'minus') { const k = int(r, 1, 6); w = [ex[j][0], ex[j][1] + (kind === 'plus' ? k : -k)]; rel = { kind, i, j, k }; }
+      else { let q = int(r, 0, i - 1); if (q === j) q = (q + 1) % i; if (q === j) continue; w = [ex[j][0] + ex[q][0], ex[j][1] + ex[q][1]]; rel = { kind, i, j, q }; }
+      ex.push(w);
+      rels.push(rel);
+    }
+    if (rels.length !== n - 1) continue;
+    const x = int(r, 2, 9);
+    const wt = ex.map(([a, b]) => a * x + b);
+    if (wt.some((v) => v < 1 || v > 60) || new Set(wt).size !== n) continue;
+    const say = (c) => ({
+      dbl: `${cap(la(c.i))} pesa il doppio ${della(c.j)}.`,
+      tri: `${cap(la(c.i))} pesa il triplo ${della(c.j)}.`,
+      plus: `${cap(la(c.i))} pesa ${c.k} ${un(c.k)} più ${della(c.j)}.`,
+      minus: `${cap(la(c.i))} pesa ${c.k} ${un(c.k)} meno ${della(c.j)}.`,
+      sum: `${cap(la(c.i))} pesa quanto ${la(c.j)} e ${la(c.q)} insieme.`,
+    })[c.kind];
+    const frags = rels.map(say);
+    const total = wt.reduce((s, v) => s + v, 0);
+    if (L === 3) frags.push(`Tutte insieme pesano ${total} ${un(total)}.`);
+    else frags.push(`${cap(la(0))} pesa ${x} ${un(x)}.`);
+    // si chiede l'ultima della catena, o un'altra che non sia la base
+    const target = L === 3 ? int(r, 0, n - 1) : n - 1;
+    return {
+      prompt: `${p.lead} ${cap(p.boxes)} ${cols.join(', ')}. Quanto pesa ${la(target)}? Scrivete solo il numero (in ${unit}).`,
+      frags: shuffle(r, frags),
+      answers: [String(wt[target])],
+      shown: String(wt[target]),
+      numeric: wt[target],
+      hint: L === 3 ? `Chiamate x il peso ${della(0)} e scrivete gli altri partendo da x: il totale vi dà x. ${cap(la(0))} pesa ${x}.` : `${cap(la(rels[0].i))} pesa ${wt[rels[0].i]} ${un(wt[rels[0].i])}.`,
+      check: { cols, ex, x, wt, target, unit, box: p.box },
+    };
+  }
+  throw new Error('bilancia: nessuna catena');
+}
+
+const GEN = { cifre, cesare, anagramma, conti, sequenza, indovinello, ordine, nascosta, orologio, finale, griglia, bugiardo, posti, simboli, mappa, bilancia };
+export const NUMERIC_TYPES = ['cifre', 'conti', 'sequenza', 'orologio', 'bilancia'];
 
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 

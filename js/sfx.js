@@ -88,6 +88,8 @@ const SOUNDS = {
   boom: (t) => { noise(t, 0.6, { hp: 60, vol: 1 }); tone(90, t, 0.5, { to: 40, vol: 0.8 }); },
   drum: (t) => noise(t, 1.1, { hp: 300, vol: 0.5, trem: 18 }),
   tick: (t) => tone(1800, t, 0.03, { type: 'square', vol: 0.12 }),
+  yes: (t) => { tone(784, t, 0.09, { type: 'triangle', vol: 0.4 }); tone(1175, t + 0.08, 0.16, { type: 'triangle', vol: 0.4 }); },
+  no: (t) => { tone(208, t, 0.09, { type: 'square', vol: 0.12 }); tone(196, t + 0.12, 0.14, { type: 'square', vol: 0.12 }); },
 };
 
 export function play(name, delay = 0) {

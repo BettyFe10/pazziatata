@@ -108,6 +108,9 @@ export default {
       options: gs.phase === 'vota' ? gs.options.filter((o) => !o.authors.includes(pid)).map((o) => ({ id: o.id, text: o.text })) : [],
       myVote: gs.votes[pid] || null,
       truth: gs.phase === 'risultato' ? fact.a : null,
+      fx: gs.phase === 'risultato' && gs.votes[pid]
+        ? (() => { const o = gs.options.find((x) => x.id === gs.votes[pid]); const hit = !!(o && o.truth); return { k: 'r' + gs.round, kind: hit ? 'ok' : 'ko', msg: hit ? 'Hai trovato la verità' : 'Ci sei cascato' }; })()
+        : null,
       delta: gs.delta[pid] || 0,
       total: gs.score[pid] || 0,
     };
