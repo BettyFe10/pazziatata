@@ -32,7 +32,7 @@ export default {
   name: 'Doppia Domanda',
   blurb: 'Uno di voi ha risposto a un\'altra domanda. E non lo sa.',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'Ognuno risponde in segreto alla domanda sul suo telefono.',
     'Uno di voi ha ricevuto una domanda diversa, e non lo sa finché non vede quella vera sullo schermo.',

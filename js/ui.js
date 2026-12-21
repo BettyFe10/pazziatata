@@ -41,10 +41,19 @@ export const TOKEN_COLORS = [
   { bg: '#E8E4F8', fg: '#140F2E' },
   { bg: '#FF9F1C', fg: '#140F2E' },
   { bg: '#5B6878', fg: '#FFFFFF' },
+  // dal tredicesimo al ventesimo: scelti per non confondersi con i primi dodici
+  { bg: '#C2185B', fg: '#FFFFFF' },
+  { bg: '#2E7D32', fg: '#FFFFFF' },
+  { bg: '#F4D9A0', fg: '#140F2E' },
+  { bg: '#0B3D91', fg: '#FFFFFF' },
+  { bg: '#B8C1FF', fg: '#140F2E' },
+  { bg: '#7FDBCA', fg: '#140F2E' },
+  { bg: '#B71C1C', fg: '#FFFFFF' },
+  { bg: '#556B2F', fg: '#FFFFFF' },
 ];
 
 // Faccine da scegliere al posto delle iniziali. Elenco fisso: il tavolo accetta solo un numero di questa lista.
-export const AVATAR = ['🦊', '🐙', '🦄', '🐸', '🐼', '🦁', '🐧', '🐢', '🌶️', '🍕', '🍋', '🎸', '🚀', '👑', '🎩', '🌵', '🐝', '🍩'];
+export const AVATAR = ['🦊', '🐙', '🦄', '🐸', '🐼', '🦁', '🐧', '🐢', '🌶️', '🍕', '🍋', '🎸', '🚀', '👑', '🎩', '🌵', '🐝', '🍩', '🐳', '🦉', '🍉', '🎈'];
 export const validAv = (x) => (Number.isInteger(x) && x >= 0 && x < AVATAR.length ? x : null);
 
 export function initials(name) {

@@ -53,7 +53,8 @@ for (const f of files) {
   const sh = shapeOf(src);
   ends[g.id] = 0;
   for (let n = 0; n < N; n++) {
-    const count = Math.max(g.min || 2, Math.min(g.max || 8, (g.min || 2) + Math.floor(Math.random() * 5)));
+    // una partita su quattro al massimo dei giocatori (20 per quasi tutti): il caso peggiore va provato
+    const count = n % 4 === 0 ? (g.max || 8) : Math.max(g.min || 2, Math.min(g.max || 8, (g.min || 2) + Math.floor(Math.random() * 5)));
     const ids = Array.from({ length: count }, (_, i) => 'p' + i);
     const s = {};
     for (const st of g.settings || []) s[st.key] = pick(st.options)[0]; // l'app passa solo valori tra le opzioni

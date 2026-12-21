@@ -59,7 +59,7 @@ export default {
   name: 'Cinque',
   blurb: 'Cartella di carte napoletane: centro, tris, angoli, croce, cinquina, e vince chi fa due file.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'Ognuno ha sul telefono una cartella di 25 carte napoletane, tutte diverse.',

@@ -29,7 +29,7 @@ export default {
   name: 'Mimo',
   blurb: 'Solo chi mima vede cosa mimare. Niente parole, solo gesti.',
   min: 4,
-  max: 16,
+  max: 20,
   rules: [
     'Due squadre. A turno uno di voi vede sul telefono cosa mimare e lo fa indovinare alla sua squadra.',
     'Niente parole e niente suoni: solo gesti. Si può indicare la gente e le cose nella stanza.',

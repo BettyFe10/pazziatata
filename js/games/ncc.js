@@ -57,7 +57,7 @@ export default {
   name: 'Nomi, cose, città',
   blurb: 'Il classico con carta e penna, ma la penna è il telefono.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'Esce una lettera. Ognuno scrive sul telefono una parola per ogni colonna: un nome, una cosa, una città e così via.',

@@ -33,7 +33,7 @@ export default {
   name: 'Due verità e una bugia',
   blurb: 'Tre frasi su di te, una è falsa. Quanto ti conoscono davvero?',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'Ognuno scrive tre frasi su di sé: due vere e una bugia. Segna qual è la bugia.',
     'A turno le tre frasi di qualcuno compaiono sullo schermo, mescolate. Chi le ha scritte può raccontare, ma non svelare.',

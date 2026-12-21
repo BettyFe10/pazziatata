@@ -25,7 +25,7 @@ export default {
   blurb: 'Il classico, con le carte che arrivano sul telefono di chi tocca.',
   min: 2,
   duo: true,
-  max: 16,
+  max: 20,
   rules: [
     'A turno, chi tocca sceglie dal telefono: obbligo o verità.',
     'La carta compare sullo schermo per tutti. Si può cambiare carta una sola volta per turno.',

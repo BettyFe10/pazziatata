@@ -55,7 +55,7 @@ export default {
   name: 'Asso che fugge',
   blurb: 'Una carta a testa: chi resta con la più bassa perde una vita. Il Re blocca, il Cavallo fa saltare.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'Ognuno riceve una carta coperta, che vede solo sul suo telefono. L\'asso è la più bassa, il re la più alta.',

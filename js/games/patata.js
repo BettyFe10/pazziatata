@@ -29,7 +29,7 @@ export default {
   name: 'Patata bollente',
   blurb: 'Rispondi e passala, prima che scoppi in mano a te.',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'La patata compare sul telefono di qualcuno, insieme a una richiesta: per esempio "un frutto".',
     'Chi ce l\'ha dice ad alta voce una risposta che nessuno ha ancora detto, poi tocca il nome di chi la riceve.',

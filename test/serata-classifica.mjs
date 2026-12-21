@@ -3,7 +3,7 @@ import fs from 'fs';
 const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const fn = src.slice(src.indexOf('function classifica(gid, gs) {'), src.indexOf('// Una stanza aperta in due schede'));
 const classifica = new Function(fn + '; return classifica;')();
-const games = ['tombola','spicchi','botta','perfido','cinque','settemezzo','asso','briscola','escape','storie','ncc','lupi','impostore','mimo','patata','doppia','bugiardi','onda','vietato','chidinoi','obbligo','dueverita','sincronia','dadi','codice','navale','telepatia'];
+const games = ['tombola','spicchi','botta','perfido','cinque','settemezzo','asso','briscola','escape','storie','ncc','lupi','impostore','mimo','patata','doppia','bugiardi','onda','vietato','chidinoi','obbligo','dueverita','sincronia','codice','navale','maledizione'];
 for (const id of games) {
   const g = (await import(new URL('../js/games/' + id + '.js', import.meta.url))).default;
   const ids = ['a','b','c','d','e'].slice(0, Math.max(g.min || 2, 3)).slice(0, g.max || 5);

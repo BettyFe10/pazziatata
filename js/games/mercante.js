@@ -152,7 +152,7 @@ export default {
   name: 'Mercante in fiera',
   blurb: 'Uno fa il Mercante e conduce l\'asta a voce. Si comprano carte con le fiches e si spera che non escano.',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'Uno di voi fa il Mercante: parla, scherza e mette all\'asta le carte. Sul suo telefono trova le battute da dire.',
     'Gli altri partono con le stesse fiches e rilanciano dal telefono. Allo scadere il Mercante dice "Aggiudicato!".',

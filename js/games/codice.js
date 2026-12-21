@@ -77,7 +77,7 @@ export default {
   name: 'Codice segreto',
   blurb: 'Ognuno nasconde un codice di 4 colori. Chi scopre prima quello dell\'altro?',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   coppia: true,
   rules: [

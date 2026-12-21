@@ -195,7 +195,7 @@ export default {
   name: 'Tombola',
   blurb: 'Quella di Natale: ti scegli le cartelle, ti segni i numeri con la nocciolina, e la smorfia esce sulla TV.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'Prima si scelgono le cartelle sul telefono, e il segnalino: nocciolina, scorza di mandarino o fagiolo.',

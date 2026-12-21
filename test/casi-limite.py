@@ -46,12 +46,12 @@ with sync_playwright() as p:
     # 3) stanza piena e giocatore tolto
     ctx=br.new_context(); code='PIENAX'
     h=ctx.new_page(); h.set_viewport_size({'width':1440,'height':860}); h.on('pageerror',lambda e: errs.append('h '+str(e))); h.goto(B+f'?host={code}&net=local&k=amici'); time.sleep(.6)
-    pls=[player(ctx,code,i,f'G{i}') for i in range(17)]
+    pls=[player(ctx,code,i,f'G{i}') for i in range(21)]
     time.sleep(.6)
     n=len([x for x in S(h,code)['players'] if not x.get('removed')])
-    ok(n==16, f'stanza piena a 16 (sono {n})')
-    t17=pls[16].locator('#app').inner_text()
-    ok('pien' in t17.lower(), 'il diciassettesimo legge che è piena: '+t17[:60].replace('\n',' / '))
+    ok(n==20, f'stanza piena a 20 (sono {n})')
+    t17=pls[20].locator('#app').inner_text()
+    ok('pien' in t17.lower(), 'il ventunesimo legge che è piena: '+t17[:60].replace('\n',' / '))
     h.locator('[aria-label="Togli G2"]').click(); time.sleep(.6)
     print('   tolti:', [x['name'] for x in S(h,code)['players'] if x.get('removed')])
     pls[2].reload(); time.sleep(1.5)

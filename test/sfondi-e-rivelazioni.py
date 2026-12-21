@@ -5,7 +5,7 @@ errs=[]
 def S(h,c): return json.loads(h.evaluate(f"localStorage.getItem('sgx-host-{c}')"))
 with sync_playwright() as p:
     br=p.chromium.launch()
-    for gid,title,n in [('chidinoi','Chi di noi',4),('impostore','Impostore',4),('navale','Battaglia navale',2),('obbligo','Obbligo',3),('tombola','Tombola',2),('dadi','Dadi',2),('storie','Storie',2),('onda','Onda',4)]:
+    for gid,title,n in [('chidinoi','Chi di noi',4),('impostore','Impostore',4),('navale','Battaglia navale',2),('obbligo','Obbligo',3),('tombola','Tombola',2),('Dadi',2),('storie','Storie',2),('onda','Onda',4)]:
         code=('BG'+gid.upper()+'XXXX')[:6]
         ctx=br.new_context(color_scheme='dark')
         h=ctx.new_page(); h.set_viewport_size({'width':1600,'height':900}); h.on('pageerror',lambda e: errs.append(gid+str(e)))

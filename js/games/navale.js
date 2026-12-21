@@ -45,7 +45,7 @@ export default {
   name: 'Battaglia navale',
   blurb: 'Il classico, ma le flotte stanno nascoste sui telefoni: niente fogli da coprire.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   coppia: true,
   rules: [

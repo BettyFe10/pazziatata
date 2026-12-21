@@ -116,7 +116,7 @@ const isDenied = (err) => !!err && /permission/i.test(String(err.code || err.mes
 
 /* ---------------- HOST ---------------- */
 
-export function createHostNet(code, key, resume, { onReady, onConnect, onData, onClose, onError }) {
+export function createHostNet(code, key, resume, { onReady, onConnect, onData, onClose, onError, onStatus }) {
   const room = `r/${code}`;
   const base = `${room}/x`;
   const conns = new Map();
@@ -152,6 +152,23 @@ export function createHostNet(code, key, resume, { onReady, onConnect, onData, o
     return 'key';
   }
 
+  // (Ri)prende la stanza e dice ai telefoni che il tavolo c'è. Serve all'inizio, ma anche dopo:
+  // se il tablet dorme, perde la rete o la stanza viene cancellata da un'altra scheda, il tavolo
+  // continuava a mostrare "Stanza aperta" mentre i telefoni non entravano più.
+  let fixing = null;
+  let heal = () => {};
+  function ensure() {
+    if (fixing) return fixing;
+    fixing = (async () => {
+      const r = await claim();
+      if (r !== 'ok') { if (r !== 'network') onError && onError({ type: r }); return false; }
+      try { await bus.set(`${base}/h`, { on: true, at: Date.now() }); } catch (err) { return false; }
+      bus.onDisconnectRemove(`${base}/h/on`);
+      return true;
+    })().finally(() => { fixing = null; });
+    return fixing;
+  }
+
   getBus().then(async (b) => {
     bus = b;
     if (dead) return;
@@ -164,23 +181,58 @@ export function createHostNet(code, key, resume, { onReady, onConnect, onData, o
       return;
     }
     bus.onDisconnectRemove(`${base}/h/on`);
+    let first = true;
     offs.push(bus.onConnected((ok) => {
-      if (ok && !dead) { bus.set(`${base}/h/on`, true).catch(() => {}); bus.onDisconnectRemove(`${base}/h/on`); }
+      if (dead) return;
+      if (first) { first = false; if (ok) return; }
+      if (!ok) { onStatus && onStatus('offline'); return; }
+      heal();
     }));
-    offs.push(bus.onChildAdded(`${base}/u`, (id, m) => {
-      bus.remove(`${base}/u/${id}`).catch(() => {});
-      if (!m || !m.f || typeof m.j !== 'string') return;
-      let data;
-      try { data = JSON.parse(m.j); } catch (e) { return; }
-      onData && onData(conn(m.f), data);
-    }));
-    offs.push(bus.onChildRemoved(`${base}/p`, (uid) => {
-      const c = conns.get(uid);
-      if (!c) return;
-      conns.delete(uid);
-      bus.remove(`${base}/d/${uid}`).catch(() => {});
-      onClose && onClose(c);
-    }));
+    // ogni 30 secondi: la stanza è ancora mia? (una lettura sola, costa niente)
+    const health = setInterval(async () => {
+      if (dead) return;
+      let owner = null;
+      try { owner = await bus.get(`${room}/o`); } catch (e) { owner = null; }
+      if (owner !== bus.uid) heal();
+    }, 30000);
+    offs.push(() => clearInterval(health));
+    // Le due "cassette" del tavolo: messaggi dai telefoni e presenze. Se la stanza sparisce,
+    // Firebase annulla questi ascolti: dopo averla ripresa vanno riaperti, se no il tavolo è sordo.
+    let ears = [];
+    const listen = () => {
+      ears.forEach((f) => f());
+      ears = [
+        bus.onChildAdded(`${base}/u`, (id, m) => {
+          bus.remove(`${base}/u/${id}`).catch(() => {});
+          if (!m || !m.f || typeof m.j !== 'string') return;
+          let data;
+          try { data = JSON.parse(m.j); } catch (e) { return; }
+          onData && onData(conn(m.f), data);
+        }, () => heal()),
+        bus.onChildRemoved(`${base}/p`, (uid) => {
+          const c = conns.get(uid);
+          if (!c) return;
+          conns.delete(uid);
+          bus.remove(`${base}/d/${uid}`).catch(() => {});
+          onClose && onClose(c);
+        }, () => {}),
+      ];
+    };
+    offs.push(() => ears.forEach((f) => f()));
+    listen();
+    let healT = null;
+    heal = () => {
+      if (dead || healT) return;
+      onStatus && onStatus('offline');
+      healT = setTimeout(async () => {
+        healT = null;
+        const fine = await ensure();
+        if (dead) return;
+        if (fine) listen();
+        onStatus && onStatus(fine ? 'online' : 'offline');
+        if (!fine) heal();
+      }, 1500);
+    };
     onReady && onReady();
   }).catch((err) => onError && onError({ type: (err && err.type) || 'network' }));
 

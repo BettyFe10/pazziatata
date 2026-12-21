@@ -119,7 +119,7 @@ export default {
   name: 'La laurea',
   blurb: 'Il quiz a sei materie: rispondete tutti insieme, passate gli esami e laureatevi.',
   min: 1,
-  max: 16,
+  max: 20,
   coppia: true,
   rules: [
     'La ruota sceglie una materia e la domanda arriva su tutti i telefoni, con quattro risposte.',

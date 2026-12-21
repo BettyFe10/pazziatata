@@ -1,6 +1,6 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
-import { SCALE } from '../content/scale.js';
-import { dialSVG } from './onda.js';
+import { h, button, token, playerChip, shuffle, waitFor } from '../../ui.js';
+import { SCALE } from '../../content/scale.js';
+import { dialSVG } from './squadre.js';
 
 const points = (target, dial) => {
   const d = Math.abs(target - dial);
@@ -29,7 +29,7 @@ export default {
   name: 'Telepatia',
   blurb: 'Onda in coppia: indizio, lancetta e un record da battere insieme.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'A turno uno di voi vede sul telefono dove sta il bersaglio tra due estremi, come "freddo" e "caldo", e dà un indizio.',

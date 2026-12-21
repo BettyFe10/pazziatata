@@ -17,7 +17,7 @@ export default {
   name: 'Chi di noi',
   blurb: 'Chi è il più probabile che...? Si vota in segreto, si ride in pubblico.',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'Sullo schermo compare una frase: "Chi di noi è più probabile che...".',
     'Ognuno vota in segreto dal telefono. Puoi votare anche te stesso.',

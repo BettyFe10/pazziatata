@@ -2,9 +2,9 @@
 
 Giochi di gruppo da fare nella stessa stanza. Un telefono (o una TV, o un portatile) fa da tavolo, gli altri entrano inquadrando il QR e ognuno gioca dal suo telefono.
 
-Anche in due: Tombola (con la smorfia napoletana), La laurea (quiz a sei materie), Botta e risposta, Perfido, Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Dadi bugiardi, Codice segreto, Battaglia navale, Telepatia.
+Anche in due: Tombola (con la smorfia napoletana), La laurea (quiz a sei materie), Botta e risposta, Perfido, Cinque (cartella di carte napoletane), Sette e mezzo, Asso che fugge, Briscola, Fuga (escape room), Storie al buio, Nomi cose città, Obbligo o verità, Sincronia, Codice segreto, Battaglia navale, Onda (tutti insieme, contro il record).
 
-In tanti: Lupi (dai 5 giocatori), Impostore, Mimo, Patata bollente, Doppia Domanda, Bugiardi, Onda, Vietato, Chi di noi, Due verità e una bugia.
+In tanti, fino a 20: Lupi (dai 5 giocatori), Maledizione (dadi di ingredienti e maledizioni da lanciare agli altri), Impostore, Mimo, Patata bollente, Doppia Domanda, Bugiardi, Onda a squadre, Vietato, Chi di noi, Due verità e una bugia.
 
 Le storie di Storie al buio sono scritte apposta per questo progetto. Cinque è un gioco nostro: si ispira alle tombole di carte delle feste napoletane, con nome e regole propri. Le carte napoletane sono disegnate da zero per questo progetto. Lupi riprende il classico gioco di ruoli da salotto, con nome, testi e varianti propri.
 
@@ -12,7 +12,7 @@ Si può aggiungere alla schermata Home del telefono: ha la sua icona e si apre c
 
 Atmosfere: Classica, Natale, Capodanno e Festa in casa. Si sceglie dal telefono madre nella sala e cambia colori, decorazioni e la festa di fine gioco anche sui telefoni dei giocatori. A dicembre parte da sola quella del periodo.
 
-Nei giochi a segreti (dadi, codice, flotta) il segreto di ognuno sta solo sul tavolo e sul suo telefono: agli altri telefoni non arriva mai.
+Nei giochi a segreti (carte di Maledizione, codice, flotta) il segreto di ognuno sta solo sul tavolo e sul suo telefono: agli altri telefoni non arriva mai.
 
 ## Fuga, l'escape room
 

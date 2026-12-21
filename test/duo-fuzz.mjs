@@ -4,7 +4,9 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
 
 const games = {};
-for (const id of ['sincronia', 'dadi', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta', 'perfido', 'scarabocchi', 'mercante']) games[id] = (await import(`../js/games/${id}.js`)).default;
+// "telepatia" è Onda tutti insieme (onda/insieme.js); Onda a squadre la prova fuzz-tutti
+const FILE = { telepatia: 'onda/insieme' };
+for (const id of ['sincronia', 'maledizione', 'codice', 'navale', 'telepatia', 'tombola', 'cinque', 'mimo', 'storie', 'patata', 'ncc', 'asso', 'settemezzo', 'briscola', 'lupi', 'spicchi', 'botta', 'perfido', 'scarabocchi', 'mercante']) games[id] = (await import(`../js/games/${FILE[id] || id}.js`)).default;
 
 const MAXSZ = {};
 const junk = [null, undefined, -1, 1e9, 'x', {}, [], NaN, '<b>', { $gt: 1 }, 2.5, '0', true];
@@ -47,7 +49,7 @@ const ACTS = {
   mimo: (gs) => [{ type: 'go' }, { type: 'ok', n: gs.log ? gs.log.length : 0 }, { type: 'pass', n: gs.log ? gs.log.length : 0 }, { type: 'ok', n: num() }],
   storie: (gs) => [{ type: 'ans', v: pick(['si', 'no', 'nc', 'x', pick(junk)]), n: Math.random() < 0.8 ? gs.asked : num(), r: gs.round }, { type: 'hint', h: gs.hints, r: gs.round }, { type: 'solved', who: pick([...gs.ids, 'intruso', '__proto__', pick(junk)]), r: gs.round }, { type: 'giveup', r: gs.round }],
   sincronia: (gs) => [{ type: 'answer', text: pick(['mela', 'Mele', 'pera', '', pick(junk), 'x'.repeat(500)]), r: Math.random() < 0.8 ? gs.round : num() }],
-  dadi: (gs) => [{ type: 'bid', q: num() % 12, f: Math.floor(Math.random() * 8), round: Math.random() < 0.85 ? gs.round : num() }, { type: 'call', round: gs.round }, { type: 'bid', q: pick(junk), f: pick(junk), round: gs.round }],
+  maledizione: (gs) => [{ type: 'reroll', tn: gs.tn, keep: [true, false, pick(junk), false, true] }, { type: 'cast', tn: Math.random() < 0.85 ? gs.tn : num(), card: Math.floor(Math.random() * 4) - 0.5 > 0 ? Math.floor(Math.random() * 3) : pick(junk), target: pick([...gs.ids, 'intruso', pick(junk)]) }, { type: 'swap', tn: gs.tn, card: Math.floor(Math.random() * 3) }, { type: 'pass', tn: gs.tn }, { type: 'beccato', u: gs.curses.length ? pick(gs.curses).u : num() }, { type: 'amuleto', u: gs.curses.length ? pick(gs.curses).u : num() }, { type: pick(['ammetto', 'nego']), n: gs.accusa ? gs.accusa.n : num() }, { type: 'voto', n: gs.accusa ? gs.accusa.n : num(), si: pick([true, false, pick(junk)]) }],
   codice: (gs) => [{ type: 'code', code: code() }, { type: 'guess', code: code(), n: Math.random() < 0.8 ? (gs.guesses[gs.turn || 'A'] || []).length : num() }],
   navale: (gs) => [{ type: 'shuffle' }, { type: 'ready' }, { type: 'fire', cell: Math.random() < 0.8 ? Math.floor(Math.random() * 64) : pick(junk), n: Math.random() < 0.8 ? Object.keys(gs.shots[gs.turn]).length : num() }],
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
@@ -69,7 +71,7 @@ const HOST = {
   mimo: () => [{ type: 'next' }, { type: 'stop' }, { type: 'reshuffle' }],
   storie: (gs) => [{ type: 'next', r: gs.round }, { type: 'skip', r: gs.round }, { type: 'again' }],
   sincronia: (gs) => [{ type: 'reveal' }, { type: 'merge', g: Math.floor(Math.random() * 4), r: gs.round }, { type: 'next', r: gs.round }],
-  dadi: (gs) => [{ type: 'next', round: gs.round }, { type: 'again' }],
+  maledizione: (gs) => [{ type: 'chiudi', n: gs.accusa ? gs.accusa.n : num() }, { type: 'again' }],
   codice: () => [{ type: 'again' }],
   navale: () => [{ type: 'again' }],
   telepatia: (gs) => [{ type: 'skip', round: gs.round }, { type: 'next', round: gs.round }, { type: 'again' }],
@@ -77,12 +79,11 @@ const HOST = {
 
 function leaks(id, gs, pid, v) {
   const s = JSON.stringify(v);
-  if (id === 'dadi') {
-    for (const o of gs.ids) if (o !== pid && gs.phase === 'puntata' && s.includes(JSON.stringify(gs.dice[o])) && JSON.stringify(gs.dice[o]) !== JSON.stringify(gs.dice[pid])) {
-      if (v.mine && JSON.stringify(v.mine) === JSON.stringify(gs.dice[o])) continue;
-      return 'dadi altrui';
-    }
-    if (s.includes('"dice"')) return 'campo dice';
+  if (id === 'maledizione') {
+    // le carte in mano degli altri non devono arrivare: si confrontano con la mano di chi guarda
+    if (s.includes('"hands"')) return 'campo hands';
+    const mine = new Set(gs.hands[pid] || []);
+    for (const o of gs.ids) if (o !== pid) for (const c of gs.hands[o] || []) if (!mine.has(c) && (v.hand || []).some((x) => x.id === c)) return 'carta altrui in mano';
   }
   if (id === 'codice' || id === 'navale') {
     const t = games[id].teamOf(gs, pid);
@@ -180,7 +181,7 @@ for (const [id, g] of Object.entries(games)) {
       if (gs.phase === 'fine') { ends[id]++; break; }
     }
     // invarianti
-    if (id === 'dadi' && Object.values(gs.count).some((c) => c < 0)) { console.log('dadi conteggio negativo'); problems++; }
+    if (id === 'maledizione' && Object.values(gs.pts).some((c) => c < 0)) { console.log('maledizione punti negativi'); problems++; }
     if (id === 'codice' && Math.abs(gs.guesses.A.length - gs.guesses.B.length) > 1) { console.log('codice tentativi squilibrati'); problems++; }
     if (id === 'codice' && gs.phase === 'fine' && gs.winner !== 'nessuno' && gs.winner !== 'pari') {
       const w = gs.winner; const l = w === 'A' ? 'B' : 'A';

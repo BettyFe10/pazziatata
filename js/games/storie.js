@@ -29,7 +29,7 @@ export default {
   name: 'Storie al buio',
   blurb: 'Una scena strana, domande da sì o no, e la verità da ricostruire.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'A turno uno di voi fa il custode: sul suo telefono c\'è la verità dietro la scena che vedete sulla TV.',

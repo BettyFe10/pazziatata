@@ -30,7 +30,7 @@ export default {
   name: 'Vietato',
   blurb: 'Fai indovinare la parola senza dire quelle proibite.',
   min: 4,
-  max: 16,
+  max: 20,
   rules: [
     'Due squadre. A turno uno di voi ha la carta sul telefono: deve far indovinare la parola alla sua squadra prima che scada il tempo.',
     'Sulla carta ci sono cinque parole vietate. Niente gesti, niente "fa rima con", niente pezzi della parola.',

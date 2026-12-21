@@ -17,10 +17,9 @@ import obbligo from './games/obbligo.js';
 import dueverita from './games/dueverita.js';
 import escape from './games/escape.js';
 import sincronia from './games/sincronia.js';
-import dadi from './games/dadi.js';
+import maledizione from './games/maledizione.js';
 import codice from './games/codice.js';
 import navale from './games/navale.js';
-import telepatia from './games/telepatia.js';
 import tombola from './games/tombola.js';
 import cinque from './games/cinque.js';
 import mimo from './games/mimo.js';
@@ -38,16 +37,16 @@ import scarabocchi from './games/scarabocchi.js';
 import mercante from './games/mercante.js';
 import { setInkSource, inkBuffer, inkChanged } from './ink.js';
 
-const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, dadi, codice, navale, telepatia];
+const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, maledizione, codice, navale];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
 const FILTRI = [['tutti', 'Tutti'], ['due', 'In due'], ['gruppo', 'In gruppo']];
 const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppia && g.max >= 6 };
-const MAX_PLAYERS = 16;
+const MAX_PLAYERS = 20;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: 'vittoria', vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine', mercante: 'fine' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: (x) => (x.modo === 'insieme' ? x.phase === 'fine' : x.phase === 'vittoria'), vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine', mercante: 'fine', maledizione: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -289,6 +288,12 @@ function startHost(code) {
   sweepRooms(stale.map((r) => r.code));
   store.set('sgx-myrooms', [...mine.filter((r) => r.code !== code && !stale.includes(r)), { code, at: Date.now() }]);
   store.set('sgx-lasthost', code);
+  // finché il tavolo è aperto la stanza resta "giovane": così aprendo un'altra stanza dopo 12 ore
+  // questa non viene cancellata come vecchia mentre gli amici provano a entrare
+  setInterval(() => {
+    const rs = store.get('sgx-myrooms', []).filter((r) => r && r.code);
+    store.set('sgx-myrooms', [...rs.filter((r) => r.code !== code), { code, at: Date.now() }]);
+  }, 5 * 60 * 1000);
 
   let optsOpen = false; // il pannello delle opzioni resta come l'hai lasciato
   const S = store.get(KEY) || { code, players: [], gameId: null, gs: null, selected: 'impostore', settings: {} };
@@ -354,12 +359,24 @@ function startHost(code) {
     return { ...base, screen: 'game', view: G[S.gameId].view(S.gs, pid, ctx()) };
   }
 
+  // A ogni mossa la schermata si rimanda solo ai telefoni per cui è cambiata davvero:
+  // con 20 giocatori il traffico (e il tetto mensile gratuito) cala di molto. Chi ha appena
+  // mosso la riceve sempre, anche identica, così il suo telefono si rimette a posto;
+  // chi rientra riparte da zero.
+  const viewSent = new Map();
+  let viewForce = null;
   function pushViews() {
     for (const p of live()) {
       if (p.id === HOST_PID) continue;
       const c = conns.get(p.id);
-      if (c) c.send({ t: 'view', v: viewFor(p.id) });
+      if (!c) continue;
+      const v = viewFor(p.id);
+      const key = JSON.stringify(v);
+      if (viewSent.get(p.id) === key && p.id !== viewForce) continue;
+      viewSent.set(p.id, key);
+      c.send({ t: 'view', v });
     }
+    viewForce = null;
     if (sheetOpen) renderSheet();
   }
 
@@ -452,6 +469,7 @@ function startHost(code) {
       if (pid === HOST_PID) { toast(res.error); feedback('ko'); }
       else { const c = conns.get(pid); if (c) c.send({ t: 'error', msg: res.error, fx: 1 }); }
     }
+    viewForce = pid;
     commit();
   }
 
@@ -514,7 +532,7 @@ function startHost(code) {
     if (!S.gameId || !S.gs) return;
     const gs = S.gs;
     const fin = FINALE[S.gameId];
-    const end = typeof fin === 'function' ? gs.phase === 'fine' : fin ? gs.phase === fin : ['fine', 'vittoria', 'classifica'].includes(gs.phase);
+    const end = typeof fin === 'function' ? (gs.phase === 'fine' || fin(gs)) : fin ? gs.phase === fin : ['fine', 'vittoria', 'classifica'].includes(gs.phase);
     if (!end) return;
     const podio = classifica(S.gameId, gs).filter((grp) => grp.length);
     if (!podio.length || (gs.ids || []).length < 2) return;
@@ -704,6 +722,8 @@ function startHost(code) {
     singleTab('h-' + code, () => { yieldedHost = true; window.onbeforeunload = null; if (net && net.destroy) net.destroy(); net = null; yielded(app); });
     net = createHostNet(code, gkey, resume, {
       onReady() { netState = 'online'; renderBoard(); },
+      // il tavolo dice la verità sulla sua connessione: se cade, lo si vede in grande
+      onStatus(st) { const was = netState; netState = st === 'online' ? 'online' : 'error'; if (was !== netState) renderBoard(); },
       onConnect() { /* aspetta il messaggio join */ },
       onData(conn, d) {
         if (!d || typeof d !== 'object') return;
@@ -736,6 +756,7 @@ function startHost(code) {
           conns.set(pid, conn);
           connPid.set(conn.id, pid);
           inkSent.delete(pid);
+          viewSent.delete(pid);
           commit();
           return;
         }
@@ -811,7 +832,7 @@ function startHost(code) {
   function header() {
     const g = S.gameId ? G[S.gameId] : null;
     const hostIn = live().some((p) => p.id === HOST_PID);
-    const dot = { online: 'Stanza aperta', connecting: 'Mi collego…', error: 'Connessione persa, riprovo' }[netState];
+    const dot = { online: 'Stanza aperta', connecting: 'Mi collego…', error: 'Connessione persa: i telefoni non possono entrare. Riprovo da solo' }[netState];
     return h('header', { class: 'bar' },
       h('div', { class: 'bar__left' },
         h('span', { class: 'bar__brand' }, g ? g.name : 'Pazziatata'),
@@ -1119,6 +1140,8 @@ function startPlayer(code) {
   // dalla sala si può cambiare faccina: il tavolo riconosce il telefono e aggiorna il gettone
   changeAv = (i) => { store.set('sgx-av' + slot, i); if (net) net.send({ t: 'join', pid, name, av: i }); };
   let status = 'connecting';
+  let connectSince = 0; // da quando il telefono prova a entrare senza riuscirci
+  let slowT = null;
   let stopped = false; // un'altra scheda ha preso il posto
   let lastView = null;
   const prev = { view: null };
@@ -1242,7 +1265,20 @@ function startPlayer(code) {
     else if (status === 'auth-off') waiting('Gioco non ancora pronto', 'Chi ha creato il gioco deve completare la configurazione di Firebase. Riprova più tardi.');
     else if (status === 'no-room') waiting('Stanza non trovata', `Nessuna stanza ${code} aperta in questo momento. Controlla il codice, oppure aspetta: entro da solo appena il tavolo è pronto.`);
 
-    else waiting('Mi collego', `Entro nella stanza ${code}…`);
+    else {
+      // Il servizio gratuito regge 100 telefoni in tutto, per tutte le stanze insieme: oltre, Firebase
+      // non risponde e basta. Dopo 15 secondi si dice cosa può essere successo, invece di girare a vuoto.
+      if (!connectSince) connectSince = Date.now();
+      clearTimeout(slowT);
+      if (status === 'connecting' && Date.now() - connectSince > 15000) {
+        waiting('Non riesco a entrare', `La stanza ${code} non risponde. Se la rete del telefono va, può darsi che stasera Pazziatata sia piena: il servizio gratuito regge al massimo circa 100 telefoni collegati in tutto. Riprovo da solo, tu aspetta un paio di minuti.`);
+      } else {
+        waiting('Mi collego', `Entro nella stanza ${code}…`);
+        slowT = setTimeout(() => { if (status === 'connecting' && !lastView) show(); }, 15500);
+      }
+      return;
+    }
+    connectSince = 0;
   }
 
   // Quando il tavolo sparisce (telefono bloccato, computer in pausa) lo si dice chiaro, non con una scritta piccola.
@@ -1296,7 +1332,7 @@ function startPlayer(code) {
           lastView = null;
           waiting('Stanza chiusa', 'Chi teneva il telefono madre ha chiuso la stanza. Grazie per aver giocato.');
         }
-        if (d.t === 'full') { net.destroy(); waiting('Stanza piena', 'Ci sono già 16 giocatori. Aspetta il prossimo giro.'); }
+        if (d.t === 'full') { net.destroy(); waiting('Stanza piena', `Ci sono già ${MAX_PLAYERS} giocatori. Aspetta il prossimo giro.`); }
         if (d.t === 'removed') {
           net.destroy();
           store.del(pidKey);

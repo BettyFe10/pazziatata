@@ -41,7 +41,7 @@ export default {
   name: 'Sincronia',
   blurb: 'Rispondete in segreto alla stessa domanda. Vince la testa comune.',
   min: 2,
-  max: 16,
+  max: 20,
   duo: true,
   rules: [
     'Compare una richiesta, per esempio "un frutto rosso". Ognuno scrive la sua risposta di nascosto.',

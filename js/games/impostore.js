@@ -53,7 +53,7 @@ export default {
   name: 'Impostore',
   blurb: 'Tutti conoscono la parola segreta, tranne uno.',
   min: 3,
-  max: 16,
+  max: 20,
   rules: [
     'Ognuno guarda la sua carta: c\'è la parola segreta, tranne per l\'impostore.',
     'A turno dite un indizio sulla parola. Abbastanza chiaro per farvi riconoscere, abbastanza vago per non regalarla all\'impostore.',

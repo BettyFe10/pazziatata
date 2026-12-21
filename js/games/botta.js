@@ -56,7 +56,7 @@ export default {
   name: 'Botta e risposta',
   blurb: 'Una carta sfida, pochi secondi per rispondere a voce. Il giudice decide se vale.',
   min: 2,
-  max: 16,
+  max: 20,
   coppia: true,
   rules: [
     'A ogni giro c\'è un giudice: legge la carta sfida ad alta voce e preme Via.',

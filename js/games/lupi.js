@@ -60,7 +60,7 @@ export default {
   name: 'Lupi',
   blurb: 'Tra voi si nascondono dei lupi. Di notte colpiscono, di giorno il paese vota chi cacciare.',
   min: 5,
-  max: 16,
+  max: 20,
   rules: [
     'Ognuno riceve in segreto un ruolo sul telefono: lupo, veggente, guardia o paesano. I lupi sanno chi sono gli altri lupi.',
     'Di notte tutti guardano il telefono e toccano qualcosa, così nessuno capisce chi fa cosa. I lupi scelgono la vittima, la veggente scopre se uno è un lupo, la guardia protegge qualcuno.',
