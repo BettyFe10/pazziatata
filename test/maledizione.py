@@ -1,108 +1,114 @@
-# Maledizione giocata dai telefoni come in una serata: chi ha la bambola lancia quello che può,
-# poi qualcuno preme "Beccato!", il maledetto nega e il gruppo vota.
-# Controlla che i punti si muovano come dicono le regole e fotografa le schermate.
-#   python3 test/maledizione.py [cartella]
+# Maledizione giocata dai telefoni come in una serata, con le regole di Vudù:
+# pulsante "Lancia i dadi" con i dadi che rotolano (telefono e TV), rilancio che brucia un dado,
+# pescata che ne brucia due, lancio di una maledizione, bambola passata con il riepilogo sulla TV,
+# interruzione tenendo premuto. Fotografa le schermate in chiaro e in scuro.
+#   python3 test/maledizione.py [cartella] [video]   (con "video" registra anche i filmati)
 from playwright.sync_api import sync_playwright
 import json, os, sys, time
 
 B = 'http://localhost:8765/'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/maledizione'
+VIDEO = len(sys.argv) > 2 and sys.argv[2] == 'video'
 os.makedirs(OUT, exist_ok=True)
 bad = []
 def ok(c, m):
     print(('OK  ' if c else 'NO  ') + m, flush=True)
     if not c: bad.append(m)
 
+def tieni(pg, testo):
+    b = pg.locator(f'button:has-text("{testo}")').first
+    b.scroll_into_view_if_needed(); pg.wait_for_timeout(120)
+    box = b.bounding_box()
+    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1000); pg.mouse.up()
+    pg.wait_for_timeout(300)
+
 with sync_playwright() as p:
     br = p.chromium.launch()
     for scheme in ['light', 'dark']:
-        ctx = br.new_context(**p.devices['iPhone 13'], color_scheme=scheme)
+        opts = dict(**p.devices['iPhone 13'], color_scheme=scheme)
+        if VIDEO and scheme == 'dark': opts['record_video_dir'] = OUT + '/video'; opts['record_video_size'] = {'width': 390, 'height': 844}
+        ctx = br.new_context(**opts)
         errs = []
         h = ctx.new_page(); h.set_viewport_size({'width': 1280, 'height': 720})
         h.on('pageerror', lambda e: errs.append(str(e)[:150]))
-        code = 'MALED' + ('L' if scheme == 'light' else 'D')
+        code = 'VUDU' + ('LA' if scheme == 'light' else 'DA')
         h.goto(B + f'?host={code}&net=local&k=amici'); time.sleep(.5)
         key = 'sgx-host-' + code
         tel = {}
-        for i, nome in enumerate(['Betty', 'Federica', 'Luca', 'Gabriella']):
+        for i, nome in enumerate(['Betty', 'Federica', 'Luca']):
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:150]))
-            pg.goto(B + f'?r={code}&net=local&slot={i}'); time.sleep(.25)
-            pg.fill('#pname', nome); pg.locator('button[type=submit]').first.click(); time.sleep(.2)
+            pg.goto(B + f'?r={code}&net=local&slot={i}'); time.sleep(.3)
+            if pg.locator('#pname').count(): pg.fill('#pname', nome); pg.locator('button[type=submit]').first.click(); time.sleep(.2)
             tel[nome] = pg
         h.click('.pick[data-game=maledizione]'); time.sleep(.3)
         h.locator('button:has-text("Inizia Maledizione")').first.click(); time.sleep(.8)
         st = lambda: json.loads(h.evaluate(f"localStorage.getItem('{key}')"))
-        S = st()
-        pid_of = {p['name']: p['id'] for p in S['players']}
-        name_of = {v: k for k, v in pid_of.items()}
-        lanciate = 0
-        for giro in range(12):
-            gs = st()['gs']
-            holder = tel[name_of[gs['turn']]]
-            holder.wait_for_timeout(300)
-            if giro == 0: holder.screenshot(path=f'{OUT}/{scheme}-turno.png', full_page=True)
-            # rilancia una volta i dadi che non servono, al primo turno
-            if giro == 0 and holder.locator('.mal-die-b').count():
-                holder.locator('.mal-die-b').nth(0).click(); holder.locator('.mal-die-b').nth(1).click()
-                holder.locator('button:has-text("Rilancia")').first.click(); holder.wait_for_timeout(300)
-                ok(st()['gs']['rerolled'], f'{scheme}: il rilancio dal telefono funziona')
-            go = holder.locator('.mal-card.is-ok button:has-text("Lancia")')
-            if go.count():
-                before = st()['gs']['pts'][gs['turn']]
-                go.first.click(); holder.wait_for_timeout(150)
-                if lanciate == 0: holder.screenshot(path=f'{OUT}/{scheme}-bersaglio.png', full_page=True)
-                holder.locator('.mal-target:not([disabled])').first.click(); holder.wait_for_timeout(400)
-                after = st()['gs']['pts'][gs['turn']]
-                ok(after > before, f'{scheme}: lanciare dà punti ({before} -> {after})')
-                lanciate += 1
-                if lanciate == 1:
-                    vittima = [c for c in st()['gs']['curses'] if c['by'] != 'teschio'][-1]['target']
-                    tel[name_of[vittima]].wait_for_timeout(200)
-                    tel[name_of[vittima]].screenshot(path=f'{OUT}/{scheme}-maledetto.png', full_page=True)
-                if lanciate == 2: break
-            # passa la bambola (pulsante da tenere premuto)
-            pb = holder.locator('button:has-text("Passa la bambola")')
-            pb.scroll_into_view_if_needed(); holder.wait_for_timeout(100)
-            box = pb.bounding_box()
-            holder.evaluate("window.__rr = 0; window.__mo && window.__mo.disconnect(); window.__mo = new MutationObserver(() => window.__rr++); window.__mo.observe(document.querySelector('#app'), { childList: true, subtree: true })")
-            holder.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); holder.mouse.down(); holder.wait_for_timeout(900); holder.mouse.up()
-            holder.wait_for_timeout(300)
-            rr = holder.evaluate('window.__rr')
-            if st()['gs']['tn'] == gs['tn']:
-                print('   (durante la pressione la pagina è cambiata', rr, 'volte; bottone', box, ')')
-                print('   sopra il bottone:', holder.evaluate(f"(() => {{ const e = document.elementFromPoint({box['x'] + box['width'] / 2}, {box['y'] + box['height'] / 2}); return e ? e.outerHTML.slice(0, 160) : null; }})()"))
-                holder.screenshot(path=f'{OUT}/{scheme}-pressione.png')
-            ok(st()['gs']['turn'] != gs['turn'] or st()['gs']['tn'] != gs['tn'], f'{scheme}: la bambola passa')
-        ok(lanciate >= 1, f'{scheme}: almeno una maledizione lanciata in 12 turni')
-        # Beccato!
+        S = st(); pid_of = {pp['name']: pp['id'] for pp in S['players']}; name_of = {v: k for k, v in pid_of.items()}
         gs = st()['gs']
-        c = [x for x in gs['curses'] if x['by'] != 'teschio'][0]
-        vittima = c['target']
-        accusatore = next(n for n in tel if pid_of[n] != vittima)
-        pa = tel[accusatore]
-        pa.locator('button:has-text("Beccato!")').first.click(); pa.wait_for_timeout(150)
-        if pa.locator('.mal-target:has-text("' + name_of[vittima] + '")').count() and not pa.locator('.mal-target--curse').count():
-            pa.locator('.mal-target:has-text("' + name_of[vittima] + '")').first.click(); pa.wait_for_timeout(150)
-        pa.screenshot(path=f'{OUT}/{scheme}-beccato.png', full_page=True)
-        pa.locator('.mal-target--curse').first.click(); pa.wait_for_timeout(400)
-        ok(st()['gs']['accusa'] is not None, f'{scheme}: il "Beccato!" parte')
-        pv = tel[name_of[vittima]]
-        pv.wait_for_timeout(200); pv.screenshot(path=f'{OUT}/{scheme}-conferma.png', full_page=True)
-        pv.locator('button:has-text("No, non è vero")').click(); pv.wait_for_timeout(300)
-        h.wait_for_timeout(200); h.screenshot(path=f'{OUT}/{scheme}-tv-voto.png')
-        p0 = st()['gs']['pts']
-        for n, pg in tel.items():
-            if pid_of[n] == vittima: continue
-            pg.wait_for_timeout(100)
-            if n == accusatore: pg.screenshot(path=f'{OUT}/{scheme}-voto.png', full_page=True)
-            pg.locator('button:has-text("Sì, ha sgarrato")').click(); pg.wait_for_timeout(200)
-        gs2 = st()['gs']
-        ok(gs2['accusa'] is None, f'{scheme}: il voto si chiude quando votano tutti')
-        ok(gs2['pts'][pid_of[accusatore]] == p0[pid_of[accusatore]] + 1, f'{scheme}: chi becca prende un punto')
-        ok(gs2['pts'][vittima] == max(0, p0[vittima] - 1), f'{scheme}: chi è beccato perde un punto')
-        ok(not any(x['u'] == c['u'] for x in gs2['curses']), f'{scheme}: la maledizione rotta sparisce')
-        h.wait_for_timeout(300); h.screenshot(path=f'{OUT}/{scheme}-tv.png')
-        ok(h.evaluate("document.documentElement.scrollHeight - innerHeight") <= 2, f'{scheme}: la TV non scorre')
+        hold = tel[name_of[gs['turn']]]
+        hold.bring_to_front(); hold.wait_for_timeout(300)
+        hold.screenshot(path=f'{OUT}/{scheme}-1-pronto.png', full_page=True)
+        ok(hold.locator('button:has-text("Lancia i dadi")').count() == 1, f'{scheme}: chi ha la bambola vede "Lancia i dadi"')
+        spy = "window.__roll = 0; new MutationObserver(() => { if (document.querySelector('.mal-die.is-rolling')) window.__roll++; }).observe(document.body, { subtree: true, childList: true, attributes: true })"
+        hold.evaluate(spy); h.evaluate(spy)
+        hold.locator('button:has-text("Lancia i dadi")').click()
+        hold.wait_for_timeout(250); hold.screenshot(path=f'{OUT}/{scheme}-2-rotolano.png')
+        hold.wait_for_timeout(900)
+        ok(hold.evaluate('window.__roll') > 0, f'{scheme}: sul telefono i dadi rotolano')
+        ok(h.evaluate('window.__roll') > 0, f'{scheme}: sulla TV i dadi rotolano')
+        gs = st()['gs']
+        ok(gs['step'] == 'azioni' and len(gs['dice']) == 5, f'{scheme}: dopo il lancio ci sono 5 dadi')
+        hold.screenshot(path=f'{OUT}/{scheme}-3-dadi.png', full_page=True)
+        h.screenshot(path=f'{OUT}/{scheme}-tv-dadi.png')
+        # rilancio: scelgo due dadi, uno brucia
+        hold.locator('.mal-die-b').nth(0).click(); hold.wait_for_timeout(80)
+        hold.locator('.mal-die-b').nth(1).click(); hold.wait_for_timeout(80)
+        hold.locator('button:has-text("Rilancia: bruci 1 dado")').click(); hold.wait_for_timeout(1100)
+        gs = st()['gs']
+        ok(sum(gs['burned']) == 1 and gs['rollN'] == 2, f'{scheme}: il rilancio brucia un dado')
+        hold.screenshot(path=f'{OUT}/{scheme}-4-bruciato.png', full_page=True)
+        # pesca una maledizione bruciando due dadi
+        n0 = len(gs['hands'][gs['turn']])
+        hold.locator('button:has-text("Pesca una maledizione")').click(); hold.wait_for_timeout(500)
+        gs = st()['gs']
+        ok(sum(gs['burned']) == 3 and len(gs['hands'][gs['turn']]) == n0 + 1, f'{scheme}: pescare brucia due dadi e dà una carta')
+        # turni finché qualcuno lancia una maledizione
+        lanciata = None
+        for giro in range(30):
+            gs = st()['gs']
+            hold = tel[name_of[gs['turn']]]
+            if gs['step'] == 'pronto':
+                hold.locator('button:has-text("Lancia i dadi")').click(); hold.wait_for_timeout(900)
+            go = hold.locator('.mal-card.is-ok button:has-text("Lancia")')
+            if go.count():
+                go.first.click(); hold.wait_for_timeout(150)
+                hold.screenshot(path=f'{OUT}/{scheme}-5-bersaglio.png', full_page=True)
+                before = st()['gs']['pts'][gs['turn']]
+                hold.locator('.mal-target:not([disabled])').first.click(); hold.wait_for_timeout(400)
+                g2 = st()['gs']
+                ok(g2['pts'][gs['turn']] > before and g2['bersaglio'], f'{scheme}: lanciare dà punti e la carta bersaglio')
+                lanciata = [c for c in g2['curses'] if not c.get('perm')][-1]
+                break
+            if hold.locator('button:has-text("Pesca una maledizione"):not([disabled])').count():
+                hold.locator('button:has-text("Pesca una maledizione")').click(); hold.wait_for_timeout(300)
+                continue
+            tieni(hold, 'Passa la bambola')
+        ok(lanciata is not None, f'{scheme}: in 30 mosse qualcuno lancia una maledizione')
+        if lanciata:
+            vittima = tel[name_of[lanciata['target']]]
+            vittima.wait_for_timeout(200); vittima.screenshot(path=f'{OUT}/{scheme}-6-maledetto.png', full_page=True)
+            caster = tel[name_of[lanciata['by']]]
+            tieni(caster, 'Passa la bambola')
+            h.wait_for_timeout(300)
+            rec = h.locator('.mal-recap').inner_text() if h.locator('.mal-recap').count() else ''
+            ok('Turno di' in rec and name_of[lanciata['target']] in rec, f'{scheme}: dopo il passaggio la TV ricorda chi ha maledetto chi')
+            h.screenshot(path=f'{OUT}/{scheme}-tv-riepilogo.png')
+            ok(h.evaluate("document.documentElement.scrollHeight - innerHeight") <= 2, f'{scheme}: la TV non scorre')
+            p0 = st()['gs']['pts'][lanciata['by']]
+            caster.screenshot(path=f'{OUT}/{scheme}-7-interrompi.png', full_page=True)
+            tieni(caster, 'Interrotta!')
+            g3 = st()['gs']
+            ok(g3['pts'][lanciata['by']] > p0 and not any(c['u'] == lanciata['u'] for c in g3['curses']), f'{scheme}: "Interrotta!" dà i punti e toglie la maledizione')
         for n, pg in tel.items():
             ok(pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, f'{scheme}: il telefono di {n} non va oltre lo schermo')
         ok(not errs, f'{scheme}: nessun errore nelle pagine' + ('' if not errs else ' - ' + errs[0]))

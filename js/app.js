@@ -340,6 +340,7 @@ function startHost(code) {
 
   // Serata in famiglia: le opzioni 18+ non si vedono e non si possono usare, anche se erano state scelte prima.
   const famiglia = () => S.pubblico === 'famiglia';
+  const rulesOf = (g) => (famiglia() && g.rulesFamiglia ? g.rulesFamiglia : g.rules);
   const optionsFor = (st) => (famiglia() && st.adult ? st.options.filter(([v]) => !st.adult.includes(v)) : st.options);
   function settingsFor(id) {
     const g = G[id];
@@ -354,7 +355,7 @@ function startHost(code) {
   }
 
   function viewFor(pid) {
-    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood, remote: !!S.remote, seats: S.players.filter((p) => !p.removed && !p.connected && p.id !== pid && p.id !== HOST_PID).map((p) => p.id) };
+    const base = { code: S.code, me: pid, P: P(), gameId: S.gameId, mood: S.mood, famiglia: famiglia(), remote: !!S.remote, seats: S.players.filter((p) => !p.removed && !p.connected && p.id !== pid && p.id !== HOST_PID).map((p) => p.id) };
     if (!S.gameId) return { ...base, screen: 'lobby', selected: S.selected, serata: serataRows().slice(0, 5) };
     return { ...base, screen: 'game', view: G[S.gameId].view(S.gs, pid, ctx()) };
   }
@@ -1010,7 +1011,7 @@ function startHost(code) {
         h('p', { class: 'gamecard__k' }, 'Si gioca a'),
         h('h2', { class: 'gamecard__name' }, g.name),
         h('p', { class: 'gamecard__blurb' }, g.blurb),
-        h('ol', { class: 'gamecard__rules' }, g.rules.map((r) => h('li', null, r))),
+        h('ol', { class: 'gamecard__rules' }, rulesOf(g).map((r) => h('li', null, r))),
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
       h('div', { class: 'actions actions--start' },
         button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
@@ -1469,7 +1470,7 @@ function phoneBody(v, send) {
         h('h2', { class: 'next-game__name' }, g.name),
         h('p', { class: 'next-game__blurb' }, g.blurb),
         h('details', { class: 'next-game__rules', open: true }, h('summary', null, 'Come si gioca'),
-          h('ol', { class: 'rules-list' }, g.rules.map((r) => h('li', null, r))))),
+          h('ol', { class: 'rules-list' }, (v.famiglia && g.rulesFamiglia ? g.rulesFamiglia : g.rules).map((r) => h('li', null, r))))),
       h('p', { class: 'plobby__wait' }, 'Si parte quando chi tiene il tavolo preme Inizia.'),
       seatOffer(v),
       Array.isArray(v.serata) && v.serata.length ? h('section', { class: 'serata serata--phone', 'aria-label': 'La serata' },

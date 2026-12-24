@@ -49,7 +49,7 @@ const ACTS = {
   mimo: (gs) => [{ type: 'go' }, { type: 'ok', n: gs.log ? gs.log.length : 0 }, { type: 'pass', n: gs.log ? gs.log.length : 0 }, { type: 'ok', n: num() }],
   storie: (gs) => [{ type: 'ans', v: pick(['si', 'no', 'nc', 'x', pick(junk)]), n: Math.random() < 0.8 ? gs.asked : num(), r: gs.round }, { type: 'hint', h: gs.hints, r: gs.round }, { type: 'solved', who: pick([...gs.ids, 'intruso', '__proto__', pick(junk)]), r: gs.round }, { type: 'giveup', r: gs.round }],
   sincronia: (gs) => [{ type: 'answer', text: pick(['mela', 'Mele', 'pera', '', pick(junk), 'x'.repeat(500)]), r: Math.random() < 0.8 ? gs.round : num() }],
-  maledizione: (gs) => [{ type: 'reroll', tn: gs.tn, keep: [true, false, pick(junk), false, true] }, { type: 'cast', tn: Math.random() < 0.85 ? gs.tn : num(), card: Math.floor(Math.random() * 4) - 0.5 > 0 ? Math.floor(Math.random() * 3) : pick(junk), target: pick([...gs.ids, 'intruso', pick(junk)]) }, { type: 'swap', tn: gs.tn, card: Math.floor(Math.random() * 3) }, { type: 'pass', tn: gs.tn }, { type: 'beccato', u: gs.curses.length ? pick(gs.curses).u : num() }, { type: 'amuleto', u: gs.curses.length ? pick(gs.curses).u : num() }, { type: pick(['ammetto', 'nego']), n: gs.accusa ? gs.accusa.n : num() }, { type: 'voto', n: gs.accusa ? gs.accusa.n : num(), si: pick([true, false, pick(junk)]) }],
+  maledizione: (gs) => [{ type: 'roll', tn: gs.tn }, { type: 'reroll', tn: gs.tn, sel: [0, 1, pick(junk)] }, { type: 'reroll', tn: gs.tn, sel: [Math.floor(Math.random() * 6), Math.floor(Math.random() * 6)] }, { type: pick(['drawc', 'drawa']), tn: gs.tn, sel: pick([null, [0, 1], [9, 9], junk]) }, { type: 'cast', tn: Math.random() < 0.85 ? gs.tn : num(), card: Math.floor(Math.random() * 4), target: pick([...gs.ids, 'intruso', pick(junk)]) }, { type: 'art', tn: gs.tn, card: Math.floor(Math.random() * 4), sel: pick([[0], [0, 1], [7], junk]), u: gs.curses.length ? pick(gs.curses).u : num(), from: pick(gs.ids) }, { type: 'pass', tn: gs.tn }, { type: 'interrompi', u: gs.curses.length ? pick(gs.curses).u : num() }, { type: 'sgarro', u: gs.curses.length ? pick(gs.curses).u : num() }],
   codice: (gs) => [{ type: 'code', code: code() }, { type: 'guess', code: code(), n: Math.random() < 0.8 ? (gs.guesses[gs.turn || 'A'] || []).length : num() }],
   navale: (gs) => [{ type: 'shuffle' }, { type: 'ready' }, { type: 'fire', cell: Math.random() < 0.8 ? Math.floor(Math.random() * 64) : pick(junk), n: Math.random() < 0.8 ? Object.keys(gs.shots[gs.turn]).length : num() }],
   telepatia: (gs) => [{ type: 'clue', text: pick(['caldo', '', pick(junk)]), round: gs.round }, { type: 'dial', v: Math.random() < 0.8 ? Math.random() * 120 - 10 : pick(junk), round: gs.round }, { type: 'lock', round: Math.random() < 0.8 ? gs.round : num() }],
@@ -71,7 +71,7 @@ const HOST = {
   mimo: () => [{ type: 'next' }, { type: 'stop' }, { type: 'reshuffle' }],
   storie: (gs) => [{ type: 'next', r: gs.round }, { type: 'skip', r: gs.round }, { type: 'again' }],
   sincronia: (gs) => [{ type: 'reveal' }, { type: 'merge', g: Math.floor(Math.random() * 4), r: gs.round }, { type: 'next', r: gs.round }],
-  maledizione: (gs) => [{ type: 'chiudi', n: gs.accusa ? gs.accusa.n : num() }, { type: 'again' }],
+  maledizione: (gs) => [{ type: 'again' }],
   codice: () => [{ type: 'again' }],
   navale: () => [{ type: 'again' }],
   telepatia: (gs) => [{ type: 'skip', round: gs.round }, { type: 'next', round: gs.round }, { type: 'again' }],
@@ -82,8 +82,7 @@ function leaks(id, gs, pid, v) {
   if (id === 'maledizione') {
     // le carte in mano degli altri non devono arrivare: si confrontano con la mano di chi guarda
     if (s.includes('"hands"')) return 'campo hands';
-    const mine = new Set(gs.hands[pid] || []);
-    for (const o of gs.ids) if (o !== pid) for (const c of gs.hands[o] || []) if (!mine.has(c) && (v.hand || []).some((x) => x.id === c)) return 'carta altrui in mano';
+        if ((v.hand || []).length !== (gs.hands[pid] || []).length) return 'mano diversa da quella vera';
   }
   if (id === 'codice' || id === 'navale') {
     const t = games[id].teamOf(gs, pid);

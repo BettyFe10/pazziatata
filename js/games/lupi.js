@@ -2,13 +2,18 @@ import { h, button, token, playerChip, shuffle, holdCard, voteList, waitFor, vot
 
 // Lupi: il paese contro i lupi mannari nascosti tra i giocatori. La TV fa da narratore.
 export const RUOLI = {
-  lupo: { name: 'Lupo', team: 'lupi', goal: 'Di notte, d\'accordo con gli altri lupi, scegli chi sbranare. Di giorno fingi di essere un paesano.' },
-  veggente: { name: 'Veggente', team: 'paese', goal: 'Ogni notte scopri se un giocatore è un lupo. Aiuta il paese senza farti scoprire.' },
+  lupo: { name: 'Lupo', team: 'lupi', goal: 'Di notte, d\'accordo con gli altri lupi, scegli chi sbranare. Di giorno fingi di essere un villico.' },
+  // id rimasto "veggente" per le partite salvate; al tavolo lo chiamiamo Stregone
+  veggente: { name: 'Stregone', team: 'paese', goal: 'Ogni notte fai una domanda su un giocatore: è un lupo? La risposta è solo sì o no. Aiuta il paese senza farti scoprire.' },
+  prostituta: { name: 'Prostituta', team: 'paese', goal: 'Ogni notte vai a dormire da qualcuno: chi scegli è al sicuro dai lupi, e se i lupi vengono a cercare te non ti trovano. Ma se vai a dormire da un lupo, non torni più.' },
+  ospite: { name: 'Ospite segreto', team: 'paese', goal: 'Ogni notte vai a dormire da qualcuno: chi scegli è al sicuro dai lupi, e se i lupi vengono a cercare te non ti trovano. Ma se vai a dormire da un lupo, non torni più.' },
   guardia: { name: 'Guardia', team: 'paese', goal: 'Ogni notte proteggi una persona dai lupi, anche te stesso. Non la stessa per due notti di fila.' },
-  paesano: { name: 'Paesano', team: 'paese', goal: 'Di giorno discuti e vota per cacciare i lupi.' },
+  paesano: { name: 'Villico', team: 'paese', goal: 'Di giorno discuti e vota per cacciare i lupi.' },
 };
 
 const alive = (gs) => gs.order.filter((id) => gs.alive[id]);
+// la Prostituta (o l'Ospite segreto, stesso ruolo con un nome da famiglia)
+const VISITA = ['prostituta', 'ospite'];
 const wolves = (gs) => alive(gs).filter((id) => gs.role[id] === 'lupo');
 
 function plurality(votes, rnd = Math.random) {
@@ -30,7 +35,7 @@ function checkEnd(gs) {
 function startNight(gs) {
   gs.day += 1;
   gs.phase = 'notte';
-  gs.night = { wolf: {}, seer: null, guard: null, fake: {} };
+  gs.night = { wolf: {}, seer: null, guard: null, visit: null, fake: {} };
 }
 
 function nightReady(gs) {
@@ -39,18 +44,31 @@ function nightReady(gs) {
   const agreed = ws.length > 0 && ws.every((id) => n.wolf[id]) && new Set(ws.map((id) => n.wolf[id])).size === 1;
   const seerOk = !alive(gs).some((id) => gs.role[id] === 'veggente') || n.seer !== null;
   const guardOk = !alive(gs).some((id) => gs.role[id] === 'guardia') || n.guard !== null;
+  const visitOk = !alive(gs).some((id) => VISITA.includes(gs.role[id])) || n.visit !== null;
   const fakeOk = alive(gs).filter((id) => gs.role[id] === 'paesano').every((id) => n.fake[id]);
-  return agreed && seerOk && guardOk && fakeOk;
+  return agreed && seerOk && guardOk && visitOk && fakeOk;
 }
 
+// Chi muore stanotte. I lupi scelgono una vittima:
+// - se la Guardia la protegge, o la Prostituta è andata a dormire da lei, si salva;
+// - se cercano la Prostituta ma lei dorme da un altro, non la trovano;
+// - se la Prostituta è andata a dormire da un lupo, muore lei (anche se i lupi hanno scelto un altro).
 function endNight(gs) {
   const n = gs.night;
   const { top } = plurality(n.wolf);
   const target = top.length ? top[Math.floor(Math.random() * top.length)] : null;
-  const saved = target && n.guard === target;
+  const visitor = alive(gs).find((id) => VISITA.includes(gs.role[id])) || null;
+  const away = visitor && n.visit && n.visit !== visitor;
+  const dead = [];
+  let saved = false;
+  if (target) {
+    if (n.guard === target || (n.visit && n.visit === target) || (target === visitor && away)) saved = true;
+    else dead.push(target);
+  }
+  if (visitor && n.visit && gs.role[n.visit] === 'lupo' && !dead.includes(visitor)) dead.push(visitor);
   gs.lastGuard = n.guard;
-  gs.dawn = { target: saved ? null : target, saved: !!saved };
-  if (target && !saved) gs.alive[target] = false;
+  gs.dawn = { target: dead[0] || null, dead, saved };
+  dead.forEach((id) => { gs.alive[id] = false; });
   gs.phase = 'alba';
   checkEnd(gs);
 }
@@ -62,21 +80,31 @@ export default {
   min: 5,
   max: 20,
   rules: [
-    'Ognuno riceve in segreto un ruolo sul telefono: lupo, veggente, guardia o paesano. I lupi sanno chi sono gli altri lupi.',
-    'Di notte tutti guardano il telefono e toccano qualcosa, così nessuno capisce chi fa cosa. I lupi scelgono la vittima, la veggente scopre se uno è un lupo, la guardia protegge qualcuno.',
+    'Ognuno riceve in segreto un ruolo sul telefono: lupo, stregone, prostituta (o guardia) oppure villico. I lupi sanno chi sono gli altri lupi.',
+    'Di notte tutti guardano il telefono e toccano qualcosa, così nessuno capisce chi fa cosa. I lupi scelgono la vittima. Lo stregone chiede di un giocatore se è un lupo e riceve solo sì o no.',
+    'La prostituta va a dormire da qualcuno: quella persona è al sicuro dai lupi, e se i lupi cercano lei non la trovano a casa. Se però va a dormire da un lupo, muore.',
     'All\'alba la TV dice chi è stato sbranato. Poi si discute ad alta voce e si vota dal telefono chi cacciare dal paese. Chi è fuori non parla più.',
-    'Il paese vince se caccia tutti i lupi. I lupi vincono quando sono tanti quanti i paesani rimasti.',
+    'Il paese vince se caccia tutti i lupi. I lupi vincono quando sono tanti quanti i villici rimasti.',
+  ],
+  // nella serata in famiglia la stessa carta si chiama Ospite segreto
+  rulesFamiglia: [
+    'Ognuno riceve in segreto un ruolo sul telefono: lupo, stregone, ospite segreto (o guardia) oppure villico. I lupi sanno chi sono gli altri lupi.',
+    'Di notte tutti guardano il telefono e toccano qualcosa, così nessuno capisce chi fa cosa. I lupi scelgono la vittima. Lo stregone chiede di un giocatore se è un lupo e riceve solo sì o no.',
+    'L\'ospite segreto va a dormire da qualcuno: quella persona è al sicuro dai lupi, e se i lupi cercano lui non lo trovano a casa. Se però va a dormire da un lupo, non torna più.',
+    'All\'alba la TV dice chi è uscito di scena. Poi si discute ad alta voce e si vota dal telefono chi cacciare dal paese. Chi è fuori non parla più.',
+    'Il paese vince se caccia tutti i lupi. I lupi vincono quando sono tanti quanti i villici rimasti.',
   ],
   settings: [
     { key: 'lupi', label: 'Quanti lupi', def: 'auto', options: [['auto', 'Giusti per il numero di giocatori'], ['1', '1'], ['2', '2'], ['3', '3']] },
-    { key: 'guardia', label: 'Guardia', def: 'si', options: [['si', 'Sì'], ['no', 'No']] },
+    { key: 'notte', label: 'Chi salva di notte', def: 'prostituta', adult: ['prostituta'], options: [['prostituta', 'La Prostituta: salva chi va a trovare, ma se va dal lupo muore'], ['ospite', 'L\'Ospite segreto: salva chi va a trovare, ma se va dal lupo non torna'], ['guardia', 'La Guardia: protegge qualcuno'], ['no', 'Nessuno']] },
     { key: 'svela', label: 'Chi esce mostra il ruolo', def: 'si', options: [['si', 'Sì'], ['no', 'No, resta un mistero fino alla fine']] },
   ],
 
   setup(ids, s) {
     const n = ids.length;
     const nw = s.lupi === 'auto' || !s.lupi ? (n <= 6 ? 1 : n <= 10 ? 2 : 3) : Math.min(Number(s.lupi), Math.floor((n - 1) / 2));
-    const deck = [...Array(nw).fill('lupo'), 'veggente', ...(s.guardia !== 'no' && n >= 6 ? ['guardia'] : [])];
+    const extra = ['prostituta', 'ospite', 'guardia'].includes(s.notte) ? s.notte : null;
+    const deck = [...Array(nw).fill('lupo'), 'veggente', ...(extra ? [extra] : [])];
     while (deck.length < n) deck.push('paesano');
     const roles = shuffle(deck);
     const order = shuffle(ids);
@@ -104,6 +132,7 @@ export default {
         (gs.seen[pid] || (gs.seen[pid] = [])).push({ id: a.t, lupo: gs.role[a.t] === 'lupo', day: gs.day });
       }
       if (a.type === 'guard' && r === 'guardia' && gs.night.guard === null && a.t !== gs.lastGuard) gs.night.guard = a.t;
+      if (a.type === 'visit' && VISITA.includes(r) && gs.night.visit === null && a.t !== pid) gs.night.visit = a.t;
       if (a.type === 'fake' && r === 'paesano') gs.night.fake[pid] = a.t;
       if (nightReady(gs)) endNight(gs);
       return;
@@ -123,7 +152,7 @@ export default {
       gs.exiled = top.length === 1 ? top[0] : null;
       gs.tally = counts;
       if (gs.exiled) gs.alive[gs.exiled] = false;
-      gs.history.push({ day: gs.day, night: gs.dawn ? gs.dawn.target : null, exiled: gs.exiled });
+      gs.history.push({ day: gs.day, night: gs.dawn ? (gs.dawn.dead || [gs.dawn.target]).filter(Boolean) : [], exiled: gs.exiled });
       gs.phase = 'esito';
       checkEnd(gs);
     }
@@ -134,8 +163,9 @@ export default {
   boardFlash(gs, ctx) {
     const n = (id) => (ctx.P[id] ? ctx.P[id].name : '?');
     if (gs.phase === 'alba' && gs.dawn) {
-      return gs.dawn.target
-        ? { k: 'a' + gs.day, text: `I lupi hanno preso ${n(gs.dawn.target)}`, tone: 'hit' }
+      const dead = gs.dawn.dead || (gs.dawn.target ? [gs.dawn.target] : []);
+      return dead.length
+        ? { k: 'a' + gs.day, text: dead.length === 1 ? `Stanotte è morto ${n(dead[0])}` : `Stanotte sono morti ${dead.map(n).join(' e ')}`, tone: 'hit' }
         : { k: 'a' + gs.day, text: 'Stanotte nessuno è morto', sub: gs.dawn.saved ? 'qualcuno ha vegliato' : '', tone: 'calm' };
     }
     if (gs.phase === 'esito') {
@@ -158,6 +188,7 @@ export default {
       if (r === 'lupo') { v.wolfVotes = gs.night.wolf; v.targets = live.filter((id) => gs.role[id] !== 'lupo'); }
       if (r === 'veggente') { v.done = gs.night.seer !== null; v.targets = live.filter((id) => id !== pid); }
       if (r === 'guardia') { v.done = gs.night.guard !== null; v.targets = live.filter((id) => id !== gs.lastGuard); v.lastGuard = gs.lastGuard; }
+      if (VISITA.includes(r)) { v.done = gs.night.visit !== null; v.visit = gs.night.visit; v.targets = live.filter((id) => id !== pid); }
       if (r === 'paesano') { v.done = !!gs.night.fake[pid]; v.targets = live.filter((id) => id !== pid); }
     }
     if (r === 'veggente') v.seen = gs.seen[pid] || [];
@@ -195,10 +226,12 @@ export default {
     }
     if (gs.phase === 'alba') {
       const d = gs.dawn;
+      const dead = d.dead || (d.target ? [d.target] : []);
       return h('section', { class: 'stage stage--lupi' },
         h('p', { class: 'kicker' }, `Alba del giorno ${gs.day}`),
-        h('h1', { class: 'display' }, d.target ? `Stanotte i lupi hanno sbranato ${name(d.target)}` : 'Stanotte non è morto nessuno'),
-        d.target && gs.reveal ? h('p', { class: 'lead' }, `Era: ${RUOLI[gs.role[d.target]].name}.`) : d.saved ? h('p', { class: 'lead' }, 'Qualcuno è stato protetto.') : null,
+        h('h1', { class: 'display' }, dead.length === 0 ? 'Stanotte non è morto nessuno' : dead.length === 1 ? `Stanotte è morto ${name(dead[0])}` : `Stanotte sono morti ${dead.map(name).join(' e ')}`),
+        dead.length && gs.reveal ? h('p', { class: 'lead' }, dead.map((id) => `${name(id)} era: ${RUOLI[gs.role[id]].name}.`).join(' ')) : null,
+        !dead.length && d.saved ? h('p', { class: 'lead' }, 'Qualcuno è stato salvato.') : null,
         h('p', { class: 'lead' }, 'Adesso discutete: chi sono i lupi? Quando siete pronti, si vota.'),
         people,
         h('div', { class: 'actions' }, button('Si vota', () => ctx.act({ type: 'vote', day: gs.day }), { kind: 'primary' })));
@@ -252,8 +285,12 @@ export default {
       }
       if (v.role === 'veggente') {
         const last = v.seen[v.seen.length - 1];
-        if (v.done && last) return h('div', { class: 'phone-stage phone-stage--mid lnight' }, waitFor(P[last.id], last.lupo ? `${P[last.id].name} è un lupo!` : `${P[last.id].name} non è un lupo`, 'Tienilo per te, e usalo bene di giorno.'));
-        return pick('seer', 'Di chi vuoi scoprire il segreto?', 'Saprai se è un lupo oppure no.', v.targets, null);
+        if (v.done && last) return h('div', { class: 'phone-stage phone-stage--mid lnight' }, waitFor(P[last.id], last.lupo ? `Sì: ${P[last.id].name} è un lupo` : `No: ${P[last.id].name} non è un lupo`, 'Tienilo per te, e usalo bene di giorno.'));
+        return pick('seer', 'Su chi fai la tua domanda?', '"È un lupo?" La risposta sarà solo sì o no.', v.targets, null);
+      }
+      if (v.role === 'prostituta' || v.role === 'ospite') {
+        if (v.done) return h('div', { class: 'phone-stage phone-stage--mid lnight' }, waitFor(P[v.visit], `Stanotte dormi da ${P[v.visit] ? P[v.visit].name : '?'}`, 'Domattina si vedrà. Ora chiudi gli occhi.'));
+        return pick('visit', 'Da chi vai a dormire stanotte?', 'Chi scegli è al sicuro dai lupi. Ma se scegli un lupo, non torni a casa.', v.targets, null);
       }
       if (v.role === 'guardia') {
         if (v.done) return h('div', { class: 'phone-stage phone-stage--mid lnight' }, waitFor(null, 'Fatto', 'Hai protetto qualcuno. Ora chiudi gli occhi.'));
@@ -267,10 +304,16 @@ export default {
       return h('div', { class: 'phone-stage' }, h('h2', { class: 'phone-title' }, 'Chi cacciamo?'), voteList(v.alive.filter((id) => id !== ctx.me), null, (t) => send({ type: 'vote', t, day: v.day }), P));
     }
     // alba ed esito: si discute
-    const seen = v.role === 'veggente' && v.seen.length ? h('details', { class: 'rules' }, h('summary', null, 'Quello che hai scoperto'), h('ul', { class: 'rules-list' }, v.seen.map((x) => h('li', null, `${P[x.id] ? P[x.id].name : '?'}: ${x.lupo ? 'lupo' : 'non lupo'}`)))) : null;
+    const seen = v.role === 'veggente' && v.seen.length ? h('details', { class: 'rules' }, h('summary', null, 'Le tue risposte'), h('ul', { class: 'rules-list' }, v.seen.map((x) => h('li', null, `Notte ${x.day}, ${P[x.id] ? P[x.id].name : '?'}: ${x.lupo ? 'sì, è un lupo' : 'no, non è un lupo'}`)))) : null;
+    // se lo stregone è l'ultimo a scegliere la notte finisce subito: la risposta resta qui, coperta, per tutto il giorno
+    const last = v.role === 'veggente' ? v.seen.find((x) => x.day === v.day) : null;
+    const answer = last ? holdCard({
+      label: 'Tieni premuto per la risposta di stanotte',
+      back: h('span', { class: 'lrole lrole--veggente' }, h('strong', null, last.lupo ? 'Sì' : 'No'), h('span', null, last.lupo ? `${P[last.id] ? P[last.id].name : '?'} è un lupo.` : `${P[last.id] ? P[last.id].name : '?'} non è un lupo.`)),
+    }) : null;
     return h('div', { class: 'phone-stage' },
       h('h2', { class: 'phone-title' }, v.phase === 'alba' ? 'Si discute' : 'Si torna a dormire tra poco'),
       h('p', { class: 'hint hint--big' }, 'Parlate ad alta voce: chi sono i lupi?'),
-      roleCard, seen);
+      answer, roleCard, seen);
   },
 };
