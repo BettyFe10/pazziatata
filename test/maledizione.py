@@ -98,7 +98,7 @@ with sync_playwright() as p:
         if lanciata:
             vittima = tel[name_of[lanciata['target']]]
             vittima.wait_for_timeout(200); vittima.screenshot(path=f'{OUT}/{scheme}-6-maledetto.png', full_page=True)
-            ok('Leggila bene' in vittima.inner_text('body'), f'{scheme}: appena maledetta, la vittima legge la maledizione una volta')
+            ok('Ti hanno maledetto' in vittima.inner_text('body'), f'{scheme}: appena maledetta, la vittima legge la maledizione una volta')
             caster = tel[name_of[lanciata['by']]]
             tieni(caster, 'Passa la bambola')
             h.wait_for_timeout(300)
@@ -108,7 +108,9 @@ with sync_playwright() as p:
             ok(h.evaluate("document.documentElement.scrollHeight - innerHeight") <= 2, f'{scheme}: la TV non scorre')
             vt = vittima.inner_text('body')
             from json import loads
-            ok('Hai addosso' in vt and lanciata_d not in vt, f'{scheme}: il telefono della vittima non ricorda cosa deve fare')
+            ok(vittima.locator('details.mal-mine:not([open])').count() == 1 and not vittima.locator('.mal-mine .mal-curse__d').first.is_visible(), f'{scheme}: la vittima ha le sue maledizioni tra le carte, chiuse')
+            ok(lanciata_d in vittima.locator('.mal-mine').inner_text() if vittima.locator('details.mal-mine').evaluate('d => (d.open = true, true)') else False, f'{scheme}: aprendo le sue carte la vittima rilegge la maledizione')
+            vittima.locator('details.mal-mine').evaluate('d => d.open = false')
             # si gioca finché la vittima arriva al momento della maledizione: solo dopo si chiede "L'ha fatto?"
             quando = 'passa' if lanciata_d.startswith('Prima di passare') else 'lancio' if lanciata_d.startswith('Prima di lanciare') else 'sempre'
             if quando != 'sempre':

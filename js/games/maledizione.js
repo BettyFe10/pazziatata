@@ -409,7 +409,7 @@ export default {
         return { i, k: 'm', id: c.id, t: m.t, d: m.d, costo: m.costo, quando: m.quando, pl: puntiLancio(m), pi: puntiInterruzione(m), ok: myTurn && gs.step === 'azioni' && !!paga(gs.dice, gs.burned, m.costo) };
       }),
       free: liberi(gs),
-      mine: gs.curses.filter((c) => c.target === pid).map((c) => ({ u: c.u, t: (c.perm ? PERM[c.id] : CURSE[c.id]).t, perm: !!c.perm })),
+      mine: gs.curses.filter((c) => c.target === pid).map(cv),
       // appena lanciata la si legge per intero, solo fino a quando la bambola passa
       fresh: gs.phase === 'gioco' ? gs.cast.filter((x) => x.target === pid && gs.curses.some((c) => !c.perm && c.id === x.id && c.target === pid)).map((x) => ({ t: CURSE[x.id].t, d: CURSE[x.id].d })) : [],
       checks: controlli(gs).filter((c) => chiRisponde(c, pid)).map((c) => ({ ...cv(c), kind: c.kind })),
@@ -517,10 +517,15 @@ export default {
       h('span', { class: 'mal-phead__pts' }, h('strong', null, String(v.pts)), ` su ${v.goal} punti`),
       v.bersaglio === ctx.me ? h('span', { class: 'mal-phead__am' }, 'Sei il bersaglio: nessuno può maledirti') : null);
     const fresh = (v.fresh || []).length ? h('section', { class: 'mal-ask mal-ask--phone', role: 'alert' },
-      h('p', { class: 'kicker' }, 'Ti hanno maledetto. Leggila bene: dopo non la vedrai più'),
+      h('p', { class: 'kicker' }, 'Ti hanno maledetto'),
       v.fresh.map((c) => h('p', null, h('strong', null, `«${c.t}». `), c.d))) : null;
+    // come le carte in mano: ci sono, ma chiuse. Nessuno schermo le tira fuori al momento giusto
     const mine0 = v.mine.length
-      ? h('p', { class: 'hint mal-free' }, `${v.mine.length === 1 ? 'Hai addosso una maledizione' : `Hai addosso ${v.mine.length} maledizioni`}. Cosa devi fare te lo ricordi tu: qui non c'è scritto.`)
+      ? h('details', { class: 'mal-swap mal-mine' }, h('summary', null, `Le maledizioni che hai addosso (${v.mine.length})`),
+        v.mine.map((c) => h('article', { class: 'mal-curse ' + (c.perm ? 'mal-curse--perm' : 'mal-curse--' + c.quando) },
+          h('h3', { class: 'mal-curse__t' }, c.t),
+          h('p', { class: 'mal-curse__d' }, c.d),
+          h('p', { class: 'mal-curse__meta' }, c.perm ? `Permanente. ${PENA[c.pena]}` : `Da ${nm(c.by)}.`))))
       : h('p', { class: 'hint mal-free' }, 'Nessuna maledizione addosso. Per ora.');
     const mine = fresh ? h('div', null, fresh, mine0) : mine0;
     return v.myTurn ? turno(v, send, ctx, head, mine) : attesa(v, send, ctx, head, mine);

@@ -161,7 +161,7 @@ ok(PERMANENTI.length === 13 && ARTEFATTI.reduce((s, a) => s + a.n, 0) === 13, 's
   const lancio = MALEDIZIONI.find((m) => m.quando === 'lancio').id;
   gs.curses = [{ u: 7, id: passa, target: A, by: B }, { u: 8, id: lancio, target: B, by: Cc }];
   const vA = g.view(gs, A);
-  ok(vA.mine.length === 1 && vA.mine[0].d === undefined && !JSON.stringify(vA.mine).includes(C[passa].d), 'il telefono della vittima mostra il testo della maledizione');
+  ok(vA.mine.length === 1 && vA.mine[0].d === C[passa].d, 'la vittima non ha la maledizione tra le sue carte');
   ok(!g.view(gs, B).checks.length, 'si chiede "l\'ha fatto?" prima del momento giusto');
   g.action(gs, A, { type: 'roll', tn: gs.tn });
   g.action(gs, A, { type: 'pass', tn: gs.tn });

@@ -2105,3 +2105,7 @@ html[data-mood] body[data-theme="scarabocchi"] { background-image: radial-gradie
 .mal-ask--phone p { margin: 0 0 10px; overflow-wrap: anywhere; }
 .mal-ask__do { display: grid; gap: 8px; }
 .mal-seat__count { margin: 4px 0 0; font-size: .85em; opacity: .8; }
+
+/* le maledizioni addosso stanno chiuse come le carte in mano (Safari non mette in griglia un details) */
+details.mal-mine { display: block; }
+details.mal-mine > .mal-curse { margin-top: 10px; }
