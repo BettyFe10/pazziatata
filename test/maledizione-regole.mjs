@@ -147,10 +147,38 @@ ok(PERMANENTI.length === 13 && ARTEFATTI.reduce((s, a) => s + a.n, 0) === 13, 's
   g.action(gs, A, { type: 'roll', tn: gs.tn });
   const n = gs.hands[A].length;
   g.action(gs, A, { type: 'pass', tn: gs.tn });
-  ok(gs.recap && gs.recap.by === A && gs.recap.passa.includes('miss'), 'il riepilogo non ricorda cosa doveva fare prima di passare');
+  ok(gs.recap && gs.recap.by === A && gs.recap.passa.includes(2), 'il riepilogo non ricorda cosa doveva fare prima di passare');
   ok(gs.hands[A].length === n + 1, 'nel veloce chi non pesca non pesca a fine turno');
   ok(gs.turn === B && gs.step === 'pronto', 'la bambola non passa');
   ok(g.view(gs, 'c').recap.by === A, 'i telefoni non vedono il riepilogo');
+}
+
+// chi ha la maledizione se la ricorda da solo: nessun promemoria prima, "L'ha fatto?" dopo, a chi l'ha lanciata
+{
+  const gs = fresh();
+  const [A, B, Cc] = gs.order;
+  const passa = MALEDIZIONI.find((m) => m.quando === 'passa').id;
+  const lancio = MALEDIZIONI.find((m) => m.quando === 'lancio').id;
+  gs.curses = [{ u: 7, id: passa, target: A, by: B }, { u: 8, id: lancio, target: B, by: Cc }];
+  const vA = g.view(gs, A);
+  ok(vA.mine.length === 1 && vA.mine[0].d === undefined && !JSON.stringify(vA.mine).includes(C[passa].d), 'il telefono della vittima mostra il testo della maledizione');
+  ok(!g.view(gs, B).checks.length, 'si chiede "l\'ha fatto?" prima del momento giusto');
+  g.action(gs, A, { type: 'roll', tn: gs.tn });
+  g.action(gs, A, { type: 'pass', tn: gs.tn });
+  ok(g.view(gs, B).checks.some((c) => c.u === 7 && c.kind === 'P'), 'dopo il passaggio chi l\'ha lanciata non riceve "l\'ha fatto?"');
+  ok(!g.view(gs, A).checks.length && !g.view(gs, Cc).checks.some((c) => c.u === 7), 'la domanda arriva a chi non l\'ha lanciata');
+  g.action(gs, Cc, { type: 'fatto', u: 7, kind: 'P' });
+  ok(g.view(gs, B).checks.some((c) => c.u === 7), 'un altro può rispondere al posto di chi l\'ha lanciata');
+  g.action(gs, B, { type: 'fatto', u: 7, kind: 'P' });
+  ok(!g.view(gs, B).checks.some((c) => c.u === 7), '"sì, l\'ha fatto" non chiude la domanda');
+  ok(gs.curses.some((c) => c.u === 7), 'rispondere sì toglie la maledizione');
+  // prima di lanciare: la domanda arriva dopo il lancio dei dadi
+  ok(!g.view(gs, Cc).checks.some((c) => c.u === 8), 'si chiede prima che lanci i dadi');
+  g.action(gs, B, { type: 'roll', tn: gs.tn });
+  ok(g.view(gs, Cc).checks.some((c) => c.u === 8 && c.kind === 'L'), 'dopo il lancio non si chiede se l\'ha fatto');
+  const p0 = gs.pts[Cc];
+  g.action(gs, Cc, { type: 'interrompi', u: 8 });
+  ok(gs.pts[Cc] > p0 && !g.view(gs, Cc).checks.length, '"no: interrotta" non funziona');
 }
 
 // vittoria a 11 e anche nel turno di un altro

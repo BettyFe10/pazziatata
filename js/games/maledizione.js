@@ -121,7 +121,7 @@ function evento(gs, pid, kind, msg) {
   const e = gs.ev[pid] || { n: 0 };
   gs.ev[pid] = { n: e.n + 1, kind, msg };
 }
-function logga(gs, x) { gs.log.push(x); if (gs.log.length > 8) gs.log.shift(); }
+function logga(gs, x) { gs.log.push({ ...x, tn: gs.tn }); if (gs.log.length > 8) gs.log.shift(); }
 const liberi = (gs) => gs.burned.filter((b) => !b).length;
 const isLancio = (c) => (c.perm ? /^Prima di lanciare/i.test(PERM[c.id].d) : CURSE[c.id].quando === 'lancio');
 const isPassa = (c) => (c.perm ? /^Prima di passare/i.test(PERM[c.id].d) : CURSE[c.id].quando === 'passa');
@@ -135,7 +135,28 @@ function startTurn(gs, pid) {
   gs.libero = false;
   gs.drew = false;
   gs.cast = [];
+  gs.checked = {};
 }
+
+// Chi ha una maledizione se la deve ricordare da solo: nessuno schermo glielo ricorda prima.
+// Dopo il momento giusto il tavolo chiede "L'ha fatto?" e risponde chi l'ha lanciata
+// (per le permanenti, chiunque tranne chi ce l'ha).
+function controlli(gs) {
+  const chk = gs.checked || {};
+  const out = [];
+  if (gs.phase !== 'gioco') return out;
+  if (gs.step === 'pronto' && gs.recap && !gs.recap.skipped) {
+    (gs.recap.passa || []).forEach((u) => {
+      const c = gs.curses.find((x) => x.u === u);
+      if (c && !chk['P:' + u]) out.push({ ...c, kind: 'P' });
+    });
+  }
+  if (gs.step === 'azioni') {
+    gs.curses.filter((c) => c.target === gs.turn && isLancio(c) && !chk['L:' + c.u]).forEach((c) => out.push({ ...c, kind: 'L' }));
+  }
+  return out;
+}
+const chiRisponde = (c, pid) => (c.perm ? pid !== c.target : pid === c.by);
 
 function nextOf(gs, pid) {
   const i = gs.order.indexOf(pid);
@@ -215,6 +236,13 @@ export default {
     const now = Date.now();
 
     // in qualsiasi momento: interrompere le proprie maledizioni, segnalare chi sgarra una permanente
+    if (a.type === 'fatto') {
+      const c = controlli(gs).find((x) => x.u === Number(a.u) && x.kind === a.kind);
+      if (!c || !chiRisponde(c, pid)) return;
+      gs.checked = gs.checked || {};
+      gs.checked[c.kind + ':' + c.u] = true;
+      return;
+    }
     if (a.type === 'interrompi') {
       const c = gs.curses.find((x) => x.u === Number(a.u) && !x.perm);
       if (!c) return;
@@ -239,6 +267,8 @@ export default {
       if (pena === 'dado') gs.malus[c.target] = Math.min(DADI - 1, (gs.malus[c.target] || 0) + 1);
       if (pena === 'regalo') gs.pts[pid] += 1;
       logga(gs, { k: 'sgarro', by: pid, target: c.target, id: c.id, pena });
+      gs.checked = gs.checked || {};
+      gs.checked['P:' + c.u] = gs.checked['L:' + c.u] = true;
       evento(gs, c.target, 'ko', `Sgarro: ${PERM[c.id].t}`);
       if (pena === 'regalo') evento(gs, pid, 'ok', 'Visto! +1');
       controlla(gs);
@@ -346,7 +376,7 @@ export default {
       // partita veloce: chi non ha pescato nel turno pesca una maledizione
       if (gs.veloce && !gs.drew && gs.deck.length) hand.push({ k: 'm', id: gs.deck.pop() });
       // il riepilogo resta sul tavolo: cosa ha lanciato e cosa doveva fare prima di passare
-      gs.recap = { by: pid, tn: gs.tn, cast: gs.cast.slice(), passa: gs.curses.filter((c) => c.target === pid && isPassa(c)).map((c) => c.id) };
+      gs.recap = { by: pid, tn: gs.tn, cast: gs.cast.slice(), passa: gs.curses.filter((c) => c.target === pid && isPassa(c)).map((c) => c.u) };
       startTurn(gs, nextOf(gs, pid));
     }
   },
@@ -379,7 +409,10 @@ export default {
         return { i, k: 'm', id: c.id, t: m.t, d: m.d, costo: m.costo, quando: m.quando, pl: puntiLancio(m), pi: puntiInterruzione(m), ok: myTurn && gs.step === 'azioni' && !!paga(gs.dice, gs.burned, m.costo) };
       }),
       free: liberi(gs),
-      mine: gs.curses.filter((c) => c.target === pid).map(cv),
+      mine: gs.curses.filter((c) => c.target === pid).map((c) => ({ u: c.u, t: (c.perm ? PERM[c.id] : CURSE[c.id]).t, perm: !!c.perm })),
+      // appena lanciata la si legge per intero, solo fino a quando la bambola passa
+      fresh: gs.phase === 'gioco' ? gs.cast.filter((x) => x.target === pid && gs.curses.some((c) => !c.perm && c.id === x.id && c.target === pid)).map((x) => ({ t: CURSE[x.id].t, d: CURSE[x.id].d })) : [],
+      checks: controlli(gs).filter((c) => chiRisponde(c, pid)).map((c) => ({ ...cv(c), kind: c.kind })),
       byMe: gs.curses.filter((c) => c.by === pid).map(cv),
       othersPerm: gs.curses.filter((c) => c.perm && c.target !== pid).map(cv),
       othersAll: gs.curses.filter((c) => c.target !== pid).map(cv),
@@ -392,10 +425,11 @@ export default {
     };
   },
 
-  boardFlash(gs) {
+  boardFlash(gs, ctx) {
     const L = gs.log[gs.log.length - 1];
     if (!L) return null;
     if (L.k === 'interrotta') return { k: 'i' + gs.tn + ':' + gs.log.length + L.id + L.target, text: 'Interrotta!', sub: `«${CURSE[L.id].t}» +${L.p}`, tone: 'hit' };
+    if (L.k === 'lancio') return { k: 'l' + gs.tn + ':' + gs.log.length + L.id + L.target, text: `Maledizione per ${((ctx && ctx.P[L.target]) || {}).name || '?'}`, sub: `«${CURSE[L.id].t}»`, tone: 'hit' };
     if (L.k === 'teschio') return { k: 't' + gs.tn + ':' + gs.log.length + L.id, text: 'Teschione!', sub: PERM[L.id].t, tone: 'hit' };
     return null;
   },
@@ -403,7 +437,6 @@ export default {
   board(gs, ctx) {
     const P = ctx.P;
     const nm = (id) => (id === 'teschio' ? 'il teschio' : (P[id] || {}).name || '?');
-    const quandoShort = { lancio: 'prima dei dadi', passa: 'prima di passare', sempre: 'sempre' };
     // il tabellone: una casella per punto, i teschioni segnati, i gettoni sopra
     const track = h('ol', { class: 'mal-track', style: `--cells:${gs.goal + 1}`, 'aria-label': `Tabellone a ${gs.goal} punti` },
       Array.from({ length: gs.goal + 1 }, (_, n) => h('li', { class: 'mal-track__c' + (gs.skulls.includes(n) ? ' is-skull' : '') + (n === gs.goal ? ' is-goal' : '') },
@@ -416,8 +449,7 @@ export default {
           gs.bersaglio === id ? h('span', { class: 'mal-target-badge' }, 'bersaglio') : null,
           gs.turn === id && gs.phase === 'gioco' ? bambola('mal-doll--seat') : null,
           h('strong', { class: 'mal-seat__pts', 'aria-label': `${gs.pts[id]} punti` }, String(gs.pts[id]))),
-        cs.length ? h('ul', { class: 'mal-seat__curses' }, cs.map((c) => h('li', { class: 'mal-tag ' + (c.perm ? 'mal-tag--perm' : 'mal-tag--' + CURSE[c.id].quando) },
-          h('strong', null, c.perm ? PERM[c.id].t : CURSE[c.id].t), h('span', null, c.perm ? 'permanente' : `${quandoShort[CURSE[c.id].quando]}, da ${nm(c.by)}`)))) : null);
+        cs.length ? h('p', { class: 'mal-seat__count' }, cs.length === 1 ? '1 maledizione addosso' : `${cs.length} maledizioni addosso`) : null);
     }));
 
     if (gs.phase === 'fine') {
@@ -434,16 +466,24 @@ export default {
     const strip = (d, re) => d.replace(re, '');
     const recap = R && gs.step === 'pronto' ? h('div', { class: 'mal-recap', role: 'status' },
       h('p', { class: 'kicker' }, `Turno di ${nm(R.by)}: controllate`),
-      R.cast.length ? h('ul', { class: 'mal-recap__list' }, R.cast.map((x) => h('li', null, h('strong', null, `${nm(x.target)}: «${CURSE[x.id].t}»`), ' ', CURSE[x.id].d)))
+      R.cast.length ? h('ul', { class: 'mal-recap__list' }, R.cast.map((x) => h('li', null, h('strong', null, `${nm(x.target)}: «${CURSE[x.id].t}»`))))
         : h('p', null, R.skipped ? 'Turno saltato.' : 'Non ha lanciato maledizioni.'),
-      R.passa.length ? h('p', { class: 'mal-recap__must' }, `Prima di passare la bambola doveva: ${R.passa.map((id) => strip((CURSE[id] || PERM[id]).d, /^Prima di passare la bambola, /i)).join(' E ')}`) : null) : null;
-    const lancio = gs.step === 'pronto' ? gs.curses.filter((c) => c.target === gs.turn && isLancio(c)) : [];
-    const must = lancio.length ? h('p', { class: 'mal-must' }, `${nm(gs.turn)}, prima di lanciare i dadi: ${lancio.map((c) => strip((c.perm ? PERM[c.id] : CURSE[c.id]).d, /^Prima di lanciare i dadi, /i)).join(' E ')}`) : null;
+      null) : null;
+    const ask = controlli(gs);
+    const must = ask.length ? h('div', { class: 'mal-ask', role: 'status' },
+      h('p', { class: 'kicker' }, 'L\'ha fatto?'),
+      h('ul', { class: 'mal-ask__list' }, ask.map((c) => {
+        const m = c.perm ? PERM[c.id] : CURSE[c.id];
+        return h('li', null, h('strong', null, `${nm(c.target)}, «${m.t}». `), m.d,
+          h('small', null, c.perm ? ' Se no, chiunque preme "Ha sgarrato!".' : ` Risponde ${nm(c.by)} dal telefono.`));
+      }))) : null;
     const L = gs.log[gs.log.length - 1];
     const say = (x) => {
-      if (x.k === 'lancio') return `${nm(x.by)} ha maledetto ${nm(x.target)}: «${CURSE[x.id].t}» (+${x.p})`;
+      if (x.k === 'lancio') return gs.cast.some((y) => y.id === x.id && y.target === x.target)
+        ? `${nm(x.by)} ha maledetto ${nm(x.target)}: «${CURSE[x.id].t}». ${CURSE[x.id].d} Ricordatelo: nessuno te lo ricorderà.`
+        : `${nm(x.by)} ha maledetto ${nm(x.target)}: «${CURSE[x.id].t}».`;
       if (x.k === 'interrotta') return `${nm(x.by)} ha interrotto «${CURSE[x.id].t}» di ${nm(x.target)} (+${x.p})`;
-      if (x.k === 'teschio') return `Teschione per ${nm(x.target)}: «${PERM[x.id].t}»`;
+      if (x.k === 'teschio') return x.tn === gs.tn ? `Teschione per ${nm(x.target)}: «${PERM[x.id].t}». ${PERM[x.id].d} Per sempre, e nessuno te lo ricorderà.` : `Teschione per ${nm(x.target)}: «${PERM[x.id].t}».`;
       if (x.k === 'sgarro') return `${nm(x.target)} ha sgarrato «${PERM[x.id].t}»: ${{ punto: 'perde un punto', dado: 'al prossimo turno un dado in meno', regalo: `un punto a ${nm(x.by)}` }[x.pena]}`;
       if (x.k === 'antidoto') return `${nm(x.by)} ha preso l'antidoto contro «${CURSE[x.id].t}»`;
       if (x.k === 'furto') return `${nm(x.by)} ha rubato una carta a ${nm(x.target)}`;
@@ -476,14 +516,13 @@ export default {
     const head = h('div', { class: 'mal-phead' },
       h('span', { class: 'mal-phead__pts' }, h('strong', null, String(v.pts)), ` su ${v.goal} punti`),
       v.bersaglio === ctx.me ? h('span', { class: 'mal-phead__am' }, 'Sei il bersaglio: nessuno può maledirti') : null);
-    const mine = v.mine.length
-      ? h('section', { class: 'mal-mine', 'aria-label': 'Le tue maledizioni' },
-        h('p', { class: 'kicker' }, v.mine.length === 1 ? 'Hai addosso una maledizione' : `Hai addosso ${v.mine.length} maledizioni`),
-        v.mine.map((c) => h('article', { class: 'mal-curse ' + (c.perm ? 'mal-curse--perm' : 'mal-curse--' + c.quando) },
-          h('h3', { class: 'mal-curse__t' }, c.t),
-          h('p', { class: 'mal-curse__d' }, c.d),
-          h('p', { class: 'mal-curse__meta' }, c.perm ? `Permanente. ${PENA[c.pena]}` : `${QUANDO[c.quando]}. Da ${nm(c.by)}.`))))
+    const fresh = (v.fresh || []).length ? h('section', { class: 'mal-ask mal-ask--phone', role: 'alert' },
+      h('p', { class: 'kicker' }, 'Ti hanno maledetto. Leggila bene: dopo non la vedrai più'),
+      v.fresh.map((c) => h('p', null, h('strong', null, `«${c.t}». `), c.d))) : null;
+    const mine0 = v.mine.length
+      ? h('p', { class: 'hint mal-free' }, `${v.mine.length === 1 ? 'Hai addosso una maledizione' : `Hai addosso ${v.mine.length} maledizioni`}. Cosa devi fare te lo ricordi tu: qui non c'è scritto.`)
       : h('p', { class: 'hint mal-free' }, 'Nessuna maledizione addosso. Per ora.');
+    const mine = fresh ? h('div', null, fresh, mine0) : mine0;
     return v.myTurn ? turno(v, send, ctx, head, mine) : attesa(v, send, ctx, head, mine);
   },
 };
@@ -505,11 +544,8 @@ function turno(v, send, ctx, head, mine) {
 
   if (v.step === 'pronto') {
     preRoll('phone', v.tn);
-    const lancio = v.mine.filter((c) => c.lancio);
     root = h('div', { class: 'phone-stage mal-turn' }, head,
       h('h2', { class: 'phone-title' }, 'Hai la bambola'),
-      lancio.length ? h('div', { class: 'mal-must mal-must--phone', role: 'alert' }, h('strong', null, 'Prima di lanciare i dadi:'),
-        h('ul', null, lancio.map((c) => h('li', null, strip(c.d, /^Prima di lanciare i dadi, /i))))) : null,
       v.malus ? h('p', { class: 'hint' }, `Per una penalità lanci ${5 - v.malus} dadi invece di 5.`) : null,
       h('div', { class: 'mal-roll' },
         h('div', { class: 'mal-dice mal-dice--idle', 'aria-hidden': 'true' }, ['P', 'C', 'S', 'O', 'E'].slice(0, Math.max(1, 5 - v.malus)).map((f, i) => h('span', { class: 'mal-die mal-die--' + f, style: `--i:${i}` }, icona(f)))),
@@ -539,7 +575,7 @@ function turno(v, send, ctx, head, mine) {
         if (!open) act = button('Usa', () => { s.card = c.i; rerender(); }, { kind: 'primary' });
         else if (c.id === 'antidoto') {
           const normal = v.mine.filter((m) => !m.perm);
-          act = h('div', { class: 'mal-targets' }, normal.length ? normal.map((m) => h('button', { type: 'button', class: 'mal-target mal-target--curse', onClick: () => use({ u: m.u }) }, h('strong', null, m.t), h('span', null, m.d))) : h('p', { class: 'hint' }, 'Non hai maledizioni normali addosso.'), button('Annulla', () => { s.card = null; rerender(); }, { kind: 'ghost' }));
+          act = h('div', { class: 'mal-targets' }, normal.length ? normal.map((m) => h('button', { type: 'button', class: 'mal-target mal-target--curse', onClick: () => use({ u: m.u }) }, h('strong', null, m.t))) : h('p', { class: 'hint' }, 'Non hai maledizioni normali addosso.'), button('Annulla', () => { s.card = null; rerender(); }, { kind: 'ghost' }));
         } else {
           const withCards = others.filter((id) => (v.table.find((x) => x.id === id) || {}).cards);
           act = h('div', { class: 'mal-targets' }, withCards.map((id) => h('button', { type: 'button', class: 'mal-target', onClick: () => use({ from: id }) }, token(P[id], { size: 'sm' }), h('span', null, P[id].name))), button('Annulla', () => { s.card = null; rerender(); }, { kind: 'ghost' }));
@@ -571,7 +607,6 @@ function turno(v, send, ctx, head, mine) {
     }
     return card;
   }));
-  const passa = v.mine.filter((c) => c.passa);
   root = h('div', { class: 'phone-stage mal-turn' }, head,
     h('h2', { class: 'phone-title' }, 'I tuoi dadi'),
     dice,
@@ -579,7 +614,6 @@ function turno(v, send, ctx, head, mine) {
     h('div', { class: 'mal-bar' }, reroll, drawc, drawa),
     v.hand.length ? h('p', { class: 'kicker' }, 'Le tue carte') : h('p', { class: 'hint' }, 'Non hai carte: pescane una bruciando due dadi.'),
     cards,
-    passa.length ? h('div', { class: 'mal-must mal-must--phone', role: 'alert' }, h('strong', null, 'Prima di passare la bambola:'), h('ul', null, passa.map((c) => h('li', null, strip(c.d, /^Prima di passare la bambola, /i))))) : null,
     h('div', { class: 'phone-actions' }, holdButton('Passa la bambola', () => send({ type: 'pass', tn: v.tn }), { kind: 'option' })),
     mine,
     watch(v, send, ctx));
@@ -591,6 +625,15 @@ function watch(v, send, ctx) {
   const P = ctx.P;
   const nm = (id) => (P[id] || {}).name || '?';
   const parts = [];
+  (v.checks || []).forEach((c) => {
+    parts.push(h('article', { class: 'mal-ask mal-ask--phone', role: 'alert' },
+      h('p', { class: 'kicker' }, `L'ha fatto ${nm(c.target)}?`),
+      h('p', null, h('strong', null, `«${c.t}». `), c.d),
+      h('div', { class: 'mal-ask__do' },
+        button('Sì, l\'ha fatto', () => send({ type: 'fatto', u: c.u, kind: c.kind }), { kind: 'ghost' }),
+        c.perm ? holdButton('No: ha sgarrato!', () => send({ type: 'sgarro', u: c.u }), { kind: 'danger' })
+          : holdButton('No: interrotta!', () => send({ type: 'interrompi', u: c.u }), { kind: 'danger' }))));
+  });
   if (v.byMe.length) {
     parts.push(h('p', { class: 'kicker' }, 'Le maledizioni che hai lanciato'),
       h('p', { class: 'hint' }, 'Se qualcuno sgarra, tieni premuto "Interrotta!": la maledizione finisce e prendi i punti.'),

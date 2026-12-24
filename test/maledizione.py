@@ -88,6 +88,7 @@ with sync_playwright() as p:
                 g2 = st()['gs']
                 ok(g2['pts'][gs['turn']] > before and g2['bersaglio'], f'{scheme}: lanciare dà punti e la carta bersaglio')
                 lanciata = [c for c in g2['curses'] if not c.get('perm')][-1]
+                lanciata_d = h.evaluate("(id) => import('./js/content/maledizioni.js').then((m) => m.MALEDIZIONI.find((x) => x.id === id).d)", lanciata['id'])
                 break
             if hold.locator('button:has-text("Pesca una maledizione"):not([disabled])').count():
                 hold.locator('button:has-text("Pesca una maledizione")').click(); hold.wait_for_timeout(300)
@@ -97,6 +98,7 @@ with sync_playwright() as p:
         if lanciata:
             vittima = tel[name_of[lanciata['target']]]
             vittima.wait_for_timeout(200); vittima.screenshot(path=f'{OUT}/{scheme}-6-maledetto.png', full_page=True)
+            ok('Leggila bene' in vittima.inner_text('body'), f'{scheme}: appena maledetta, la vittima legge la maledizione una volta')
             caster = tel[name_of[lanciata['by']]]
             tieni(caster, 'Passa la bambola')
             h.wait_for_timeout(300)
@@ -104,9 +106,29 @@ with sync_playwright() as p:
             ok('Turno di' in rec and name_of[lanciata['target']] in rec, f'{scheme}: dopo il passaggio la TV ricorda chi ha maledetto chi')
             h.screenshot(path=f'{OUT}/{scheme}-tv-riepilogo.png')
             ok(h.evaluate("document.documentElement.scrollHeight - innerHeight") <= 2, f'{scheme}: la TV non scorre')
+            vt = vittima.inner_text('body')
+            from json import loads
+            ok('Hai addosso' in vt and lanciata_d not in vt, f'{scheme}: il telefono della vittima non ricorda cosa deve fare')
+            # si gioca finché la vittima arriva al momento della maledizione: solo dopo si chiede "L'ha fatto?"
+            quando = 'passa' if lanciata_d.startswith('Prima di passare') else 'lancio' if lanciata_d.startswith('Prima di lanciare') else 'sempre'
+            if quando != 'sempre':
+                for giro in range(6):
+                    gs = st()['gs']
+                    cur = tel[name_of[gs['turn']]]
+                    ok(not cur.locator('.mal-must').count(), f'{scheme}: nessun promemoria a chi ha la bambola')
+                    if gs['step'] == 'pronto': cur.locator('button:has-text("Lancia i dadi")').click(); cur.wait_for_timeout(1000)
+                    if gs['turn'] == lanciata['target'] and quando == 'lancio': break
+                    tieni(cur, 'Passa la bambola')
+                    if gs['turn'] == lanciata['target']: break
+                h.wait_for_timeout(300)
+                ask = h.locator('.mal-ask').inner_text() if h.locator('.mal-ask').count() else ''
+                ok("L'ha fatto?" in ask and name_of[lanciata['target']] in ask, f'{scheme}: dopo il momento giusto la TV chiede "L\'ha fatto?"')
+                h.screenshot(path=f'{OUT}/{scheme}-tv-lha-fatto.png')
+                ok(caster.locator('.mal-ask--phone').count() == 1, f'{scheme}: la domanda arriva sul telefono di chi l\'ha lanciata')
+                caster.screenshot(path=f'{OUT}/{scheme}-8-lha-fatto.png', full_page=True)
             p0 = st()['gs']['pts'][lanciata['by']]
             caster.screenshot(path=f'{OUT}/{scheme}-7-interrompi.png', full_page=True)
-            tieni(caster, 'Interrotta!')
+            tieni(caster, 'nterrotta!')
             g3 = st()['gs']
             ok(g3['pts'][lanciata['by']] > p0 and not any(c['u'] == lanciata['u'] for c in g3['curses']), f'{scheme}: "Interrotta!" dà i punti e toglie la maledizione')
         for n, pg in tel.items():
