@@ -110,7 +110,7 @@ export default {
   minFor: (s) => (s.squadre === 'due' ? 2 : 1),
   rules: [
     'Siete chiusi dentro una storia e dovete uscire prima che finisca il tempo.',
-    'Ogni enigma ha degli indizi divisi tra i vostri telefoni: nessuno li ha tutti, bisogna parlarsi.',
+    'Ogni enigma ha degli indizi divisi tra i vostri telefoni: nessuno li ha tutti, bisogna parlarsi. Se siete in tanti, lo stesso indizio può arrivare a più persone.',
     'Chiunque della squadra può scrivere la risposta dal suo telefono. Dopo 3 risposte sbagliate di fila, 30 secondi di pausa.',
     'Gli aiuti sono pochi: Facile 3, Medio 2, Difficile 1. Con una squadra sola si può anche saltare un enigma, ma costa 2 minuti.',
     'A due squadre: stessa storia, stessi enigmi, vince chi esce prima. Se scade il tempo, vince chi è più avanti.',
@@ -220,6 +220,8 @@ export default {
     const at = members.indexOf(pid);
     if (at < 0) return [];
     const z = gs.run[i];
+    // più telefoni che indizi: lo stesso indizio va a più persone, così nessuno resta a guardare
+    if (z.frags.length && members.length > z.frags.length) return [z.frags[(at + i) % z.frags.length]];
     return z.frags.filter((f, k) => (k + i) % members.length === at);
   },
 
