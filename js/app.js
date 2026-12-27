@@ -690,6 +690,9 @@ function startHost(code) {
     connPid.set(conn.id, target);
     conns.set(target, conn);
     t.connected = true;
+    // il telefono nuovo non ha ancora ricevuto niente: gli si rimanda tutto, anche se la schermata è uguale a prima
+    viewSent.delete(target);
+    inkSent.delete(target);
     conn.send({ t: 'seat', pid: target });
     commit();
   }
