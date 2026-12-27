@@ -50,11 +50,21 @@ function settle(gs) {
     if (p > 7.5) d = -bet; // sballato: paga anche se poi sballa il banco
     else if (bBust || p > b) d = reale(gs.cards[id]) && !reale(gs.cards[gs.bank]) ? bet * 2 : bet;
     else d = -bet; // a pari punti vince il banco
-    gs.beans[id] += d;
-    gs.beans[gs.bank] -= d;
     res[id] = d;
   }
-  gs.result = { res, bank: b, bBust };
+  // prima il banco incassa, poi paga a partire da chi gli sta dopo, finché ha fagioli: non va mai sotto zero
+  let salta = false;
+  const da = gs.order.indexOf(gs.bank);
+  const giro = [...gs.order.slice(da + 1), ...gs.order.slice(0, da)].filter((id) => gs.players.includes(id));
+  for (const id of giro.filter((x) => res[x] < 0)) { gs.beans[id] += res[id]; gs.beans[gs.bank] -= res[id]; }
+  for (const id of giro.filter((x) => res[x] > 0)) {
+    const d = Math.min(res[id], gs.beans[gs.bank]);
+    if (d < res[id]) salta = true;
+    res[id] = d;
+    gs.beans[id] += d;
+    gs.beans[gs.bank] -= d;
+  }
+  gs.result = { res, bank: b, bBust, salta };
   gs.phase = 'conti';
 }
 
@@ -69,7 +79,7 @@ export default {
     'Le carte dall\'asso al 7 valgono il loro numero, le figure mezzo punto. Il re di denari è la matta: vale quello che ti conviene.',
     'Ognuno riceve una carta coperta, che vede solo sul suo telefono, e punta dei fagioli contro il banco.',
     'A turno si chiede carta (le carte nuove si vedono sulla TV) o si sta. Chi supera sette e mezzo sballa e paga subito.',
-    'Gioca per ultimo il banco. Chi ha più punti del banco vince la puntata; a pari punti vince il banco. Sette e mezzo con due carte paga doppio. Il banco passa a turno.',
+    'Gioca per ultimo il banco. Chi ha più punti del banco vince la puntata; a pari punti vince il banco. Sette e mezzo con due carte paga doppio. Il banco passa a turno, e paga finché ha fagioli.',
   ],
   settings: [
     { key: 'fagioli', label: 'Fagioli a testa', def: '20', options: [['10', '10'], ['20', '20'], ['40', '40']] },
@@ -95,6 +105,7 @@ export default {
       return;
     }
     if (gs.phase === 'gioco' && gs.players[gs.pos] === pid && a.n === gs.cards[pid].length) {
+      if (a.type === 'card' && !gs.deck.length) { gs.state[pid] = 'sto'; gs.pos += 1; nextPlayer(gs); return { error: 'Il mazzo è finito: si sta.' }; }
       if (a.type === 'card') {
         gs.cards[pid].push(gs.deck.pop());
         gs.lastDraw = pid;
@@ -105,6 +116,7 @@ export default {
       return;
     }
     if (gs.phase === 'banco' && pid === gs.bank && a.n === gs.cards[pid].length) {
+      if (a.type === 'card' && !gs.deck.length) { settle(gs); return { error: 'Il mazzo è finito: si sta.' }; }
       if (a.type === 'card') {
         gs.cards[pid].push(gs.deck.pop());
         gs.lastDraw = pid;
@@ -204,6 +216,7 @@ export default {
     return h('section', { class: 'stage' },
       h('p', { class: 'kicker' }, `Mano ${gs.bankN + 1} di ${gs.totalHands}. Banco: ${P[gs.bank] ? P[gs.bank].name : '?'}`),
       h('h1', { class: 'display' }, title),
+      gs.phase === 'conti' && gs.result.salta ? h('p', { class: 'lead' }, 'Il banco è saltato: ha pagato finché aveva fagioli.') : null,
       h('ol', { class: 'smrows' }, [...gs.players, gs.bank].filter((id) => P[id]).map(row)),
       gs.phase === 'conti' ? h('div', { class: 'actions' }, button(gs.bankN + 1 >= gs.totalHands ? 'Classifica' : 'Prossima mano', () => ctx.act({ type: 'next', hn: gs.hn }), { kind: 'primary' })) : null);
   },
