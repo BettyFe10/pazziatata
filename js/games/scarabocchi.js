@@ -249,7 +249,7 @@ export default {
   rules: [
     'A turno si disegna: scegli una parola fra tre e disegnala sul telefono. Il disegno compare in diretta sulla TV.',
     'Gli altri scrivono cosa pensano che sia. Prima indovini, più punti prendi. Gli errori di battitura piccoli valgono.',
-    'Chi disegna prende punti per ogni persona che indovina. Vietato scrivere lettere o numeri nel disegno.',
+    'Chi disegna prende 40 punti per ogni persona che indovina, fino a 200. Vietato scrivere lettere o numeri nel disegno.',
     'Dopo metà tempo compare una lettera, dopo tre quarti un\'altra. Vince chi ha più punti alla fine dei giri.',
   ],
   settings: [
