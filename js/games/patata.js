@@ -33,7 +33,7 @@ export default {
   rules: [
     'La patata compare sul telefono di qualcuno, insieme a una richiesta: per esempio "un frutto".',
     'Chi ce l\'ha dice ad alta voce una risposta che nessuno ha ancora detto, poi tocca il nome di chi la riceve.',
-    'Nessuno sa quando scoppia: a volte dopo pochi secondi, a volte dopo quasi un minuto. Più scotta, più il telefono diventa rosso. Gli altri giudicano se la risposta vale.',
+    'Nessuno sa quando scoppia: il momento cambia a ogni giro. Più scotta, più il telefono diventa rosso. Gli altri giudicano se la risposta vale.',
     'Chi ha in mano la patata quando scoppia si brucia. Vince chi si è bruciato meno volte.',
   ],
   settings: [
