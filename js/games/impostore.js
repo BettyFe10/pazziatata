@@ -118,7 +118,7 @@ export default {
     if (gs.phase === 'carte') {
       return h('section', { class: 'stage' },
         h('h1', { class: 'display' }, 'Guardate la vostra carta'),
-        h('p', { class: 'lead' }, `Tenete premuto sul telefono. Categoria di oggi: ${gs.cat}.`),
+        h('p', { class: 'lead' }, gs.s.hint === 'si' ? `Tenete premuto sul telefono. Categoria di oggi: ${gs.cat}.` : 'Tenete premuto sul telefono. La categoria è segreta: non ditela a voce.'),
         tokens((id) => gs.seen[id]),
         h('div', { class: 'actions' }, button(`Iniziamo (${Object.keys(gs.seen).length}/${gs.ids.length} pronti)`, () => ctx.act({ type: 'start-clues' }), { kind: 'primary' })),
       );
