@@ -12,9 +12,8 @@ function prepareTurn(gs) {
   const team = gs.teams[gs.active];
   const rivals = gs.teams[other(gs.active)];
   gs.giver = team[gs.rot[gs.active] % team.length];
-  // chi controlla gira per conto suo, partendo da uno dopo: così non è chi descriverà subito dopo
-  if (!gs.ctl) gs.ctl = { A: 1, B: 1 };
-  gs.judge = rivals[gs.ctl[other(gs.active)] % rivals.length];
+  // controlla quello dopo il prossimo che descriverà: così nessuno fa due compiti di fila
+  gs.judge = rivals[(gs.rot[other(gs.active)] + 1) % rivals.length];
   gs.log = [];
   gs.endsAt = null;
   gs.phase = 'pronti';
@@ -92,7 +91,6 @@ export default {
       const turns = Number(gs.s.turns || 3);
       if (gs.done.A >= turns && gs.done.B >= turns) { gs.phase = 'vittoria'; return; }
       gs.rot[gs.active] += 1;
-      gs.ctl[other(gs.active)] += 1;
       gs.active = other(gs.active);
       prepareTurn(gs);
     }
