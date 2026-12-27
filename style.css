@@ -1774,7 +1774,10 @@ html[data-mood] body[data-theme="spicchi"] { background-image: radial-gradient(e
 html.lite *, html.lite *::before, html.lite *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
 html.lite body { background-image: none !important; }
 html.lite .carta, html.lite .carta--big, html.lite .carta--dorso { box-shadow: none; }
-html.lite .reaction, html.lite .turnflood { display: none; }
+html.lite .turnflood { display: none; }
+/* sulla TV le faccine si vedono lo stesso, ferme: niente volo, niente ombre */
+html.lite .reaction { animation: none !important; bottom: 18vh; }
+html.lite .reaction__e { filter: none; }
 
 /* ---------- Botta e risposta ---------- */
 .botta__who { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }

@@ -595,6 +595,8 @@ function startHost(code) {
     lastReact.set(pid, now);
     const el = h('div', { class: 'reaction', 'aria-hidden': 'true', style: { '--x': (8 + Math.random() * 84).toFixed(1) + 'vw', '--r': (Math.random() * 24 - 12).toFixed(1) + 'deg' } },
       h('span', { class: 'reaction__e' }, REAZIONI[i]), token(p, { size: 'sm' }));
+    // sulla TV al massimo sei per volta: in quindici che toccano insieme si affaticherebbe
+    if (document.documentElement.classList.contains('lite')) { const su = document.querySelectorAll('.reaction'); if (su.length >= 6) su[0].remove(); }
     document.body.append(el);
     play('tap');
     setTimeout(() => el.remove(), 2600);
