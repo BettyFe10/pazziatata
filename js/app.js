@@ -1018,6 +1018,7 @@ function startHost(code) {
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
       h('div', { class: 'actions actions--start' },
         button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
+        canStart && g.max && ready > g.max ? h('p', { class: 'note' }, g.id === 'briscola' ? `Siete in ${ready}: giocano in ${g.max}, estratti a sorte, gli altri guardano.` : `Pensato per massimo ${g.max} giocatori: in ${ready} si parte lo stesso, ma i turni si allungano.`) : null,
         canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori al tavolo. Adesso: ${ready}.`)),
       (g.settings || []).length ? (() => {
         const cur = settingsFor(g.id);
