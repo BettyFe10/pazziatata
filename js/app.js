@@ -876,7 +876,7 @@ function startHost(code) {
     const Pm = P();
     const ids = Object.keys(S.gs.score).filter((id) => Pm[id]).sort((a, b) => S.gs.score[b] - S.gs.score[a]);
     if (!ids.length) return null;
-    return h('footer', { class: 'scores', 'aria-label': 'Punteggi' }, ids.map((id) => playerChip(Pm[id], { after: String(S.gs.score[id]) })));
+    return h('footer', { class: 'scores' + (ids.length > 8 ? ' scores--tanti' : ''), 'aria-label': 'Punteggi' }, ids.map((id) => playerChip(Pm[id], { after: String(S.gs.score[id]) })));
   }
 
   let qrCache = null;
