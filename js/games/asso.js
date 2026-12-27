@@ -45,6 +45,9 @@ function reveal(gs) {
   const players = gs.seq;
   const low = Math.min(...players.map((id) => valore(gs.hand[id])));
   gs.losers = players.filter((id) => valore(gs.hand[id]) === low);
+  // gli ultimi rimasti perderebbero insieme l'ultima vita: nessuno la perde e si rigioca la mano
+  gs.spareggio = gs.losers.length === players.length && gs.losers.every((id) => gs.lives[id] === 1);
+  if (gs.spareggio) gs.losers = [];
   gs.losers.forEach((id) => { gs.lives[id] -= 1; });
   gs.phase = alive(gs).length <= 1 ? 'fine' : 'scopri';
   if (gs.phase === 'fine') gs.winner = alive(gs)[0] || null;
@@ -63,6 +66,7 @@ export default {
     'Il Re blocca: se chiedi di cambiare con chi ha il Re, lui lo mostra e tu tieni la tua carta. Cucù!',
     'Il Cavallo fa saltare: chi ce l\'ha lo mostra e lo scambio passa a chi sta dopo di lui.',
     'Il mazziere è l\'ultimo: può tenere la sua carta o cambiarla con quella in cima al mazzo. Poi si scopre tutto: chi ha la carta più bassa perde una vita.',
+    'Vince l\'ultimo che resta. Se gli ultimi perdono l\'ultima vita insieme, la mano si rigioca.',
   ],
   settings: [
     { key: 'vite', label: 'Vite a testa', def: '3', options: [['2', '2'], ['3', '3'], ['5', '5']] },
@@ -134,7 +138,7 @@ export default {
     const last = gs.log && gs.log[gs.log.length - 1];
     if (gs.phase !== 'giro' && gs.losers && gs.losers.length) {
       const names = gs.losers.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ');
-      return { k: 'p' + gs.hn, text: `${names} perde una vita`, tone: 'hit' };
+      return { k: 'p' + gs.hn, text: `${names} ${gs.losers.length > 1 ? 'perdono' : 'perde'} una vita`, tone: 'hit' };
     }
     if (last && last.what === 'bloccato' && ctx.P[last.by] && valore(last.k) === 10) return { k: gs.hn + ':' + gs.log.length, text: 'Cucù!', sub: `${ctx.P[last.by].name} ha il Re`, tone: 'big' };
     if (last && last.saltati && last.saltati.length) return { k: gs.hn + ':' + gs.log.length, text: 'Salta!', sub: `${last.saltati.map((id) => (ctx.P[id] ? ctx.P[id].name : '?')).join(' e ')} ha il Cavallo`, tone: 'calm' };
@@ -194,7 +198,7 @@ export default {
       const names = gs.losers.map((id) => P[id].name).join(' e ');
       return h('section', { class: 'stage' },
         h('p', { class: 'kicker' }, 'Si scopre tutto'),
-        h('h1', { class: 'display' }, `${names} perde una vita`),
+        h('h1', { class: 'display' }, gs.spareggio ? 'Carte pari: si rigioca' : `${names} ${gs.losers.length > 1 ? 'perdono' : 'perde'} una vita`),
         seats,
         h('div', { class: 'actions' }, button('Nuova mano', () => ctx.act({ type: 'next', hn: gs.hn }), { kind: 'primary' })));
     }
