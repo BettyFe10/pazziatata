@@ -1,4 +1,4 @@
-import { h, button, holdButton, token, playerChip, shuffle, countdown } from '../ui.js';
+import { h, button, holdButton, token, playerChip, shuffle, countdown, perRivincita } from '../ui.js';
 import { PAROLE } from '../content/scarabocchi.js';
 import { getInk, paint, parseInk, validSeg, COLORI, SPESSORI } from '../ink.js';
 
@@ -315,7 +315,7 @@ export default {
     }
     if (a.type === 'skip' && gs.phase === 'disegno' && a.r === gs.r) endTurn(gs, now);
     if (a.type === 'again' && gs.phase === 'fine') {
-      const fresh = this.setup(gs.ids, gs.s);
+      const fresh = this.setup(perRivincita(gs, ctx, this.min), gs.s);
       Object.keys(gs).forEach((k) => delete gs[k]);
       Object.assign(gs, fresh);
     }

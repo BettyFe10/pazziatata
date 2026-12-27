@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle } from '../ui.js';
+import { h, button, token, playerChip, shuffle, perRivincita } from '../ui.js';
 import { DOMANDE, RISPOSTE } from '../content/perfido.js';
 
 // Perfido: chi legge gira una carta domanda, gli altri rispondono con la carta migliore della loro mano.
@@ -169,12 +169,12 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'open' && gs.phase === 'gioca' && a.r === gs.r && Object.keys(gs.played).length) openPicks(gs);
     if (a.type === 'next' && gs.phase === 'esito' && a.r === gs.r) { gs.reader = gs.pick; fill(gs); newRound(gs); }
     if (a.type === 'skipq' && gs.phase === 'gioca' && a.r === gs.r && !Object.keys(gs.played).length) { gs.r -= 1; newRound(gs); }
     if (a.type === 'again' && gs.phase === 'fine') {
-      const fresh = this.setup(gs.ids, gs.s);
+      const fresh = this.setup(perRivincita(gs, ctx, this.min), gs.s);
       Object.keys(gs).forEach((k) => delete gs[k]);
       Object.assign(gs, fresh);
     }

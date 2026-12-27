@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, countdown } from '../ui.js';
+import { h, button, token, playerChip, shuffle, countdown, perRivincita } from '../ui.js';
 import { play, buzz } from '../sfx.js';
 
 export const CATEGORIE = {
@@ -106,7 +106,7 @@ export default {
     return false;
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'count' && gs.phase === 'verifica' && a.r === gs.round) {
       gs.pts = score(gs);
       for (const id of gs.ids) gs.total[id] += gs.cats.reduce((s, c) => s + gs.pts[id][c], 0);
@@ -118,7 +118,7 @@ export default {
       newRound(gs);
     }
     if (a.type === 'stopnow' && (gs.phase === 'scrivi' || gs.phase === 'stop')) { gs.endsAt = Date.now(); this.tick(gs, Date.now()); }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   view(gs, pid, ctx) {

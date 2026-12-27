@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, countdown } from '../ui.js';
+import { h, button, token, playerChip, shuffle, countdown, perRivincita } from '../ui.js';
 import { SFIDE } from '../content/botta.js';
 
 // Botta e risposta: il giudice legge una carta sfida, chi gli sta dopo risponde a voce entro pochi secondi.
@@ -88,13 +88,13 @@ export default {
     if ((a.type === 'yes' || a.type === 'no') && (gs.phase === 'tempo' || gs.phase === 'verdetto')) verdict(gs, a.type === 'yes');
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     // Chi tiene il tavolo può fare le veci del giudice, se il suo telefono non risponde.
     if (a.r !== undefined && a.r !== gs.r && a.type !== 'again') return;
     if (a.type === 'go' && gs.phase === 'carta') { gs.endsAt = Date.now() + (Number(gs.s.secs) || 8) * 1000; gs.phase = 'tempo'; }
     if ((a.type === 'yes' || a.type === 'no') && (gs.phase === 'tempo' || gs.phase === 'verdetto')) verdict(gs, a.type === 'yes');
     if (a.type === 'again' && gs.phase === 'fine') {
-      const fresh = this.setup(gs.ids, gs.s);
+      const fresh = this.setup(perRivincita(gs, ctx, this.min), gs.s);
       Object.keys(gs).forEach((k) => delete gs[k]);
       Object.assign(gs, fresh);
     }

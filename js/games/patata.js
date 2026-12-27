@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor, perRivincita } from '../ui.js';
 
 // Cose da dire prima di passare la patata: una risposta a testa, senza ripetere quelle già dette.
 export const DI = [
@@ -80,13 +80,13 @@ export default {
     return false;
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'next' && gs.phase === 'boom' && a.r === gs.round) {
       gs.round += 1;
       if (gs.round >= gs.rounds) { gs.phase = 'fine'; return; }
       newRound(gs, gs.last.who); // riparte da chi si è bruciato
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   stuck(gs) { return gs.phase === 'pronti' || gs.phase === 'gioco' ? gs.holder : null; },

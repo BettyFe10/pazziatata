@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, countdown, once } from '../ui.js';
+import { h, button, token, playerChip, shuffle, countdown, once, perRivincita } from '../ui.js';
 import { CATEGORIE, DOMANDE } from '../content/spicchi.js';
 
 // La laurea: quiz a sei materie, tutti rispondono insieme dal telefono.
@@ -152,7 +152,7 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     const now = Date.now();
     if (a.type === 'close' && gs.phase === 'domanda' && a.n === gs.n) close(gs, now);
     if (a.type === 'next' && gs.phase === 'svela' && a.n === gs.n) {
@@ -163,7 +163,7 @@ export default {
     }
     if (a.type === 'stop' && gs.phase !== 'fine') finish(gs);
     if (a.type === 'again' && gs.phase === 'fine') {
-      const fresh = this.setup(gs.ids, gs.s);
+      const fresh = this.setup(perRivincita(gs, ctx, this.min), gs.s);
       Object.keys(gs).forEach((k) => delete gs[k]);
       Object.assign(gs, fresh);
     }

@@ -202,6 +202,13 @@ export function voteList(options, myVote, onVote, players) {
   }));
 }
 
+// Chi gioca la rivincita: chi è al tavolo adesso, compreso chi è arrivato a partita iniziata e senza chi è uscito.
+// Se nel frattempo si è rimasti in troppo pochi, restano i giocatori di prima.
+export function perRivincita(gs, ctx, min) {
+  const qui = ctx && ctx.activeIds ? ctx.activeIds() : gs.ids;
+  return qui.length >= min ? qui : gs.ids;
+}
+
 export function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {

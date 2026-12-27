@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor, perRivincita } from '../../ui.js';
 import { SCALE } from '../../content/scale.js';
 import { dialSVG } from './squadre.js';
 
@@ -65,7 +65,7 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'skip' && gs.phase === 'indizio' && a.round === gs.round) {
       // estremi nuovi, scelti tra quelli non ancora usati
       const used = new Set(gs.deck);
@@ -85,7 +85,7 @@ export default {
       gs.round += 1;
       newRound(gs);
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, { rounds: String(gs.rounds) }));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), { rounds: String(gs.rounds) }));
   },
 
   stuck(gs) { return gs.phase === 'indizio' ? gs.psychic : null; },

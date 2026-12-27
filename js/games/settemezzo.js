@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor, perRivincita } from '../ui.js';
 import { MAZZO, cardName, carta, dorso, valore } from '../carte.js';
 
 // Sette e mezzo con il mazzo napoletano. Le puntate sono fagioli, mai soldi.
@@ -114,7 +114,7 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'next' && gs.phase === 'conti' && a.hn === gs.hn) {
       gs.bankN += 1;
       const broke = gs.order.filter((id) => gs.beans[id] > 0);
@@ -125,7 +125,7 @@ export default {
       gs.bank = gs.order[i];
       newHand(gs);
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   stuck(gs) {

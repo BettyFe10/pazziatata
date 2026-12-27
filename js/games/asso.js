@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, waitFor } from '../ui.js';
+import { h, button, token, playerChip, shuffle, waitFor, perRivincita } from '../ui.js';
 import { MAZZO, cardName, carta, dorso, valore } from '../carte.js';
 
 // Asso che fugge (Saltacavallo, Cucù): una carta a testa, si passa a destra,
@@ -109,7 +109,7 @@ export default {
     skipBlocked(gs);
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'next' && gs.phase === 'scopri' && a.hn === gs.hn) {
       // il mazzo passa al giocatore successivo ancora in gioco
       const order = gs.order;
@@ -118,7 +118,7 @@ export default {
       gs.dealer = order[i];
       newHand(gs);
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   stuck(gs) { return gs.phase === 'giro' ? gs.seq[gs.pos] : null; },

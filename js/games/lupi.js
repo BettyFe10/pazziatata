@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle, holdCard, voteList, waitFor, voteBars } from '../ui.js';
+import { h, button, token, playerChip, shuffle, holdCard, voteList, waitFor, voteBars, perRivincita } from '../ui.js';
 
 // Lupi: il paese contro i lupi mannari nascosti tra i giocatori. La TV fa da narratore.
 export const RUOLI = {
@@ -143,7 +143,7 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'night' && (gs.phase === 'ruoli' || gs.phase === 'esito')) startNight(gs);
     if (a.type === 'dawn' && gs.phase === 'notte' && a.day === gs.day) endNight(gs);
     if (a.type === 'vote' && gs.phase === 'alba' && a.day === gs.day) { gs.phase = 'voto'; gs.votes = {}; }
@@ -156,7 +156,7 @@ export default {
       gs.phase = 'esito';
       checkEnd(gs);
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   // Il momento della verità, grande sul tavolo: chi è stato preso stanotte, chi caccia il paese.

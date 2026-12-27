@@ -4,7 +4,7 @@
 // (si bruciano due dadi), lanciare una maledizione (si bruciano gli ingredienti scritti sulla carta).
 // Chi lancia prende i punti; se la vittima sgarra, chi l'ha lanciata la interrompe e prende altri punti.
 // Primo a 11 (o a 8 nella partita veloce) vince.
-import { h, button, holdButton, token, shuffle, waitFor } from '../ui.js';
+import { h, button, holdButton, token, shuffle, waitFor, perRivincita } from '../ui.js';
 import { MALEDIZIONI, PERMANENTI, ARTEFATTI, INGREDIENTI, FACCE, JOLLY, QUANDO, PENA, puntiLancio, puntiInterruzione } from '../content/maledizioni.js';
 
 const DADI = 5;
@@ -381,8 +381,8 @@ export default {
     }
   },
 
-  host(gs, a) {
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+  host(gs, a, ctx) {
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   stuck(gs) { return gs.phase === 'gioco' ? gs.turn : null; },

@@ -1,4 +1,4 @@
-import { h, button, token, playerChip, shuffle } from '../ui.js';
+import { h, button, token, playerChip, shuffle, perRivincita } from '../ui.js';
 import { STORIE } from '../content/storie.js';
 
 const COST_AIUTO = 3; // un aiuto vale come tre domande
@@ -71,7 +71,7 @@ export default {
     }
   },
 
-  host(gs, a) {
+  host(gs, a, ctx) {
     if (a.type === 'next' && gs.phase === 'verita' && a.r === gs.round) {
       gs.round += 1;
       if (gs.round >= gs.rounds) { gs.phase = 'fine'; return; }
@@ -83,7 +83,7 @@ export default {
       gs.story = gs.deck.pop();
       gs.asked = 0; gs.si = 0; gs.no = 0; gs.nc = 0; gs.hints = 0; gs.lastAns = null;
     }
-    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(gs.ids, gs.s));
+    if (a.type === 'again' && gs.phase === 'fine') Object.assign(gs, this.setup(perRivincita(gs, ctx, this.min), gs.s));
   },
 
   stuck(gs) { return gs.phase === 'domande' ? gs.keeper : null; },

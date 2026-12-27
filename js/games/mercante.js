@@ -1,4 +1,4 @@
-import { h, button, holdButton, token, playerChip, shuffle } from '../ui.js';
+import { h, button, holdButton, token, playerChip, shuffle, perRivincita } from '../ui.js';
 import { CARTE, CARTA, cartaSvg, dorsoMercante } from '../content/mercante-carte.js';
 
 // Mercante in fiera. Uno di voi fa il Mercante: parla, scherza e conduce l'asta a voce,
@@ -227,7 +227,7 @@ export default {
     }
     if (a.type === 'pick' && gs.phase === 'mercante' && gs.ids.includes(a.pid)) { chooseMerchant(gs, a.pid); return; }
     if (a.type === 'again' && gs.phase === 'fine') {
-      const fresh = this.setup(gs.ids, gs.s);
+      const fresh = this.setup(perRivincita(gs, ctx, this.min), gs.s);
       Object.keys(gs).forEach((k) => delete gs[k]);
       Object.assign(gs, fresh);
       return;
