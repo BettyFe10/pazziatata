@@ -86,7 +86,6 @@ export default {
       const turns = Number(gs.s.turns || 3);
       if (gs.done.A >= turns && gs.done.B >= turns) { gs.phase = 'vittoria'; return; }
       gs.rot[gs.active] += 1;
-      gs.rot[other(gs.active)] += 1;
       gs.active = other(gs.active);
       prepareTurn(gs);
     }
