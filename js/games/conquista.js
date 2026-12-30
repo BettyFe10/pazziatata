@@ -349,7 +349,7 @@ export default {
     return h('section', { class: 'stage cq' },
       mappa(own, gs.arm, gs.ids.map((id) => P[id]), { bat: gs.phase === 'gioco' && b && b.by === gs.turn && gs.step !== 'rinforzi' ? b : null, grande: true }),
       h('div', { class: 'cq-lato' },
-        h('p', { class: 'kicker' }, gs.phase === 'gioco' ? `Giro ${gs.giro}` : gs.phase === 'fine' ? `Dopo ${gs.giro} giri` : 'Si comincia'),
+        h('p', { class: 'kicker' }, gs.phase === 'gioco' ? `Giro ${gs.giro}` : gs.phase === 'fine' ? `Dopo ${gs.giro} ${gs.giro === 1 ? 'giro' : 'giri'}` : 'Si comincia'),
         h('h1', { class: 'display cq-titolo' }, titolo),
         h('p', { class: 'cq-cosa' }, cosa),
         b && gs.phase !== 'schiera' ? battaglia(b, nome, 'tv') : null,

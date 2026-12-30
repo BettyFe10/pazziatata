@@ -256,6 +256,7 @@ export function snow(ms = 4200) {
   const old = document.querySelector('.snow');
   if (old) old.remove();
   const palette = CONFETTI[document.documentElement.dataset.mood];
+  if (document.documentElement.classList.contains('lite') || window.innerWidth >= 1000) { festaGrande(palette); return; }
   const layer = h('div', { class: 'snow' + (palette ? ' snow--confetti' : ''), 'aria-hidden': 'true' });
   for (let i = 0; i < 70; i++) {
     const s = 4 + Math.random() * 9;
@@ -284,6 +285,49 @@ export function snow(ms = 4200) {
   document.body.append(layer);
   setTimeout(() => layer.classList.add('is-out'), ms);
   setTimeout(() => layer.remove(), ms + 900);
+}
+
+// La festa sullo schermo grande. Un solo disegno su tela al posto di decine di elementi animati: le TV lo reggono,
+// e la modalità leggera (che spegne le animazioni dello stile) non lo tocca. I pezzi sono in proporzione
+// allo schermo, così si vedono dal divano, e la festa dura di più che sul telefono.
+function festaGrande(palette) {
+  const W = Math.min(1280, window.innerWidth);
+  const H = Math.round(W * window.innerHeight / window.innerWidth);
+  const tela = h('canvas', { class: 'snow snow--tela', width: W, height: H, 'aria-hidden': 'true' });
+  const c = tela.getContext && tela.getContext('2d');
+  if (!c) return;
+  document.body.append(tela);
+  const u = H / 100; // un centesimo dell'altezza
+  const caso = (a, b) => a + Math.random() * (b - a);
+  const colori = palette || ['#FFFFFF'];
+  const pezzi = Array.from({ length: palette ? 90 : 70 }, (_, i) => ({
+    x: Math.random() * W, y: caso(-H * 1.1, -u * 3), v: caso(26, 46) * u, s: palette ? caso(1.5, 2.7) * u : caso(.6, 1.5) * u,
+    g: Math.random() * 7, vg: caso(-4, 4), f: Math.random() * 7, vf: caso(3, 8), o: Math.random() * 7, amp: caso(1, 4) * u, tondo: !palette || i % 4 === 0, k: colori[i % colori.length],
+  }));
+  const DURA = 7000;
+  let prima = 0; let inizio = 0;
+  const passo = (t) => {
+    if (!tela.isConnected) return;
+    if (!inizio) { inizio = t; prima = t; }
+    const dt = Math.min(.1, (t - prima) / 1000); prima = t;
+    const eta = t - inizio;
+    if (eta > DURA) { tela.remove(); return; }
+    c.clearRect(0, 0, W, H);
+    c.globalAlpha = Math.min(1, (DURA - eta) / 900);
+    for (const p of pezzi) {
+      p.y += p.v * dt; p.g += p.vg * dt; p.f += p.vf * dt;
+      if (p.y > H + p.s * 2) { p.y = -p.s * 2; p.x = Math.random() * W; }
+      if (p.y < -p.s * 2) continue;
+      c.setTransform(1, 0, 0, 1, p.x + Math.sin(p.o + eta / 700) * p.amp, p.y);
+      c.fillStyle = p.k;
+      if (p.tondo) { if (palette) c.scale(1, Math.cos(p.f)); c.beginPath(); c.arc(0, 0, p.s * (palette ? .6 : 1), 0, 6.3); c.fill(); continue; }
+      c.rotate(p.g); c.scale(1, Math.cos(p.f)); // il foglietto si gira mentre cade
+      c.fillRect(-p.s / 2, -p.s * .8, p.s, p.s * 1.6);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
 }
 
 // Conto alla rovescia: l'app aggiorna tutti gli elementi .countdown ogni quarto di secondo.
