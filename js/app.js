@@ -6,6 +6,7 @@ import { icona } from './icone.js';
 import { snapshot, rebuild } from './tavolino.js';
 import { controllaVersione, versioneBox } from './aggiorna.js';
 import { adattaTavolo, avvisoScorri, salaGrande } from './adatta.js';
+import { padTavolo, padTelefono } from './pad.js';
 import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -73,6 +74,7 @@ function salvaCarte(cv) { try { localStorage.setItem(CV_KEY, JSON.stringify(cv))
 const AWAY_GRACE = 10 * 60 * 1000;
 const REAZIONI = ['😂', '😱', '🔥', '👏', '🤔', '😏'];
 let rawSend = null;
+let apriPad = null; // solo sul telefono di chi gioca: il telefono come mouse della TV
 let changeAv = null; // solo sul telefono di chi gioca // invio diretto al tavolo dal telefono, per chiedere di riprendere un posto
 
 // Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
@@ -741,6 +743,9 @@ function startHost(code) {
     commit();
   }
 
+  // Il telefono come mouse: S.pad è l'identità di rete dell'unico telefono che comanda.
+  const pad = padTavolo({ chi: () => S.pad || null, salva: (uid) => { S.pad = uid; store.set(KEY, S); } });
+
   /* ---- rete ---- */
   function connectNet() {
     netState = 'connecting';
@@ -790,6 +795,7 @@ function startHost(code) {
         if (d.t === 'claim') { askSeat(pid, conn, String(d.target || '')); return; }
         if (d.t === 'act') playerAct(pid, d.a);
         if (d.t === 'react') react(pid, d.e);
+        if (d.t === 'pad') { const p = S.players.find((q) => q.id === pid); pad.ricevi(conn.id, p ? p.name : '?', d, (m) => conn.send(m), (uid, m) => { const c = [...conns.values()].find((q) => q.id === uid); if (c) c.send(m); }); }
         if (d.t === 'leave') removePlayer(pid);
       },
       onClose(conn) {
@@ -1349,6 +1355,8 @@ function startPlayer(code) {
     status = 'connecting';
     show();
     rawSend = (d) => { if (net) net.send(d); };
+    const pad = padTelefono((d) => rawSend(d));
+    apriPad = () => pad.apri();
     singleTab('p-' + code + slot, () => { stopped = true; if (net) net.destroy(); net = null; yielded(shell); });
     net = createClientNet(code, {
       onOpen() { net.send({ t: 'join', pid, name, av: myAv() }); },
@@ -1367,6 +1375,8 @@ function startPlayer(code) {
         if (d.t === 'view') { lastView = d.v; setMood(d.v.mood); setTheme(d.v.gameId || 'lobby'); show(); }
         if (d.t === 'board') gotBoard(d);
         if (d.t === 'ink') ink.take(d);
+        if (d.t === 'pad') pad.ricevi(d);
+        if (d.t === 'closed' || d.t === 'removed') pad.chiudi(true);
         if (d.t === 'error') { toast(d.msg); if (d.fx) feedback('ko'); }
         if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
@@ -1410,6 +1420,7 @@ function renderPhone(root, v, prev, send, status) {
   renderInto(root, () => h('div', { class: 'pwrap' },
     h('header', { class: 'pbar' },
       me ? playerChip(me) : null,
+      apriPad ? h('button', { type: 'button', class: 'pbar__tv', 'aria-label': 'Usa il telefono come mouse della TV', onClick: () => apriPad(), html: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M20 11V5.5H3v11h7"/><path d="M7 20h3"/><path d="M13 11v9.5l2.6-2.3 1.7 3.6"/><path d="M13 11l7 6.6-3.6.4"/></svg>' }) : null,
       h('span', { class: 'pbar__status is-' + (status || 'online') }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', null, status === 'online' || !status ? v.code : 'Riconnessione…')),
     ),
     h('main', { class: 'pbody' }, phoneBody(v, send)),

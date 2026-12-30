@@ -2288,3 +2288,39 @@ html[data-mood] body[data-theme="conquista"] { background-image: radial-gradient
 .cq-carta.is-on, .cq-carta.is-nuova { border-color: var(--pop); }
 .cq-carta.is-on { transform: translateY(-4px); }
 .cq-ico svg { width: 38px; height: 38px; display: block; }
+
+/* =========================================================
+   Il telefono come mouse della TV (js/pad.js)
+   ========================================================= */
+.pbar__tv { appearance: none; border: 0; background: var(--soft); color: inherit; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; cursor: pointer; margin-left: auto; flex: none; }
+.pbar__tv svg { width: 26px; height: 26px; }
+.pbar__tv:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+html.pad-aperto, html.pad-aperto body { overflow: hidden; }
+.pad { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: #17132F; color: #FFF8EA; }
+.pad__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pad__top h2 { margin: 0; font-size: 1.35rem; font-weight: 800; font-stretch: 82%; }
+.pad .btn--ghost { --b-ink: #FFF8EA; color: #FFF8EA; min-height: 44px; }
+.pad__tela { flex: 1; min-height: 0; border-radius: 26px; border: 2px dashed rgba(255, 248, 234, .35); background: rgba(255, 255, 255, .07); display: grid; align-content: center; justify-items: center; gap: 4px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pad__tela p { margin: 0; font-weight: 700; opacity: .7; pointer-events: none; }
+.pad__tela.is-giu { border-color: #FFC21A; background: rgba(255, 255, 255, .12); }
+.pad__tela.is-giu p { opacity: .25; }
+.pad__clic.btn { flex: none; width: 100%; min-height: 84px; font-size: 1.4rem; justify-content: center; touch-action: manipulation; }
+.pad__chiedi { display: grid; gap: 14px; padding-top: 12px; }
+.pad__chiedi p { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.pad .pad__nota { font-size: .95rem; font-weight: 500; opacity: .85; }
+.pad__cod.field { font-size: 2.6rem; font-weight: 800; text-align: center; letter-spacing: .3em; padding-left: .3em; }
+
+.padcur { position: fixed; left: 0; top: 0; z-index: 95; width: clamp(24px, 4.4vh, 96px); pointer-events: none; opacity: 0; will-change: transform; }
+.padcur.is-on { opacity: 1; }
+.padcur svg { display: block; width: 100%; height: auto; }
+.padcur.is-clic::after { content: ''; position: absolute; left: -60%; top: -45%; width: 130%; aspect-ratio: 1; border-radius: 50%; border: 4px solid #FFC21A; animation: pad-clic .35s ease-out both; }
+@keyframes pad-clic { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
+html.lite .padcur.is-clic::after { animation-duration: .35s !important; }
+.pad-su { outline: max(4px, .5vh) solid #FFC21A !important; outline-offset: 3px !important; }
+.padcod { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 90; text-align: center; padding: 3vh 5vh 3.4vh; border-radius: 3vh; background: #FFF8EA; color: #140F2E; box-shadow: 0 1.2vh 0 rgba(0, 0, 0, .35), 0 0 0 100vmax rgba(10, 8, 25, .55); }
+.padcod p { margin: 0; font-weight: 700; font-size: max(16px, 2.4vh); }
+.padcod strong { display: block; font-size: max(60px, 14vh); line-height: 1.1; font-weight: 800; letter-spacing: .12em; padding-left: .12em; }
+.padmenu { position: fixed; inset: 0; z-index: 88; display: grid; place-items: center; background: rgba(10, 8, 25, .7); }
+.padmenu__in { display: grid; gap: 1vh; width: min(80vw, 90vh); max-height: 92vh; overflow-y: auto; padding: 2vh; }
+.padmenu__b { appearance: none; border: 0; font: inherit; font-weight: 700; font-size: max(16px, 2.3vh); text-align: left; padding: 1.7vh 2.4vh; border-radius: 1.8vh; background: #FFF8EA; color: #140F2E; cursor: pointer; }
+.padmenu__b.is-on { background: #FFC21A; }
