@@ -32,12 +32,13 @@ import perfido from './games/perfido.js';
 import asso from './games/asso.js';
 import settemezzo from './games/settemezzo.js';
 import briscola from './games/briscola.js';
+import conquista from './games/conquista.js';
 import lupi from './games/lupi.js';
 import scarabocchi from './games/scarabocchi.js';
 import mercante from './games/mercante.js';
 import { setInkSource, inkBuffer, inkChanged } from './ink.js';
 
-const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, maledizione, codice, navale];
+const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, maledizione, conquista, codice, navale];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const GROUPS = [['Anche in due', GAMES.filter((g) => g.duo)], ['In tanti', GAMES.filter((g) => !g.duo)]];
 // filtro della sala: "in due" sono i giochi che funzionano in due; "in gruppo" quelli che rendono in tanti
@@ -46,7 +47,7 @@ const FILTRO = { tutti: () => true, due: (g) => !!g.duo, gruppo: (g) => !g.coppi
 const MAX_PLAYERS = 20;
 // Fasi di fine gioco: lì nevica.
 // (per l'escape room nevica solo se si esce, non quando scade il tempo)
-const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: (x) => (x.modo === 'insieme' ? x.phase === 'fine' : x.phase === 'vittoria'), vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine', mercante: 'fine', maledizione: 'fine' };
+const FINALE = { impostore: 'fine', doppia: 'fine', bugiardi: 'classifica', onda: (x) => (x.modo === 'insieme' ? x.phase === 'fine' : x.phase === 'vittoria'), vietato: 'vittoria', dueverita: 'classifica', escape: (x) => x.phase === 'fine' && x.result !== 'perso', tombola: 'fine', cinque: 'fine', storie: 'fine', mimo: 'vittoria', patata: 'fine', ncc: 'fine', asso: 'fine', settemezzo: 'fine', briscola: 'fine', lupi: 'fine', spicchi: 'fine', botta: 'fine', perfido: 'fine', scarabocchi: 'fine', mercante: 'fine', maledizione: 'fine', conquista: 'fine' };
 const isFinale = (gameId, st) => {
   const f = gameId && FINALE[gameId];
   if (!f || !st) return false;
@@ -885,7 +886,7 @@ function startHost(code) {
   function stuckBtn() {
     const g = S.gameId && G[S.gameId];
     if (!g || !g.stuck || !g.skipTurn || !S.gs) return null;
-    const who = g.stuck(S.gs);
+    const who = g.stuck(S.gs, ctx());
     const p = who && S.players.find((x) => x.id === who);
     if (!p || p.connected) return null;
     return button(`Salta ${p.name}, è uscito`, () => { g.skipTurn(S.gs, ctx()); commit(); }, { kind: 'dark', class: 'bar__stuck' });
@@ -1056,7 +1057,7 @@ function startHost(code) {
         button('Cambia gioco', () => go('gioco'), { kind: 'ghost', class: 'gamecard__change' })),
       h('div', { class: 'actions actions--start' },
         button(canStart ? `Inizia ${g.name}` : `Serve ancora ${gmin - ready} ${gmin - ready === 1 ? 'giocatore' : 'giocatori'}`, startGame, { kind: 'primary', disabled: !canStart }),
-        canStart && g.max && ready > g.max ? h('p', { class: 'note' }, g.id === 'briscola' ? `Siete in ${ready}: giocano in ${g.max}, estratti a sorte, gli altri guardano.` : `Pensato per massimo ${g.max} giocatori: in ${ready} si parte lo stesso, ma i turni si allungano.`) : null,
+        canStart && g.max && ready > g.max ? h('p', { class: 'note' }, g.id === 'briscola' || g.id === 'conquista' ? `Siete in ${ready}: giocano in ${g.max}, estratti a sorte, gli altri guardano.` : `Pensato per massimo ${g.max} giocatori: in ${ready} si parte lo stesso, ma i turni si allungano.`) : null,
         canStart ? null : h('p', { class: 'note' }, `Servono almeno ${gmin} giocatori al tavolo. Adesso: ${ready}.`)),
       (g.settings || []).length ? (() => {
         const cur = settingsFor(g.id);

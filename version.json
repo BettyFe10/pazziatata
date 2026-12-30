@@ -1,5 +1,5 @@
 {
- "n": 18,
+ "n": 19,
  "data": "30/12/2026",
  "files": [
   "index.html",
@@ -12,6 +12,7 @@
   "js/config.js",
   "js/content/botta.js",
   "js/content/chidinoi.js",
+  "js/content/conquista-mappa.js",
   "js/content/domande.js",
   "js/content/escape-gen.js",
   "js/content/escape-storie.js",
@@ -36,6 +37,7 @@
   "js/games/chidinoi.js",
   "js/games/cinque.js",
   "js/games/codice.js",
+  "js/games/conquista.js",
   "js/games/doppia.js",
   "js/games/dueverita.js",
   "js/games/escape.js",

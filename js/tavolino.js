@@ -4,6 +4,7 @@ import { CARTA, cartaSvg, dorsoMercante } from './content/mercante-carte.js';
 // Il telefono non si fida di quello che riceve: tiene solo elementi e attributi di una lista fissa,
 // niente script, link, immagini esterne o gestori di eventi. Le carte si ridisegnano in locale.
 import { cardSvg, dorsoSvg } from './carte.js';
+import { TERRE, CONTORNI } from './content/conquista-mappa.js';
 
 const MAX = 42000; // sotto il limite di 50.000 caratteri per messaggio delle regole Firebase
 
@@ -15,13 +16,15 @@ export function snapshot(root) {
   c.querySelectorAll('.actions, button, input, select, textarea, details, .seatclaims, .roster__x, .flash').forEach((el) => el.remove());
   c.querySelectorAll('.carta').forEach((el) => { el.innerHTML = ''; });
   c.querySelectorAll('svg.mcard').forEach((el) => { el.innerHTML = ''; }); // si ridisegnano sul telefono dal data-k
+  // la mappa di Conquista: viaggiano solo colori e numeri, i disegni li ha già il telefono
+  c.querySelectorAll('.cq-t, .cq-z').forEach((el) => el.removeAttribute('d'));
   const html = c.outerHTML.replace(/\s{2,}/g, ' ');
   return html.length > MAX ? null : html;
 }
 
 const TAGS = new Set(['div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'strong', 'em', 'b', 'i', 'small', 'br', 'ul', 'ol', 'li', 'section', 'header', 'footer', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'abbr', 'time', 'mark',
   'svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'text', 'tspan']);
-const ATTRS = new Set(['class', 'style', 'role', 'aria-label', 'aria-hidden', 'aria-current', 'data-k', 'data-dorso', 'title', 'colspan', 'rowspan',
+const ATTRS = new Set(['class', 'style', 'role', 'aria-label', 'aria-hidden', 'aria-current', 'data-k', 'data-z', 'data-dorso', 'title', 'colspan', 'rowspan',
   'viewbox', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'points', 'fill', 'stroke', 'stroke-width', 'transform',
   'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'xmlns']);
 
@@ -51,6 +54,8 @@ export function rebuild(html) {
     if (Number.isInteger(k) && k >= 0 && k < 40) el.innerHTML = cardSvg(k, el.classList.contains('carta--mini'));
   });
   stage.querySelectorAll('.carta[data-dorso]').forEach((el) => { el.innerHTML = dorsoSvg(); });
+  stage.querySelectorAll('.cq-t').forEach((el) => { const t = TERRE[Number(el.getAttribute('data-k'))]; if (t) el.setAttribute('d', t.d); });
+  stage.querySelectorAll('.cq-z').forEach((el) => { const d = CONTORNI[Number(el.getAttribute('data-z'))]; if (d) el.setAttribute('d', d); });
   // le carte del Mercante: ridisegnate qui dal loro nome, con i dettagli che la pulizia toglie (ritagli, motivi)
   let n = 0;
   stage.querySelectorAll('svg.mcard').forEach((el) => {

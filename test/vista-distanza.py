@@ -6,7 +6,7 @@ bad = []
 def ok(c, m): print(('OK  ' if c else 'NO  ') + m); c or bad.append(m)
 with sync_playwright() as p:
     br = p.chromium.launch()
-    for gid, title, n in [('tombola', 'Tombola', 3), ('mercante', 'Mercante', 3), ('briscola', 'Briscola', 2), ('scarabocchi', 'Scarabocchi', 3), ('navale', 'Battaglia navale', 2), ('perfido', 'Perfido', 3), ('impostore', 'Impostore', 3)]:
+    for gid, title, n in [('tombola', 'Tombola', 3), ('mercante', 'Mercante', 3), ('briscola', 'Briscola', 2), ('conquista', 'Conquista', 3), ('scarabocchi', 'Scarabocchi', 3), ('navale', 'Battaglia navale', 2), ('perfido', 'Perfido', 3), ('impostore', 'Impostore', 3)]:
         c = br.new_context(color_scheme='dark'); errs = []
         code = ('VD' + gid[:4]).upper()
         h = c.new_page(); h.set_viewport_size({'width': 1280, 'height': 720}); h.goto(B + f'?host={code}&net=local&k=amici'); time.sleep(.5)

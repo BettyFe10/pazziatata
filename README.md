@@ -96,6 +96,8 @@ Obbligo o verità e Chi di noi hanno carte Audaci per adulti: si attivano solo d
 
 Il carattere è Bricolage Grotesque (licenza SIL Open Font, in `fonts/`), servito dal sito stesso: nessuna richiesta a server esterni.
 
+La mappa di Conquista viene dai confini delle province pubblicati da ISTAT (licenza CC BY), nella versione distribuita da openpolis/geojson-italy, uniti in 42 territori e semplificati.
+
 ## Aggiungere un gioco
 
 Ogni gioco è un file in `js/games/` con la stessa forma (`setup`, `action`, `host`, `view`, `board`, `phone`, e `tick` se ha un timer). Lo si registra nella lista `GAMES` in `js/app.js` e gli si dà un colore in `style.css`. Con `duo: true` finisce nel gruppo "Anche in due".

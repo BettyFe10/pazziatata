@@ -10,6 +10,7 @@ const P = {
   cinque: '<rect x="9" y="12" width="18" height="27" rx="2.5" transform="rotate(-10 18 25)"/><rect x="21" y="9" width="18" height="27" rx="2.5" transform="rotate(8 30 22)"/><circle cx="30" cy="22" r="4"/>',
   settemezzo: '<rect x="11" y="8" width="20" height="31" rx="2.5"/><path d="M16 16h9l-6 14"/><path d="M33 26l5 0M35.5 23.5v5" /><path d="M33 34l6-8"/>',
   asso: '<rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18 33l6-17 6 17M20.5 27h7"/>',
+  conquista: '<path d="M13 42V7"/><path d="M13 9c7-5 12 4 22-1v15c-10 5-15-4-22 1"/><path d="M7 42h13"/><path d="M27 33l5-3 5 3v9H27z"/>',
   briscola: '<rect x="6" y="14" width="18" height="27" rx="2.5" transform="rotate(-14 15 27)"/><rect x="24" y="14" width="18" height="27" rx="2.5" transform="rotate(14 33 27)"/><path d="M22 9l2-4 2 4"/>',
   escape: '<circle cx="17" cy="24" r="7.5"/><path d="M24.5 24H41M35 24v6M40 24v4"/>',
   storie: '<path d="M33 10a13 13 0 1 0 5 22 11 11 0 1 1-5-22z"/><path d="M18 21a4 4 0 1 1 5 4c-1 .6-1.5 1.4-1.5 2.5M21.5 32v.5"/>',
