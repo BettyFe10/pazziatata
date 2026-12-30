@@ -5,7 +5,7 @@ import qrcode from '../vendor/qrcode.mjs';
 import { icona } from './icone.js';
 import { snapshot, rebuild } from './tavolino.js';
 import { controllaVersione, versioneBox } from './aggiorna.js';
-import { adattaTavolo, avvisoScorri } from './adatta.js';
+import { adattaTavolo, avvisoScorri, salaGrande } from './adatta.js';
 import { setRole, soundOn, setSound, buzzOn, setBuzz, play, buzz } from './sfx.js';
 import impostore from './games/impostore.js';
 import doppia from './games/doppia.js';
@@ -108,6 +108,7 @@ const params = new URLSearchParams(location.search);
   const ua = navigator.userAgent || '';
   const tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|HbbTV|Roku|PhilipsTV|Silk/i.test(ua);
   const poca = navigator.deviceMemory && navigator.deviceMemory <= 2;
+  if (tv) document.documentElement.classList.add('tv');
   let manuale = null;
   try {
     if (params.has('leggero')) localStorage.setItem('pazz-leggero', params.get('leggero') === '0' ? '0' : '1');
@@ -305,6 +306,15 @@ function startHost(code) {
   setMood(S.mood);
   let tab = 'invita';
   let filtro = 'tutti';
+  // Sala su schermo grande: quello che si tocca una volta a serata sta in un pannello a parte.
+  let prefs = false;
+  const apriPrefs = (si) => {
+    prefs = si; renderBoard();
+    const b = app.querySelector(si ? '.prefs__x' : '.prefs-apri'); if (b) b.focus({ preventScroll: true });
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && prefs) apriPrefs(false); });
+  let eraGrande = salaGrande();
+  window.addEventListener('resize', () => { if (salaGrande() !== eraGrande) { eraGrande = !eraGrande; if (!S.gameId) renderBoard(); } });
   S.players.forEach((p) => { if (p.id !== HOST_PID && p.connected) { p.connected = false; p.awayAt = Date.now(); } });
 
   const conns = new Map();   // pid -> conn
@@ -476,6 +486,14 @@ function startHost(code) {
 
   // Il pannello delle carte vostre: si scrive, si sceglie il tipo, si toglie con la x.
   let cvOpen = false;
+  // Sulla sala grande si apre un pannello alla volta e la scheda del gioco gli fa posto.
+  function unoAperto(d) {
+    const via = d.closest('.panel--via');
+    if (!via || !salaGrande()) return;
+    if (d.open) via.querySelectorAll('details[open]').forEach((x) => { if (x !== d) x.open = false; });
+    via.classList.toggle('is-aperto', !!via.querySelector('details[open]'));
+    adattaTavolo(app);
+  }
   function carteBox(gid) {
     const cv = carteVostre();
     const tipi = CV_TIPI[gid];
@@ -503,7 +521,7 @@ function startHost(code) {
         tot ? h('ul', { class: 'cv__list' }, tipi.flatMap(([k, l]) => cv[gid][k].map((t, i) => h('li', null,
           tipi.length > 1 ? h('span', { class: 'cv__tag' }, l) : null, h('span', { class: 'cv__t' }, t),
           h('button', { type: 'button', class: 'cv__x', 'aria-label': 'Togli: ' + t, onClick: () => del(k, i) }, '×'))))) : null));
-    d.addEventListener('toggle', () => { cvOpen = d.open; });
+    d.addEventListener('toggle', () => { cvOpen = d.open; unoAperto(d); });
     return d;
   }
 
@@ -924,7 +942,7 @@ function startHost(code) {
   }
   const pubblicoBox = () => h('div', { class: 'pubblico' },
     h('p', null, h('strong', null, famiglia() ? 'Serata in famiglia' : 'Serata tra amici'), ' ', h('span', null, famiglia() ? 'Niente carte 18+.' : 'Anche le carte 18+.')),
-    button('Cambia', () => { S.pubblico = null; commit(); }, { kind: 'ghost' }));
+    button('Cambia', () => { prefs = false; S.pubblico = null; commit(); }, { kind: 'ghost' }));
 
   function lobby() {
     if (!S.pubblico) return sceltaPubblico();
@@ -950,7 +968,8 @@ function startHost(code) {
       try { await navigator.clipboard.writeText(url); toast('Link copiato.'); } catch (e) { toast(url); }
     };
 
-    const narrow = () => window.matchMedia('(max-width: 999px)').matches;
+    const grande = salaGrande();
+    const narrow = () => !grande && window.matchMedia('(max-width: 999px)').matches;
     const go = (t) => { tab = t; renderBoard(); window.scrollTo({ top: 0 }); };
     const canStart = ready >= gmin;
     const why = canStart ? `${ready} al tavolo` : `Servono ${gmin} giocatori, ora ${ready}`;
@@ -968,34 +987,51 @@ function startHost(code) {
       onClick: () => { S.mood = m.id; store.set('sgx-mood', m.id); setMood(m.id); commit(); },
     }, h('span', { class: 'mood__sw', 'aria-hidden': 'true' }), h('span', { class: 'mood__name' }, m.name), h('span', { class: 'mood__hint' }, m.hint))));
 
-    const invita = h('div', { class: 'panel panel--invita', 'data-panel': 'invita' },
-      greet ? h('p', { class: 'greet' }, greet) : null,
-      pubblicoBox(),
-      h('div', { class: 'ticket' },
-        h('p', { class: 'ticket__top' }, 'Inquadra e entra'),
-        h('div', { class: 'qr', html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }),
-        h('p', { class: 'ticket__code', 'aria-label': 'Codice stanza ' + S.code.split('').join(' ') }, S.code),
-        h('p', { class: 'note' }, 'Oppure apri questa pagina e scrivi il codice.'),
-        button('Copia il link', copy, { kind: 'ghost' }),
-      ),
+    const saluto = greet ? h('p', { class: 'greet' }, greet) : null;
+    const copia = button('Copia il link', copy, { kind: 'ghost' });
+    const biglietto = h('div', { class: 'ticket' },
+      h('p', { class: 'ticket__top' }, 'Inquadra e entra'),
+      h('div', { class: 'qr', html: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }),
+      h('p', { class: 'ticket__code', 'aria-label': 'Codice stanza ' + S.code.split('').join(' ') }, S.code),
+      grande ? null : h('p', { class: 'note' }, 'Oppure apri questa pagina e scrivi il codice.'),
+      grande ? null : copia);
+    const seduti = [
       h('h2', { class: 'small-title' }, players.length ? `Al tavolo: ${players.length}` : 'Ancora nessuno al tavolo'),
       players.length
         ? h('ul', { class: 'roster' }, players.map((p) => h('li', { class: 'roster__item' },
           playerChip(p, { after: p.id === HOST_PID ? 'da qui' : (p.connected ? null : 'fuori') }),
           h('button', { class: 'roster__x', type: 'button', 'aria-label': `Togli ${p.name}`, onClick: () => removePlayer(p.id) }, '×'))))
         : h('p', { class: 'note' }, 'Fate inquadrare il QR. I nomi compaiono qui.'),
-      hostIn ? null : h('form', { class: 'inline inline--host', onSubmit: joinHost },
+    ];
+    const daQui = hostIn ? null : [
+      h('form', { class: 'inline inline--host', onSubmit: joinHost },
         hostName, h('button', { class: 'btn btn--dark', type: 'submit' }, 'Gioco anch\'io da qui')),
-      hostIn ? null : h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo.'),
-      serataBox(),
-      h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'),
-      moodPick,
+      h('p', { class: 'note' }, 'Su un computer il tuo gioco compare accanto al tavolo.'),
+    ];
+    const atmosfera = [h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'), moodPick];
+    const distanza = [
       h('button', { type: 'button', class: 'switch switch--wide', 'aria-pressed': S.remote ? 'true' : 'false', onClick: () => { S.remote = !S.remote; lastBoardHtml = ''; commit(); pushBoard(); } },
         h('span', { class: 'switch__track', 'aria-hidden': 'true' }), 'Giochiamo a distanza'),
       h('p', { class: 'note' }, S.remote ? 'Ogni telefono vede anche il tavolo, per chi gioca da casa sua.' : 'Accendilo se non siete tutti davanti alla stessa TV.'),
-      button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' }),
-      versioneBox(),
-    );
+    ];
+    const chiudi = button(confirmClose ? 'Sicuro? Tocca ancora' : 'Chiudi la stanza', closeRoom, { kind: 'ghost', class: 'closeroom' });
+
+    const primo = grande ? serataRows()[0] : null;
+    const invita = grande
+      ? h('div', { class: 'panel panel--invita', 'data-panel': 'invita' }, saluto, biglietto, seduti,
+        h('button', { type: 'button', class: 'prefs-apri', 'aria-haspopup': 'dialog', onClick: () => apriPrefs(true) },
+          h('strong', null, 'Impostazioni della serata'),
+          h('span', null, (famiglia() ? 'In famiglia' : 'Tra amici') + (S.remote ? ', a distanza' : '') + (primo ? `. In testa ${P()[primo[0]].name}` : ''))))
+      : h('div', { class: 'panel panel--invita', 'data-panel': 'invita' },
+        saluto, pubblicoBox(), biglietto, seduti, daQui, serataBox(), atmosfera, distanza, chiudi, versioneBox());
+
+    const pannello = grande && prefs ? h('div', { class: 'prefs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'prefs-t', onClick: (e) => { if (e.target === e.currentTarget) apriPrefs(false); } },
+      h('div', { class: 'prefs__in' },
+        h('div', { class: 'prefs__top' }, h('h2', { class: 'panel__title', id: 'prefs-t' }, 'Impostazioni della serata'),
+          button('Fatto', () => apriPrefs(false), { kind: 'primary', class: 'prefs__x' })),
+        h('div', { class: 'prefs__col' }, pubblicoBox(), atmosfera, distanza),
+        h('div', { class: 'prefs__col' }, daQui, h('div', { class: 'prefs__fine' }, copia, chiudi), versioneBox()),
+        serataBox())) : null;
 
     const gioco = h('div', { class: 'panel panel--gioco', 'data-panel': 'gioco' },
       h('div', { class: 'panel__head' }, h('h2', { class: 'panel__title' }, 'Scegli il gioco'),
@@ -1004,14 +1040,14 @@ function startHost(code) {
         type: 'button', class: 'filter' + (filtro === id ? ' is-on' : ''), 'aria-pressed': filtro === id ? 'true' : 'false',
         onClick: () => { filtro = id; renderBoard(); },
       }, label, h('span', { class: 'filter__n' }, String(GAMES.filter(FILTRO[id]).length))))),
-      (filtro === 'tutti' ? GROUPS : [[FILTRI.find((f) => f[0] === filtro)[1], GAMES.filter(FILTRO[filtro])]]).map(([title, list], gi) => [h('p', { class: 'picker__group', id: 'pg-' + gi }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + gi }, list.map((x) => h('button', {
+      h('div', { class: 'giochi' }, (filtro === 'tutti' ? GROUPS : [[FILTRI.find((f) => f[0] === filtro)[1], GAMES.filter(FILTRO[filtro])]]).map(([title, list], gi) => [h('p', { class: 'picker__group', id: 'pg-' + gi }, title), h('div', { class: 'picker', role: 'radiogroup', 'aria-labelledby': 'pg-' + gi }, list.map((x) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': x.id === S.selected ? 'true' : 'false',
         class: 'pick' + (x.id === S.selected ? ' is-on' : ''), 'data-game': x.id, 'data-theme': x.id,
         onClick: () => { S.selected = x.id; if (narrow()) tab = 'via'; commit(); },
-      }, icona(x.id), h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, h('span', { class: 'sr-only' }, 'Giocatori: '), x.min === (x.max || 99) ? String(x.min) : `${x.min}-${x.max || '+'}`, h('span', { class: 'sr-only' }, '.')))))]),
+      }, icona(x.id), h('strong', { class: 'pick__name' }, x.name), h('span', { class: 'pick__blurb' }, x.blurb), h('span', { class: 'pick__min' }, h('span', { class: 'sr-only' }, 'Giocatori: '), x.min === (x.max || 99) ? String(x.min) : `${x.min}-${x.max || '+'}`, h('span', { class: 'sr-only' }, '.')))))])),
     );
 
-    const via = h('div', { class: 'panel panel--via', 'data-panel': 'via' },
+    const via = h('div', { class: 'panel panel--via' + (((g.settings || []).length && optsOpen) || (CV_TIPI[g.id] && cvOpen) ? ' is-aperto' : ''), 'data-panel': 'via' },
       h('div', { class: 'gamecard', 'data-theme': g.id },
         h('p', { class: 'gamecard__k' }, 'Si gioca a'),
         h('h2', { class: 'gamecard__name' }, g.name),
@@ -1035,7 +1071,7 @@ function startHost(code) {
               optionsFor(st).map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
             return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
           })));
-        d.addEventListener('toggle', () => { optsOpen = d.open; });
+        d.addEventListener('toggle', () => { optsOpen = d.open; unoAperto(d); });
         return d;
       })() : null,
       CV_TIPI[g.id] ? carteBox(g.id) : null,
@@ -1047,7 +1083,7 @@ function startHost(code) {
         ? button('Scegli il gioco', () => go('gioco'), { kind: 'dark' })
         : button('Inizia', startGame, { kind: 'primary', disabled: !canStart }));
 
-    return h('section', { class: 'lobby', 'data-tab': tab }, tabs, h('div', { class: 'lobby__panels' }, invita, gioco, via), dock);
+    return h('section', { class: 'lobby', 'data-tab': tab }, tabs, h('div', { class: 'lobby__panels' }, invita, gioco, via), dock, pannello);
   }
 
   let lastFinale = null;
@@ -1057,6 +1093,7 @@ function startHost(code) {
   const docked = () => !!S.gameId && live().some((p) => p.id === HOST_PID) && wide() && S.dock !== false;
   function renderBoard() {
     if (yieldedHost) return;
+    if (S.gameId) prefs = false;
     setTheme(S.gameId || 'lobby');
     const dk = docked();
     document.body.classList.toggle('has-dock', dk);

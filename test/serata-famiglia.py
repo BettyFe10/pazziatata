@@ -20,7 +20,7 @@ with sync_playwright() as p:
         if scelta=='famiglia': h.screenshot(path='/tmp/dbg/serata_scelta.png')
         h.locator(f'.pubblico-card--{scelta}').click(); time.sleep(.4)
         ok(S(h,code)['pubblico']==scelta and h.locator('.pick').count()>5, f'{scelta}: scelta salvata, si va in sala')
-        ok(('famiglia' if scelta=='famiglia' else 'amici') in h.inner_text('.pubblico'), f'{scelta}: la sala dice che serata è')
+        ok(('famiglia' if scelta=='famiglia' else 'amici') in h.inner_text('.prefs-apri').lower(), f'{scelta}: la sala dice che serata è')
         for i in range(3):
             pg=ctx.new_page(); pg.goto(B+f'?r={code}&net=local&slot={i}'); pg.fill('#pname',f'G{i}'); pg.click('button[type=submit]'); time.sleep(.2)
         h.bring_to_front()
@@ -38,7 +38,7 @@ with sync_playwright() as p:
             h.locator('button:has-text("Inizia Perfido")').click(); time.sleep(.6)
             ok(S(h,code)['gs']['s']['lvl']=='pepate', 'famiglia: Perfido parte con le pepate anche se erano salvate le spinte')
             h.locator('button:has-text("Torna alla sala")').click(); time.sleep(.3); h.locator('button:has-text("Sicuro? Tocca ancora")').click(); time.sleep(.5)
-            h.locator('.pubblico .btn').click(); time.sleep(.3)
+            h.locator('.prefs-apri').click(); h.locator('.pubblico .btn').click(); time.sleep(.3)
             ok(h.locator('.pubblico-card').count()==2, 'con "Cambia" si torna a scegliere')
         ctx.close()
     print('ERR',errs[:3]); print('PROBLEMI',bad); br.close()

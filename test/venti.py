@@ -47,8 +47,7 @@ with sync_playwright() as p:
             # metà dei giochi a distanza: la copia del tavolo deve arrivare
             remote = (sum(map(ord, gid)) % 2 == 0)
             if remote:
-                sw = h.locator('button.switch--wide')
-                if sw.count(): sw.first.click(); time.sleep(.3)
+                h.locator('.prefs-apri').click(); h.locator('button.switch--wide').click(); time.sleep(.3); h.locator('.prefs__x').click()
             h.click(f'.pick[data-game={gid}]'); time.sleep(.2)
             h.locator(f'button:has-text("Inizia {name}")').first.click(); time.sleep(1.0)
             for step in range(40):

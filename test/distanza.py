@@ -19,7 +19,7 @@ with sync_playwright() as p:
             pg=ctx.new_page(); pg.set_viewport_size({'width':390,'height':844}); pg.on('pageerror',lambda e,i=i: errs.append(f'{gid} p{i} '+str(e)))
             pg.on('dialog', lambda d: (errs.append('DIALOG'), d.dismiss()))
             pg.goto(B+f'?r={code}&net=local&slot={i}'); pg.fill('#pname',['Betty','Fede','Luca','Gabri','Dome'][i]); pg.click('button[type=submit]'); time.sleep(.25); pl.append(pg)
-        h.bring_to_front(); h.locator('button:has-text("Giochiamo a distanza")').click(); time.sleep(.3)
+        h.bring_to_front(); h.locator('.prefs-apri').click(); h.wait_for_timeout(100); h.locator('button:has-text("Giochiamo a distanza")').click(); h.locator('.prefs__x').click(); time.sleep(.3)
         h.click(f'.pick[data-game={gid}]'); time.sleep(.2); h.locator(f'button:has-text("Inizia {title}")').click(); time.sleep(1.2)
         mb=pl[0].locator('.miniboard')
         ok(mb.count()==1, f'{gid}: il telefono mostra il tavolo')

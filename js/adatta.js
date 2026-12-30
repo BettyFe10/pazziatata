@@ -2,7 +2,8 @@
 // Sulla TV (e sul computer) il gioco non deve mai far scorrere la pagina: se il contenuto è più alto
 // dello schermo, la parte centrale si rimpicciolisce quanto basta (mai sotto il 60%). Si usa una scala
 // (transform) su un contenitore interno che intanto si allarga dello stesso tanto: così il gioco resta
-// largo come lo schermo e serve meno riduzione. La sala invece non si riduce: ogni colonna scorre da sola.
+// largo come lo schermo e serve meno riduzione. La sala su schermo grande ha un'impaginazione sua (html.sala):
+// tutto cresce o cala in proporzione allo schermo e niente scorre, né la pagina né le colonne.
 // Sul telefono scorrere è normale, ma bisogna saperlo: se sotto c'è altro, in basso compare "Scorri giù".
 
 const MIN = 0.6;
@@ -13,17 +14,54 @@ function pulisci(m, f) {
   m.classList.remove('is-fit');
 }
 
+// La sala grande vale su TV, computer e tablet in orizzontale. Alcune TV dichiarano solo 960x540 pixel:
+// se sappiamo che è una TV vale anche lì, perché lo schermo vero è grande.
+const eTv = () => document.documentElement.classList.contains('tv');
+export function salaGrande() {
+  const w = window.innerWidth, h = window.innerHeight;
+  return (w >= 1000 && h >= 600) || (eTv() && w >= 900 && h >= 460);
+}
+
+function sforaSala(lobby) {
+  const fondo = lobby.getBoundingClientRect().bottom + 1;
+  const giochi = lobby.querySelectorAll('.pick');
+  return [...[...lobby.querySelectorAll('.panel')].map((p) => p.lastElementChild), giochi[giochi.length - 1]]
+    .some((e) => e && e.offsetParent && e.getBoundingClientRect().bottom > fondo + (e.matches('.is-on') ? 4 : 0));
+}
+
+function adattaSala(lobby) {
+  const doc = document.documentElement;
+  doc.classList.toggle('sala', !!lobby);
+  doc.classList.remove('sala--scorre');
+  if (!lobby) { doc.style.fontSize = ''; return; }
+  const w = window.innerWidth, h = window.innerHeight;
+  // 18px su 1920x1080, in proporzione altrove. Da vicino (computer, tablet) mai sotto i 13.
+  const base = Math.max(eTv() ? 8 : 13, 18 * Math.min(w / 1920, h / 1080));
+  const via = lobby.querySelector('.panel--via');
+  const misura = (px, regole) => {
+    doc.style.fontSize = px.toFixed(2) + 'px';
+    via.style.setProperty('--regole', regole);
+    lobby.style.setProperty('--sala-h', '0px');
+    const top = lobby.getBoundingClientRect().top + window.scrollY;
+    lobby.style.setProperty('--sala-h', Math.floor(h - top - px * 1.2) + 'px');
+    return !sforaSala(lobby);
+  };
+  // prima si stringono le regole del gioco, poi (caso raro) tutta la sala
+  for (const r of [1, 0.93, 0.86, 0.8]) if (misura(base, r)) return;
+  for (const k of [0.94, 0.88, 0.82, 0.76]) if (misura(base * k, 0.86)) return;
+  // schermo di forma impossibile: scorre la pagina intera, una barra sola
+  misura(base, 1);
+  doc.classList.add('sala--scorre');
+}
+
 export function adattaTavolo(root) {
   const m = root && root.querySelector('.board__main');
   const f = m && m.querySelector(':scope > .fit');
   if (!m || !f) return;
   pulisci(m, f);
-  if (window.innerWidth < 900 || window.innerHeight < 500) return;
   const lobby = f.querySelector('.lobby');
-  if (lobby) {
-    document.documentElement.style.setProperty('--lobby-top', Math.round(lobby.getBoundingClientRect().top + window.scrollY + 8) + 'px');
-    return;
-  }
+  adattaSala(lobby && salaGrande() ? lobby : null);
+  if (lobby || window.innerWidth < 900 || window.innerHeight < 500) return;
   const doc = document.documentElement;
   const over = doc.scrollHeight - window.innerHeight;
   if (over <= 1) return;

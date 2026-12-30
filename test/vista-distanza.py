@@ -16,7 +16,7 @@ with sync_playwright() as p:
             w, hh = sizes[i]
             q = c.new_page(); q.set_viewport_size({'width': w, 'height': hh}); q.on('pageerror', lambda e: errs.append(str(e)))
             q.goto(B + f'?r={code}&net=local&slot={i}'); q.fill('#pname', f'P{i}'); q.click('button[type=submit]'); time.sleep(.3); ps.append(q)
-        h.bring_to_front(); h.locator('button:has-text("Giochiamo a distanza")').click(); time.sleep(.3)
+        h.bring_to_front(); h.locator('.prefs-apri').click(); h.wait_for_timeout(100); h.locator('button:has-text("Giochiamo a distanza")').click(); h.locator('.prefs__x').click(); time.sleep(.3)
         h.click(f'.pick[data-game={gid}]'); time.sleep(.3); h.locator(f'button:has-text("Inizia {title}")').first.click(); time.sleep(1.5)
         t = ps[0]
         ok(t.locator('.rb-tabs__b').count() == 2, f'{gid}: telefono con le due linguette')

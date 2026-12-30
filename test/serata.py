@@ -41,7 +41,8 @@ with sync_playwright() as p:
         h.evaluate("document.querySelectorAll('button').forEach(b=>{if(b.textContent.trim().startsWith('Sicuro'))b.click()})"); time.sleep(.6)
     s=S(h).get('serata') or {}
     ok(sum(s.values())>=6, f'punti della serata assegnati dopo due partite: {s}')
-    ok(h.locator('.serata').count()==1, 'la sala mostra La serata')
+    ok('In testa' in h.inner_text('.prefs-apri'), 'la sala dice chi è in testa'); h.locator('.prefs-apri').click(); time.sleep(.2)
+    ok(h.locator('.prefs .serata').count()==1, 'le impostazioni mostrano La serata')
     ok(pl[0].locator('.serata').count()==1, 'anche il telefono mostra La serata')
     h.screenshot(path='serata_tv.png'); pl[0].screenshot(path='serata_phone.png', full_page=True)
     print('ERR',errs[:4]); print('PROBLEMI',bad); br.close()
