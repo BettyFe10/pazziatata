@@ -1442,7 +1442,7 @@ function addReactions(root, v) {
     } }, e)));
   const w = root.querySelector('.wait');
   if (w) { if (!w.querySelector('.reacts')) w.append(row()); return; }
-  if (root.querySelector('.reacts-fab') || root.querySelector('.sk-canvas--pad')) return;
+  if (root.querySelector('.reacts-fab') || root.querySelector('.sk-canvas--pad, .cant')) return;
   const fab = h('div', { class: 'reacts-fab' });
   const panel = row(() => { fab.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); });
   panel.classList.add('reacts--fab');

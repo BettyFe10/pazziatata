@@ -99,7 +99,7 @@ function controlla() {
   if (!hint) return;
   const doc = document.documentElement;
   const resto = doc.scrollHeight - window.innerHeight - window.scrollY;
-  const vedi = window.innerWidth < 900 && resto > 80 && !document.querySelector('.sk-canvas--pad');
+  const vedi = window.innerWidth < 900 && resto > 80 && !document.querySelector('.sk-canvas--pad, .cant');
   hint.classList.toggle('is-on', vedi);
   hint.setAttribute('aria-hidden', vedi ? 'false' : 'true');
   hint.tabIndex = vedi ? 0 : -1;
