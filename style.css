@@ -2340,3 +2340,12 @@ html.lite .padcur.is-clic::after { animation-duration: .35s !important; }
 .cant__o.is-no { background: rgba(255, 90, 54, .5); box-shadow: inset 0 0 0 3px #FF5A36; }
 /* l'avviso non ruba i tocchi a quello che copre */
 .toast { pointer-events: none; }
+
+/* Storie al buio: quanti sì e quanti no */
+.conta { list-style: none; margin: 14px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.conta li { display: flex; align-items: baseline; gap: .45em; padding: .4em .95em; border-radius: 999px; background: #FFF8EA; color: #140F2E; font-weight: 700; }
+.conta strong { font-size: 1.35em; font-weight: 800; }
+.conta .is-si { background: #9BE15D; }
+.conta .is-no { background: #FF8A6B; }
+.board .conta { font-size: clamp(1.1rem, 1.7vw, 1.9rem); }
+.phone-stage .conta { justify-content: center; gap: 6px; font-size: .95rem; }

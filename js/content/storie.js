@@ -2,6 +2,8 @@
 // Regola di scrittura: ogni dettaglio della scena è spiegato dalla soluzione,
 // e la soluzione non richiede conoscenze strane.
 // lv: 'facile' | 'difficile'. morte: true se nella storia muore qualcuno.
+// nera: true per quelle da brivido, mai nella serata in famiglia. Le storie nuove vanno in fondo:
+// una partita aperta ricorda la sua storia dal numero.
 export const STORIE = [
   {
     t: 'Applausi al buio', lv: 'facile', morte: false,
@@ -120,7 +122,7 @@ export const STORIE = [
   {
     t: 'Il quadro storto', lv: 'difficile', morte: false,
     scena: 'In un museo un custode raddrizza un quadro. Il giorno dopo viene premiato dal direttore.',
-    sol: 'Il quadro era storto perché dietro c\'era una microcamera montata dai ladri per spiare il codice dell\'allarme. Raddrizzandolo, il custode l\'ha trovata.',
+    sol: 'Il quadro era storto perché i ladri avevano infilato nella cornice una microcamera, puntata sulla tastiera dell\'allarme per rubare il codice. Raddrizzandolo, il custode l\'ha trovata.',
     aiuti: ['Il quadro non si era storto da solo.', 'Dietro il quadro c\'era qualcosa che non doveva esserci.'],
   },
   {
@@ -150,7 +152,7 @@ export const STORIE = [
   {
     t: 'Il numero sbagliato', lv: 'facile', morte: false,
     scena: 'Una ragazza chiama un numero sbagliato. Un anno dopo si sposa con chi le ha risposto.',
-    sol: 'Voleva chiamare la pizzeria, rispose un ragazzo che le consigliò la pizzeria migliore della zona. Ci tornò a raccontargli che aveva ragione, e da lì è iniziato tutto.',
+    sol: 'Voleva chiamare la pizzeria, rispose un ragazzo che le consigliò la pizzeria migliore della zona. Il giorno dopo lei lo richiamò per dirgli che aveva ragione, e da lì è iniziato tutto.',
     aiuti: ['La telefonata riguardava la cena.', 'Lei ha richiamato apposta.'],
   },
   {
@@ -162,7 +164,7 @@ export const STORIE = [
   {
     t: 'La finestra aperta', lv: 'difficile', morte: false,
     scena: 'A gennaio una donna dorme con la finestra spalancata. Così salva tutta la famiglia.',
-    sol: 'La stufa nel corridoio aveva un guasto e riempiva la casa di gas. Lei, che dormiva vicino alla finestra aperta, si è svegliata con il mal di testa e ha capito subito cosa succedeva.',
+    sol: 'La stufa nel corridoio aveva un guasto e riempiva la casa di gas. Gli altri dormivano sempre più profondamente. Lei, con l\'aria pulita della finestra, si è svegliata lucida, li ha sentiti respirare male e li ha portati fuori.',
     aiuti: ['In casa c\'era qualcosa che non si vede.', 'Lei si è svegliata prima degli altri.'],
   },
   {
@@ -182,5 +184,247 @@ export const STORIE = [
     scena: 'Un uomo viene trovato morto in mezzo a un prato innevato. Nella neve ci sono solo le sue impronte, e sembrano andare dal corpo verso la strada.',
     sol: 'Era un fotografo che camminava all\'indietro per riprendere il paesaggio senza rovinare la neve davanti all\'obiettivo. Ha avuto un malore. Le impronte sembrano allontanarsi dal corpo proprio perché lui era entrato nel prato camminando all\'indietro.',
     aiuti: ['Nessun altro è stato lì.', 'Si può camminare in un modo strano per non lasciare segni davanti a sé.'],
+  },
+
+  /* ---- Nere: solo nella serata tra amici ---- */
+  {
+    t: 'Limonata', lv: 'difficile', morte: true, nera: true,
+    scena: 'Due soci brindano con la stessa limonata. Quello che la beve tutta d\'un fiato si salva. Quello che la sorseggia muore.',
+    sol: 'Il veleno era nei cubetti di ghiaccio. Chi ha bevuto subito ha finito prima che si sciogliessero, l\'altro ha dato loro tutto il tempo.',
+    aiuti: ['La limonata, appena versata, era innocua.', 'Conta quanto tempo ci hanno messo a bere.'],
+  },
+  {
+    t: 'Tutti e otto', lv: 'facile', morte: false, nera: true,
+    scena: 'Otto amici passano il fine settimana da soli in un rifugio isolato. Tornati a casa guardano le foto e smettono di ridere.',
+    sol: 'In una foto ci sono tutti e otto, che dormono. Al rifugio non c\'era nessun altro, e la macchina fotografica non ha l\'autoscatto: qualcuno è entrato di notte e li ha fotografati.',
+    aiuti: ['Il problema è una foto sola.', 'Chiedetevi chi manca nella foto.'],
+  },
+  {
+    t: 'Percorsi recenti', lv: 'difficile', morte: true, nera: true,
+    scena: 'Una donna compra un\'auto usata e accende il navigatore. Il giorno dopo la polizia scava in un bosco.',
+    sol: 'Tra i percorsi salvati c\'era un punto in mezzo al bosco, raggiunto alle tre di notte. La notte era quella in cui era sparita la moglie del vecchio proprietario: un caso di cui parlavano tutti i giornali.',
+    aiuti: ['Il navigatore non era stato cancellato.', 'Contano un posto, un\'ora e una data.'],
+  },
+  {
+    t: 'La zuppa', lv: 'difficile', morte: false, nera: true,
+    scena: 'Un vedovo entra in una trattoria sperduta e assaggia la zuppa. Si alza e chiama i carabinieri.',
+    sol: 'È la ricetta segreta della moglie, che non l\'aveva mai rivelata a nessuno. Lei risultava annegata due anni prima: in realtà aveva finto la propria morte per sparire con i soldi, e adesso cucinava lì.',
+    aiuti: ['Quel sapore poteva venire da una persona sola.', 'La moglie non era dove tutti credevano.'],
+  },
+  {
+    t: 'Il gran finale', lv: 'facile', morte: true, nera: true,
+    scena: 'Un comico cade a terra sul palco. Il pubblico ride e applaude per cinque minuti.',
+    sol: 'Il suo numero più famoso finiva con uno svenimento. Quella sera l\'infarto era vero, e nessuno se n\'è accorto.',
+    aiuti: ['Il pubblico era convinto di sapere cosa stava guardando.', 'Ogni sera lo spettacolo finiva allo stesso modo.'],
+  },
+  {
+    t: 'Alle nove', lv: 'facile', morte: false, nera: true,
+    scena: 'Ogni sera alle nove il telefono di Carla squilla e nessuno parla. La sera che non squilla, Carla chiama l\'ambulanza.',
+    sol: 'Era sua madre, che dopo una malattia non può più parlare: quello squillo voleva dire "sto bene". Quella sera era caduta in casa, e il silenzio le ha salvato la vita.',
+    aiuti: ['Carla sapeva benissimo chi era.', 'Lo squillo era un messaggio.'],
+  },
+  {
+    t: 'Fiori per me', lv: 'difficile', morte: true, nera: true,
+    scena: 'Ogni domenica un uomo porta i fiori su una tomba. Sulla lapide c\'è scritto il suo nome.',
+    sol: 'Anni prima un ladro gli aveva rubato il portafoglio ed era morto poco dopo in un incidente che lo aveva reso irriconoscibile: con quei documenti addosso, lo avevano sepolto come se fosse lui. L\'uomo, pieno di debiti con gente pericolosa, si è lasciato credere morto. I fiori sono per lo sconosciuto che gli ha regalato una vita nuova.',
+    aiuti: ['Nella tomba c\'è davvero qualcuno.', 'Tutto comincia da un furto.'],
+  },
+  {
+    t: 'Corsa al lago', lv: 'facile', morte: true, nera: true,
+    scena: 'Un tassista carica una valigia pesantissima. Mezz\'ora dopo ricarica la stessa valigia, leggerissima, e di nascosto chiama la polizia.',
+    sol: 'Il cliente si era fatto portare al lago in piena notte e gli aveva chiesto di aspettare. La valigia piena conteneva il corpo del suo socio, quella vuota no.',
+    aiuti: ['Tra i due viaggi c\'è stata una sosta.', 'La sosta era vicino all\'acqua, di notte.'],
+  },
+  {
+    t: 'Acqua di mare', lv: 'facile', morte: true, nera: true,
+    scena: 'Un uomo viene ripescato in mare, annegato. Il medico controlla i polmoni e l\'amico che lo ospitava finisce in manette.',
+    sol: 'Nei polmoni non c\'era acqua di mare, ma acqua con il cloro. Era stato annegato nella piscina della villa dell\'amico e poi buttato in mare per farlo sembrare un incidente.',
+    aiuti: ['È annegato davvero, ma non lì.', 'C\'è acqua e acqua.'],
+  },
+  {
+    t: 'Il cane feroce', lv: 'facile', morte: true, nera: true,
+    scena: 'Nella villa c\'è un cane che abbaia a chiunque. La notte del delitto i vicini non sentono niente, e il commissario arresta il figlio.',
+    sol: 'Il cane abbaia a tutti gli estranei. Se è rimasto zitto, chi è entrato quella notte era uno di casa, e solo il figlio aveva detto di essere fuori città.',
+    aiuti: ['La prova è una cosa che non è successa.', 'Il cane quella notte stava benissimo.'],
+  },
+  {
+    t: 'Tavola per due', lv: 'difficile', morte: true, nera: true,
+    scena: 'Da quando è rimasto vedovo, un uomo prepara ogni sera un piatto anche per la moglie. Una mattina lo trova vuoto e scappa di casa.',
+    sol: 'Lasciava il piatto sul tavolo per abitudine e al mattino lo buttava. Vive solo, non ha animali e le porte erano chiuse da dentro: qualcuno abitava di nascosto nella sua soffitta, e di notte scendeva.',
+    aiuti: ['Il piatto l\'ha svuotato una persona viva.', 'Quella persona non è entrata quella notte.'],
+  },
+  {
+    t: 'Quindici gradini', lv: 'difficile', morte: true, nera: true,
+    scena: 'Una donna scende le scale di casa al buio, come ogni notte, contando i gradini. Stanotte ne conta uno in più e urla.',
+    sol: 'I gradini sono quattordici e li conosce a memoria. L\'ultimo che ha sentito sotto il piede non era un gradino: era il marito, caduto dalle scale poco prima.',
+    aiuti: ['La scala non è cambiata.', 'Ha appoggiato il piede su qualcosa.'],
+  },
+  {
+    t: 'La voce di Paolo', lv: 'difficile', morte: true, nera: true,
+    scena: 'Ogni sera una madre chiama il telefono del figlio morto per risentire la sua voce in segreteria. Una sera qualcuno risponde. Il giorno dopo c\'è un arresto.',
+    sol: 'Il figlio era stato investito da un\'auto scappata via, e il suo telefono non era mai stato trovato. L\'aveva raccolto il guidatore per non lasciare tracce. Mesi dopo l\'ha acceso, e ha risposto per errore.',
+    aiuti: ['Quel telefono mancava da quando era morto.', 'Chi ha risposto non voleva rispondere.'],
+  },
+  {
+    t: 'Il solito', lv: 'facile', morte: false, nera: true,
+    scena: 'Un cameriere legge il foglietto con l\'ordine di un cliente e scappa dalla porta sul retro.',
+    sol: 'Sul foglietto c\'era scritto "il solito, Salvatore". Per tutti lui si chiama Marco: aveva cambiato nome dopo aver testimoniato contro un clan. Il cliente sapeva chi era.',
+    aiuti: ['Il cibo non c\'entra.', 'Sul foglietto c\'era un nome.'],
+  },
+  {
+    t: 'La bara pesante', lv: 'facile', morte: true, nera: true,
+    scena: 'Durante un funerale uno dei portatori fa posare la bara e ferma tutto. Poco dopo arrivano i carabinieri.',
+    sol: 'La signora era minuta, ma la bara pesava il doppio del previsto: dentro c\'erano due corpi. Il becchino aveva nascosto la sua vittima nel posto dove nessuno avrebbe mai guardato.',
+    aiuti: ['Il portatore fa quel lavoro da anni e sa quanto pesa una bara.', 'La signora non era sola.'],
+  },
+  {
+    t: 'Buongiorno signora', lv: 'facile', morte: true, nera: true,
+    scena: 'Da tre settimane Pino saluta la vicina seduta alla finestra, e lei lo guarda. Una mattina Pino si ferma, impallidisce e chiama aiuto.',
+    sol: 'In tre settimane la signora non si era mai mossa e portava sempre lo stesso vestito. Era morta sulla sua poltrona, davanti alla finestra.',
+    aiuti: ['Lei non ha mai risposto al saluto.', 'Pino si accorge che niente è cambiato.'],
+  },
+  {
+    t: 'Solo andata', lv: 'facile', morte: true, nera: true,
+    scena: 'Marito e moglie partono per la montagna. Lei precipita da un sentiero e tutti consolano lui. Poi l\'agenzia di viaggi telefona ai carabinieri e lui viene arrestato.',
+    sol: 'L\'aveva prenotato lui, il viaggio: due biglietti di andata, ma uno solo di ritorno. Sapeva già che sarebbe tornato da solo.',
+    aiuti: ['L\'agenzia ricordava una stranezza nella prenotazione.', 'Contate i biglietti.'],
+  },
+  {
+    t: 'Il pagliaccio', lv: 'facile', morte: false, nera: true,
+    scena: 'La babysitter chiama i genitori: "Posso coprire il pagliaccio nella cameretta? Mi mette paura". Il padre le dice di prendere i bambini e uscire subito.',
+    sol: 'In quella casa non c\'è nessun pagliaccio. Era un uomo travestito, immobile nell\'angolo.',
+    aiuti: ['Il padre non ha paura dei pagliacci.', 'Lei credeva che fosse una statua.'],
+  },
+  {
+    t: 'Lettere dal fronte', lv: 'difficile', morte: true, nera: true,
+    scena: 'Durante la guerra una donna riceve ogni settimana una lettera del marito. Quando ne arriva una bellissima, capisce che lui è morto.',
+    sol: 'Il marito scriveva a stento e pieno di errori. Quella lettera era perfetta: l\'aveva scritta un compagno, che gli aveva promesso di non farla restare senza notizie.',
+    aiuti: ['La lettera diceva solo cose belle.', 'Il problema non è cosa c\'è scritto, ma come.'],
+  },
+  {
+    t: 'Le dieci e dieci', lv: 'difficile', morte: true, nera: true,
+    scena: 'L\'orologio rotto della vittima segna le dieci e dieci. A quell\'ora il socio era a cena con venti persone. Viene arrestato proprio per questo.',
+    sol: 'L\'assassino aveva spostato le lancette su un\'ora in cui aveva un alibi. Ma quell\'orologio era rotto da anni e segnava sempre le tre: la vittima lo portava come ricordo del padre. Tra i sospettati solo il socio aveva un alibi per le dieci e dieci, quindi solo a lui conveniva quell\'ora.',
+    aiuti: ['Quell\'ora l\'ha scelta qualcuno.', 'La vedova conosceva bene quell\'orologio.'],
+  },
+  {
+    t: 'La nota sbagliata', lv: 'difficile', morte: false, nera: true,
+    scena: 'Una pianista suona ogni sera lo stesso pezzo, sempre perfetto. Una sera sbaglia la stessa nota per tre volte, e il vicino chiama la polizia.',
+    sol: 'In casa c\'era un uomo armato che le aveva ordinato di comportarsi come al solito. Il vicino era il suo vecchio maestro: sapeva che lei quella nota non l\'avrebbe mai sbagliata, figuriamoci tre volte.',
+    aiuti: ['Lei ha sbagliato apposta.', 'Il vicino di musica se ne intende.'],
+  },
+  {
+    t: 'Tre tazzine', lv: 'facile', morte: true, nera: true,
+    scena: '"Io e mio marito bevevamo il caffè, uno sconosciuto ha sfondato la porta e gli ha sparato", racconta la moglie. Il commissario guarda il tavolo e la arresta.',
+    sol: 'Le tazzine usate erano tre. Nessuno offre il caffè a chi gli sfonda la porta: l\'assassino era un ospite, si era seduto a tavola con loro ed era d\'accordo con lei. La porta l\'avevano rotta dopo, per far credere all\'estraneo.',
+    aiuti: ['Sul tavolo c\'era qualcosa di troppo gentile.', 'La porta è stata rotta, ma non per entrare.'],
+  },
+  {
+    t: 'Il paziente', lv: 'difficile', morte: true, nera: true,
+    scena: 'Un medico viene chiamato di notte in una casa isolata. Visita il malato senza dire una parola, torna a casa e scrive al giudice.',
+    sol: 'Il malato era l\'uomo di cui, dieci anni prima, aveva firmato il certificato di morte in cambio di soldi, senza vedere nessun corpo. Per quell\'omicidio mai avvenuto un innocente era finito in carcere, dove era morto.',
+    aiuti: ['Il medico quell\'uomo l\'aveva già incontrato, sulla carta.', 'Nella lettera confessa qualcosa di suo.'],
+  },
+  {
+    t: 'La zanzara', lv: 'facile', morte: true, nera: true,
+    scena: 'Una zanzara manda in carcere un assassino.',
+    sol: 'L\'avevano trovata schiacciata sul muro, nella stanza del delitto. Il sangue che aveva dentro non era della vittima: l\'assassino si era fatto pungere e l\'aveva uccisa con una manata.',
+    aiuti: ['La zanzara era già morta quando l\'hanno trovata.', 'Conta quello che aveva mangiato.'],
+  },
+  {
+    t: 'Il pastore in più', lv: 'facile', morte: true, nera: true,
+    scena: 'Nel presepe a grandezza naturale del paese quest\'anno c\'è un pastore in più. Nessuno ci fa caso fino all\'Epifania.',
+    sol: 'Non era una statua. L\'assassino aveva vestito da pastore la sua vittima e il gelo aveva fatto il resto. Se ne sono accorti smontando il presepe.',
+    aiuti: ['Faceva molto freddo.', 'Il problema è venuto fuori quando hanno provato a spostarlo.'],
+  },
+  {
+    t: 'Scarpe infangate', lv: 'difficile', morte: true, nera: true,
+    scena: 'Prima di dormire un uomo si chiude in camera e nasconde la chiave. Al mattino trova le sue scarpe infangate, legge il giornale e va a costituirsi.',
+    sol: 'È sonnambulo e lo sa: per questo nasconde la chiave. Nel sonno l\'ha trovata, è uscito e ha preso la macchina, che adesso ha il paraurti ammaccato. Il giornale parlava di un uomo investito nella notte sulla strada sotto casa sua.',
+    aiuti: ['Si chiude dentro per paura di sé stesso.', 'Di quella notte non ricorda niente.'],
+  },
+  {
+    t: 'Il cartello', lv: 'facile', morte: true, nera: true,
+    scena: 'Per fare uno scherzo un uomo porta via un cartello stradale. Tre giorni dopo è morto.',
+    sol: 'Il cartello diceva che il ponte era crollato e di girare prima. Tre notti dopo, ubriaco e nella nebbia, ha preso quella strada senza riconoscerla.',
+    aiuti: ['Il cartello serviva a salvare la vita a qualcuno.', 'Lo scherzo è tornato indietro.'],
+  },
+  {
+    t: 'Colpevole e libero', lv: 'difficile', morte: true, nera: true,
+    scena: 'Il giudice è sicuro: l\'uomo davanti a lui ha ucciso. Eppure deve lasciarlo andare a casa.',
+    sol: 'L\'assassino e il suo gemello sono uniti dalla nascita, attaccati per il fianco. Mandare in carcere lui vorrebbe dire mandarci anche il fratello, che non ha fatto niente.',
+    aiuti: ['Le prove ci sono tutte.', 'Condannare lui vuol dire condannare anche un innocente.'],
+  },
+  {
+    t: 'Il mal di pancia', lv: 'facile', morte: false, nera: true,
+    scena: 'Una donna ha mal di pancia da due anni. Il nuovo medico guarda la radiografia e denuncia un collega.',
+    sol: 'Nella radiografia si vede benissimo una pinza da chirurgo. L\'avevano dimenticata lì durante un\'operazione.',
+    aiuti: ['Il dolore è cominciato dopo un ricovero.', 'Nella radiografia c\'è un oggetto.'],
+  },
+  {
+    t: 'Buonanotte', lv: 'facile', morte: true, nera: true,
+    scena: 'Un uomo spegne la luce e va a dormire. Al mattino legge il giornale e capisce di aver ucciso trenta persone.',
+    sol: 'È il guardiano del faro. Quella notte era stanco e ha spento anche la luce sbagliata: una nave si è schiantata sugli scogli.',
+    aiuti: ['Non era una luce di casa.', 'Le trenta persone viaggiavano.'],
+  },
+  {
+    t: 'L\'ultima fetta', lv: 'difficile', morte: true, nera: true,
+    scena: 'Marito e moglie si dividono l\'ultima fetta di torta, tagliata a metà da lei. Lui muore, lei no.',
+    sol: 'La torta era buona. Il veleno era su un lato solo del coltello: la metà di lui l\'ha toccato, quella di lei no.',
+    aiuti: ['Prima di essere tagliata, la fetta era innocua.', 'Il coltello ha due lati.'],
+  },
+  {
+    t: 'Numero quarantacinque', lv: 'difficile', morte: true, nera: true,
+    scena: 'Le impronte lasciate dall\'assassino sono di scarpe numero 45. Arrestano il genero, che porta il 41.',
+    sol: 'Nelle impronte la punta era appena segnata: chi portava quelle scarpe ci stava largo. Erano del suocero, e il genero se l\'era messe per far accusare lui e prendersi la casa.',
+    aiuti: ['Le scarpe sono proprio quelle.', 'Chi ha i piedi piccoli non riempie una scarpa grande.'],
+  },
+  {
+    t: 'La campanella', lv: 'difficile', morte: true, nera: true,
+    scena: 'In un cimitero dell\'Ottocento il guardiano sente suonare una campanella e pensa al vento. Due giorni dopo rilegge il diario del cimitero e si sente male.',
+    sol: 'All\'epoca si legava una cordicella dalla mano del defunto a una campanella sopra la tomba, nel caso qualcuno fosse stato sepolto vivo per sbaglio. Nel diario il guardiano segnava anche il tempo: quella notte aveva scritto "nebbia, nemmeno un filo di vento".',
+    aiuti: ['La campanella era legata a qualcosa.', 'A quei tempi i medici ogni tanto si sbagliavano.'],
+  },
+  {
+    t: 'I piccioni', lv: 'difficile', morte: false, nera: true,
+    scena: 'Ogni giorno una signora dà da mangiare ai piccioni in cortile. Quando i piccioni spariscono, un vicino la fa arrestare.',
+    sol: 'Provava su di loro le dosi del veleno che voleva mettere nel piatto del marito. Il vicino, che è veterinario, ne ha trovato uno morto e lo ha fatto analizzare.',
+    aiuti: ['Non lo faceva per amore degli animali.', 'I piccioni erano una prova generale.'],
+  },
+  {
+    t: 'Il necrologio', lv: 'facile', morte: true, nera: true,
+    scena: 'Un uomo apre il giornale, trova il proprio necrologio e ride per l\'errore. La mattina dopo è morto.',
+    sol: 'Non era un errore. Doveva dei soldi alle persone sbagliate, e l\'annuncio lo avevano fatto pubblicare loro, con un giorno di anticipo.',
+    aiuti: ['Il giornale ha scritto quello che gli hanno chiesto.', 'Chi ha pagato l\'annuncio sapeva cosa sarebbe successo.'],
+  },
+  {
+    t: 'La stanza dodici', lv: 'difficile', morte: true, nera: true,
+    scena: 'In un vecchio albergo si passa dalla stanza 11 alla 13. "Per scaramanzia", dice il padrone. Un\'ispettrice conta le finestre da fuori e fa abbattere un muro.',
+    sol: 'Da fuori c\'era una finestra in più: la stanza 12 esisteva, ma era stata murata. Dentro c\'era il vecchio proprietario, che secondo il padrone era partito per l\'America.',
+    aiuti: ['Il numero che porta sfortuna di solito non è il 12.', 'Dentro e fuori i conti non tornano.'],
+  },
+  {
+    t: 'Pane caldo', lv: 'facile', morte: false, nera: true,
+    scena: 'Due poliziotti entrano in una casa abbandonata da anni. Non c\'è nessuno, solo del pane sul tavolo. Escono piano e chiamano i rinforzi.',
+    sol: 'Il pane era ancora caldo. Il ricercato che cercavano era lì, nascosto a pochi metri da loro.',
+    aiuti: ['Hanno toccato qualcosa.', 'In una casa abbandonata non dovrebbe cucinare nessuno.'],
+  },
+  {
+    t: 'L\'autostoppista', lv: 'difficile', morte: true, nera: true,
+    scena: 'Un camionista fa salire un ragazzo che chiede un passaggio. Gli guarda la giacca, inventa un guasto e lo porta dritto in caserma.',
+    sol: 'Era la giacca di suo fratello, sparito un mese prima: la riconosceva dalla toppa cucita dalla madre. Il ragazzo l\'aveva presa all\'uomo che aveva ucciso.',
+    aiuti: ['Il ragazzo il camionista non l\'aveva mai visto.', 'La giacca sì.'],
+  },
+  {
+    t: 'Dal dentista', lv: 'facile', morte: true, nera: true,
+    scena: 'Un paziente apre la bocca. Il dentista, che lo cura da vent\'anni, gli chiede di aspettare un minuto e chiama la polizia.',
+    sol: 'I denti non erano quelli del suo paziente. L\'uomo seduto lì era il fratello gemello: lo aveva ucciso e si era preso la sua vita.',
+    aiuti: ['Il viso era quello giusto.', 'C\'è una cosa che un dentista ricorda meglio delle facce.'],
+  },
+  {
+    t: 'Il tuffo', lv: 'facile', morte: true, nera: true,
+    scena: 'Ogni notte, a luci spente, il padrone di un albergo si tuffa in piscina. Una notte il tuffo lo uccide.',
+    sol: 'Quel giorno avevano svuotato la piscina per pulirla. Lui si tuffava sempre al buio, senza guardare, e il biglietto degli operai era rimasto sulla sua scrivania.',
+    aiuti: ['Il tuffo era uguale a tutti gli altri.', 'Era cambiata la piscina.'],
   },
 ];
