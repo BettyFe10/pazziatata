@@ -370,6 +370,7 @@ export default {
   },
 
   phone(v, send, ctx) {
+    if (v && v.phase === 'gioco') numeroInFaccia(v);
     const segPick = (cur) => h('div', { class: 'segpick', role: 'radiogroup', 'aria-label': 'Segnalino' }, SEGNI.map((x) => h('button', {
       type: 'button', role: 'radio', 'aria-checked': cur === x.id ? 'true' : 'false', class: 'segpick__b' + (cur === x.id ? ' is-on' : ''),
       onClick: () => send({ type: 'seg', seg: x.id }),
@@ -427,3 +428,39 @@ export default {
       h('div', { class: 'cards' }, cards), (() => { if (fresh) setTimeout(() => { lastSeenN = v.last; }, 0); return null; })());
   },
 };
+
+/* ---------- Il numero in faccia, sul telefono ---------- */
+
+// Quando esce un numero, il telefono lo mostra enorme al centro: la palla arriva rotolando, si ferma, dice la smorfia e va via.
+// Non si può toccare: chi vuole segnare intanto segna.
+let inFaccia = null; // partita e numero di estrazioni già mostrate
+function numeroInFaccia(v) {
+  const n = v.drawn.length;
+  const prima = inFaccia;
+  inFaccia = n;
+  // chi entra o ricarica a metà partita non si vede sparare un numero vecchio; se ne sono usciti altri nel frattempo si mostra solo l'ultimo
+  if (!n || n === prima || (prima === null && n > 1) || document.querySelector('.board')) return;
+  document.querySelectorAll('.tnum').forEach((e) => e.remove());
+  const palla = h('div', { class: 'tnum__p' }, h('strong', null, String(v.last)));
+  const voce = v.voce ? h('div', { class: 'tnum__v' }, h('strong', null, v.voce.n), h('span', null, v.voce.it)) : null;
+  const el = h('div', { class: 'tnum', 'aria-hidden': 'true' }, h('span', { class: 'tnum__o' }), palla, voce);
+  document.body.append(el);
+  if (navigator.vibrate) navigator.vibrate(25);
+  const DURA = 2100;
+  setTimeout(() => el.remove(), DURA);
+  // animate() e non lo stile: così vale anche sui telefoni in modalità leggera
+  if (!el.animate) return;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.animate([{ opacity: 0 }, { opacity: 1, offset: calmo ? .12 : .05 }, { opacity: 1, offset: .86 }, { opacity: 0 }], { duration: DURA, fill: 'both' });
+  if (calmo) return;
+  palla.animate([
+    { transform: 'translate(-75vw, -28vh) rotate(-520deg) scale(.45)', easing: 'cubic-bezier(.2, .75, .35, 1)' },
+    { transform: 'translate(0, 0) rotate(0deg) scale(1.16)', offset: .27, easing: 'ease-in-out' },
+    { transform: 'scale(.94, 1.03)', offset: .34, easing: 'ease-in-out' },
+    { transform: 'scale(1)', offset: .41 },
+    { transform: 'scale(1)', offset: .86, easing: 'ease-in' },
+    { transform: 'translateY(-38vh) scale(.3)' },
+  ], { duration: DURA, fill: 'both' });
+  el.firstChild.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.55)', opacity: .9, offset: .26 }, { transform: 'scale(1.75)', opacity: 0, offset: .55 }, { transform: 'scale(1.75)', opacity: 0 }], { duration: DURA, fill: 'both' });
+  if (voce) voce.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 0, transform: 'translateY(26px)', offset: .3, easing: 'cubic-bezier(.2, .9, .3, 1.2)' }, { opacity: 1, transform: 'none', offset: .42 }, { opacity: 1, transform: 'none' }], { duration: DURA, fill: 'both' });
+}

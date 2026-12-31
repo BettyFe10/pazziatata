@@ -1,5 +1,5 @@
 {
- "n": 21,
+ "n": 22,
  "data": "31/12/2026",
  "files": [
   "index.html",
@@ -63,6 +63,7 @@
   "js/games/vietato.js",
   "js/icone.js",
   "js/ink.js",
+  "js/morfo.js",
   "js/net.js",
   "js/pad.js",
   "js/sfx.js",

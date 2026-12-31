@@ -1,6 +1,38 @@
 import { play, buzz } from './sfx.js';
 // Piccoli attrezzi per l'interfaccia, senza framework.
 
+import { figli } from './morfo.js';
+
+// Le funzioni dei tasti si tengono in el._ev, così js/morfo.js può cambiarle senza rifare il tasto.
+function ascolta(el, tipo, fn) {
+  if (!el._ev) {
+    el._ev = {};
+    el._attivi = new Set();
+    el._ascolta = (nuove) => {
+      el._ev = nuove;
+      el._rifatto = true;
+      for (const t of Object.keys(nuove)) {
+        if (el._attivi.has(t)) continue;
+        el._attivi.add(t);
+        el.addEventListener(t, (e) => {
+          const f = el._ev[t];
+          if (!f) return undefined;
+          if (t === 'click') {
+            // Doppio tocco: se nel frattempo il tavolo ha cambiato il compito del tasto, il secondo colpo non vale.
+            const ora = Date.now();
+            if (el._rifatto && ora - el._clic < 260) { e.preventDefault(); return undefined; }
+            el._clic = ora;
+            el._rifatto = false;
+          }
+          return f.call(el, e);
+        });
+      }
+    };
+    el._passa = (altro) => { for (const [t, f] of Object.entries(el._ev)) ascolta(altro, t, f); };
+  }
+  el._ascolta({ ...el._ev, [tipo]: fn });
+}
+
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   if (attrs) {
@@ -13,7 +45,7 @@ export function h(tag, attrs, ...children) {
           else el.style[sk] = sv;
         }
       }
-      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k.startsWith('on') && typeof v === 'function') ascolta(el, k.slice(2).toLowerCase(), v);
       else if (k === 'html') el.innerHTML = v;
       else if (v === true) el.setAttribute(k, '');
       else el.setAttribute(k, v);
@@ -83,7 +115,8 @@ export function playerChip(p, opts = {}) {
 }
 
 // Ridisegna un contenitore conservando quello che l'utente sta scrivendo.
-export function renderInto(el, build) {
+// morbido: cambia solo le differenze (il tavolo); altrimenti rifà tutto (i telefoni).
+export function renderInto(el, build, morbido = false) {
   const kept = {};
   let focusKey = null;
   let selStart = null;
@@ -95,9 +128,16 @@ export function renderInto(el, build) {
     }
   });
   const scroll = el.scrollTop;
-  el.replaceChildren();
-  const node = build();
-  if (node) el.append(node);
+  if (morbido && el.firstChild) {
+    const scena = document.createElement('div');
+    const node = build();
+    if (node) scena.append(node);
+    figli(el, scena);
+  } else {
+    el.replaceChildren();
+    const node = build();
+    if (node) el.append(node);
+  }
   el.querySelectorAll('[data-keep]').forEach((inp) => {
     const k = inp.dataset.keep;
     if (k in kept && !inp.dataset.fresh) inp.value = kept[k];

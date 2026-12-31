@@ -61,7 +61,7 @@ with sync_playwright() as p:
             h.evaluate(f"(()=>{{const k='sgx-host-{code}';}})()")
             b = h.locator('button:has-text("Estrai subito"), button:has-text("Estrai il prossimo")')
             if b.count(): b.first.click(timeout=1000)
-            time.sleep(.05)
+            time.sleep(.28)  # più in fretta sarebbe un doppio tocco, e non vale
         st = S(h, code)['gs']
         ok(st['phase'] == 'fine', f'{scheme}: si arriva alla tombola ({len(st["drawn"])} numeri)')
         ok(len(set(st['drawn'])) == len(st['drawn']), f'{scheme}: nessun numero ripetuto')

@@ -428,6 +428,7 @@ function fila(dadi, chi, perde, gira) {
   return h('span', { class: `cq-dadi cq-dadi--${chi}`, role: 'img', 'aria-label': `${chi === 'a' ? 'Attacco' : 'Difesa'}: ${dadi.join(', ')}` }, dadi.map((n, i) => {
     const el = h('span', { class: 'cq-dado' + (perde.includes(i) ? ' is-ko' : '') + (gira ? ' is-gira' : ''), html: `<svg viewBox="0 0 40 40" aria-hidden="true">${facce(n)}</svg>` });
     if (gira) {
+      el._vivo = true; // i dadi che rotolano hanno un timer: js/morfo.js non li ricicla
       const g = el.firstChild; const t0 = Date.now();
       const iv = setInterval(() => {
         if (Date.now() - t0 > 480 + i * 90) { clearInterval(iv); g.innerHTML = facce(n); el.classList.remove('is-gira'); return; }

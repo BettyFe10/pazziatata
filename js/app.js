@@ -516,7 +516,7 @@ function startHost(code) {
       renderBoard();
     };
     const del = (k, i) => { const now = carteVostre(); now[gid][k].splice(i, 1); salvaCarte(now); renderBoard(); };
-    const d = h('details', { class: 'opts cv', open: cvOpen ? true : null },
+    return h('details', { class: 'opts cv', open: cvOpen ? true : null, onToggle: (e) => { cvOpen = e.currentTarget.open; unoAperto(e.currentTarget); } },
       h('summary', { class: 'opts__sum' }, h('span', { class: 'opts__t' }, 'Carte vostre'), h('span', { class: 'opts__now' }, tot ? `${tot} nel mazzo` : 'scrivete le vostre')),
       h('div', { class: 'cv__body' },
         h('p', { class: 'note' }, 'Si mescolano a quelle del gioco. Restano solo su questo dispositivo.'),
@@ -524,8 +524,6 @@ function startHost(code) {
         tot ? h('ul', { class: 'cv__list' }, tipi.flatMap(([k, l]) => cv[gid][k].map((t, i) => h('li', null,
           tipi.length > 1 ? h('span', { class: 'cv__tag' }, l) : null, h('span', { class: 'cv__t' }, t),
           h('button', { type: 'button', class: 'cv__x', 'aria-label': 'Togli: ' + t, onClick: () => del(k, i) }, '×'))))) : null));
-    d.addEventListener('toggle', () => { cvOpen = d.open; unoAperto(d); });
-    return d;
   }
 
   function serataRows() {
@@ -1068,7 +1066,7 @@ function startHost(code) {
       (g.settings || []).length ? (() => {
         const cur = settingsFor(g.id);
         const label = (st) => (st.options.find(([v]) => v === cur[st.key]) || [null, ''])[1];
-        const d = h('details', { class: 'opts', open: optsOpen ? true : null },
+        return h('details', { class: 'opts', open: optsOpen ? true : null, onToggle: (e) => { optsOpen = e.currentTarget.open; unoAperto(e.currentTarget); } },
           h('summary', { class: 'opts__sum' }, h('span', { class: 'opts__t' }, 'Opzioni'), h('span', { class: 'opts__now' }, g.settings.map(label).join(', '))),
           h('div', { class: 'settings' }, g.settings.map((st) => {
             const sel = h('select', { class: 'field field--select', id: 'st-' + st.key, onChange: (e) => {
@@ -1078,8 +1076,6 @@ function startHost(code) {
               optionsFor(st).map(([v, l]) => h('option', { value: v, selected: cur[st.key] === v ? true : null }, l)));
             return h('label', { class: 'setting', for: 'st-' + st.key }, h('span', null, st.label), sel);
           })));
-        d.addEventListener('toggle', () => { optsOpen = d.open; unoAperto(d); });
-        return d;
       })() : null,
       CV_TIPI[g.id] ? carteBox(g.id) : null,
     );
@@ -1128,7 +1124,7 @@ function startHost(code) {
       bigQr(),
       h('main', { class: 'board__main' }, h('div', { class: 'fit' }, S.gameId ? safeBoard() : lobby())),
       S.gameId ? scoreStrip() : null,
-    ));
+    ), true);
     adattaTavolo(app);
     if (dk) renderSheet();
   }

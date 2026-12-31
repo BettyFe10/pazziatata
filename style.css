@@ -1773,10 +1773,13 @@ html[data-mood] body[data-theme="spicchi"] { background-image: radial-gradient(e
 @media (max-width: 900px) { .spin-row { grid-template-columns: 1fr; } .qopts { grid-template-columns: 1fr; } }
 
 /* Modalità leggera: su dispositivi con poca memoria (e con "riduci movimento") niente animazioni pesanti né sfondi disegnati. */
-html.lite *, html.lite *::before, html.lite *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition: none !important; } /* niente micro transizioni: falsano le misure di js/adatta.js */
+/* Le animazioni nascono già finite (ritardo negativo) e girano una volta sola: con ritardo zero ogni pezzo nuovo
+   mostrava per un attimo il primo fotogramma, trasparente, e quelle infinite sfarfallavano. */
+html.lite *:not(.twait__bar), html.lite *::before, html.lite *::after { animation-duration: .01ms !important; animation-delay: -1s !important; animation-iteration-count: 1 !important; transition: none !important; } /* niente micro transizioni: falsano le misure di js/adatta.js */
 html.lite body { background-image: none !important; }
 html.lite .carta, html.lite .carta--big, html.lite .carta--dorso { box-shadow: none; }
 html.lite .turnflood { display: none; }
+html.lite .flash.is-on .flash__box { animation: none !important; opacity: 1; transform: none; }
 /* sulla TV le faccine si vedono lo stesso, ferme: niente volo, niente ombre */
 html.lite .reaction { animation: none !important; bottom: 18vh; }
 html.lite .reaction__e { filter: none; }
@@ -2349,3 +2352,20 @@ html.lite .padcur.is-clic::after { animation-duration: .35s !important; }
 .conta .is-no { background: #FF8A6B; }
 .board .conta { font-size: clamp(1.1rem, 1.7vw, 1.9rem); }
 .phone-stage .conta { justify-content: center; gap: 6px; font-size: .95rem; }
+
+/* Tombola: il numero appena uscito, enorme al centro del telefono */
+.tnum { position: fixed; inset: 0; z-index: 48; pointer-events: none; display: grid; align-content: center; justify-items: center; gap: 20px; padding: 20px; background: radial-gradient(circle at 50% 46%, rgba(20, 15, 46, .82) 0 34%, rgba(20, 15, 46, .5) 75%); }
+.tnum > * { grid-column: 1; }
+.tnum__p { grid-row: 1; width: min(62vw, 38vh, 300px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 34% 28%, #FFFFFF 0 22%, #FFF3D6 52%, #E9C98B 100%); box-shadow: inset 0 0 0 7px #C62828, inset 0 0 0 11px #FFF8EA, 0 12px 0 rgba(0, 0, 0, .35); color: #140F2E; }
+.tnum__p strong { font-size: min(33vw, 20vh, 160px); font-weight: 800; font-stretch: 75%; line-height: 1; }
+.tnum__o { grid-row: 1; align-self: center; width: min(62vw, 38vh, 300px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #FFC21A; opacity: 0; }
+.tnum__v { grid-row: 2; display: grid; gap: 2px; text-align: center; color: #FFF8EA; max-width: 20ch; }
+.tnum__v strong { font-size: 1.9rem; font-weight: 800; font-stretch: 80%; line-height: 1.05; }
+.tnum__v span { font-size: 1.1rem; font-weight: 600; }
+
+/* La riga in alto del telefono: un nome lungo si accorcia, non allarga la pagina */
+.pbar > .chip { min-width: 0; flex: 0 1 auto; white-space: nowrap; }
+.pbar > .chip > .token { flex: none; }
+.pbar > .chip > :not(.token) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pbar__status { flex: none; }
+@media (max-width: 400px) { .pbar { gap: 8px; } .pbar__status { letter-spacing: .02em; font-size: .85rem; gap: 6px; } }

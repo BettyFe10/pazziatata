@@ -64,6 +64,7 @@ function diceRow(v, where, opts = {}) {
       const fresh = burnt && !burnedBefore[i] && !reduced();
       const die = h('span', { class: 'mal-die mal-die--' + f + (burnt ? ' is-used' : '') + (fresh ? ' is-burning' : '') + (animate && !burnt ? ' is-rolling' : ''), style: `--i:${i}` }, icona(f));
       if (animate && !burnt) {
+        die._vivo = true; // ha un timer: js/morfo.js non lo ricicla
         const ico = die.firstChild;
         const t0 = Date.now();
         const spin = setInterval(() => {
