@@ -78,6 +78,14 @@ function noise(t0, dur, { vol = 1, hp = 1200, trem = 0 } = {}) {
   src.start(t0);
 }
 
+// Il timbro: il colpo sul tavolo (secco e basso, si sente anche dalle casse piccole di una TV), poi il verdetto.
+function colpo(t) {
+  noise(t, 0.045, { hp: 900, vol: 1 });
+  noise(t, 0.16, { hp: 90, vol: 0.6 });
+  tone(190, t, 0.16, { to: 70, vol: 1 });
+  tone(95, t, 0.24, { to: 48, vol: 0.7 });
+}
+
 const SOUNDS = {
   tap: (t) => tone(660, t, 0.05, { type: 'triangle', vol: 0.25 }),
   snap: (t) => noise(t, 0.05, { hp: 2400, vol: 0.9 }),
@@ -91,6 +99,12 @@ const SOUNDS = {
   yes: (t) => { tone(784, t, 0.09, { type: 'triangle', vol: 0.4 }); tone(1175, t + 0.08, 0.16, { type: 'triangle', vol: 0.4 }); },
   no: (t) => { tone(208, t, 0.09, { type: 'square', vol: 0.12 }); tone(196, t + 0.12, 0.14, { type: 'square', vol: 0.12 }); },
 };
+
+Object.assign(SOUNDS, {
+  'timbro-si': (t) => { colpo(t); tone(659, t + 0.17, 0.12, { type: 'triangle', vol: 0.5 }); tone(988, t + 0.27, 0.3, { type: 'triangle', vol: 0.5 }); },
+  'timbro-no': (t) => { colpo(t); tone(247, t + 0.17, 0.14, { type: 'square', vol: 0.16 }); tone(165, t + 0.31, 0.34, { type: 'square', vol: 0.16 }); },
+  'timbro-nc': (t) => { colpo(t); tone(392, t + 0.19, 0.28, { type: 'triangle', vol: 0.45, to: 330 }); },
+});
 
 export function play(name, delay = 0) {
   if (typeof window === 'undefined') return;
