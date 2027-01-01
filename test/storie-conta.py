@@ -17,11 +17,12 @@ with sync_playwright() as p:
         k = next(q for q in tel if q.locator('.ans--si').count())
         for n, b in enumerate(('si', 'no', 'no', 'nc', 'no')):
             h.evaluate('window.__note.length=0')
-            k.click(f'.ans--{b}'); h.wait_for_timeout(600)
+            k.click(f'.ans--{b}'); h.wait_for_timeout(420)
             note = h.evaluate('window.__note'); ok(len(note) == {'si': 4, 'no': 4, 'nc': 3}[b] and .1 < note[0][1] < .22, f'{modo}: suono del timbro {b} {note}')
             g = h.evaluate("(()=>{const e=document.querySelector('.flash.is-on .timbro');if(!e)return null;const r=e.getBoundingClientRect(),f=innerHeight;return {t:e.innerText.trim().toLowerCase(),h:r.height/f,dentro:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=f,cx:(r.left+r.right)/2/innerWidth,cy:(r.top+r.bottom)/2/f,o:+getComputedStyle(e).opacity,i:e.getAnimations()[0]?.currentTime||0}})()")
-            ok(g and g['t'] == {'si': 'sì', 'no': 'no', 'nc': "non c'entra"}[b] and g['dentro'] and g['o'] > .9 and g['h'] > .2 and abs(g['cx'] - .5) < .03 and abs(g['cy'] - .5) < .05 and g['i'] < 1400, f'{modo}: timbro {b} grande sulla TV {g}')
+            ok(g and g['t'] == {'si': 'sì', 'no': 'no', 'nc': "non c'entra"}[b] and g['dentro'] and g['o'] > .9 and g['h'] > .2 and abs(g['cx'] - .5) < .03 and abs(g['cy'] - .5) < .05 and g['i'] < 860, f'{modo}: timbro {b} grande sulla TV {g}')
             if modo == 'amici' and n in (0, 2, 3): h.screenshot(path=f'{OUT}/timbro-{b}.png')
+            h.wait_for_timeout(1100); ok(h.evaluate("(()=>{const e=document.querySelector('.timbro');return !e||+getComputedStyle(e).opacity<.05})()"), f'{modo}: dopo un secondo il timbro non c\'è più')
         conta = lambda q: [int(x) for x in q.locator('.conta strong').all_inner_texts()]
         ok(conta(h) == [1, 3, 1] and conta(k) == [1, 3, 1], f'{modo}: conto su TV e telefono {conta(h)}'); k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(300); ok(h.locator('.flash.is-on .timbro').count() == 0, f'{modo}: risposta tolta, via anche il timbro'); ok(conta(h) == [1, 2, 1] and k.locator('button:has-text("Ho sbagliato")').count() == 0, f'{modo}: ultima risposta corretta')
         ok(k.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'{modo}: telefono non più largo'); k.screenshot(path=f'{OUT}/tel-{modo}.png', full_page=True)
