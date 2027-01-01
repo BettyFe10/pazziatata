@@ -1,4 +1,4 @@
-import { play, buzz, reduced } from './sfx.js';
+import { play, buzz } from './sfx.js';
 // Piccoli attrezzi per l'interfaccia, senza framework.
 
 import { figli } from './morfo.js';
@@ -420,7 +420,7 @@ export function flash(msg, opts = {}) {
   }
   clearTimeout(flashTimer);
   const tone = opts.tone || 'info';
-  if (!opts.quiet) play({ big: 'win', bad: 'bad', hit: 'boom', calm: 'coin' }[tone] || (tone.startsWith('timbro') ? tone : 'snap'), tone.startsWith('timbro') && !reduced() ? 0.16 : 0); // il colpo suona quando il timbro tocca
+  if (tone.startsWith('timbro')) { /* il timbro è muto */ } else if (!opts.quiet) play({ big: 'win', bad: 'bad', hit: 'boom', calm: 'coin' }[tone] || 'snap');
   else play('win');
   if (!opts.quiet) buzz({ big: [30, 40, 30], bad: [80, 50, 200], hit: [120, 60, 120], impostore: [60, 40, 60] }[tone] || 20);
   flashLayer.replaceChildren(h('div', { class: 'flash__box is-' + (opts.tone || 'info') + (opts.side ? ' flash__box--side' : '') + (tone.startsWith('timbro') ? ' timbro' : '') },

@@ -18,7 +18,7 @@ with sync_playwright() as p:
         for n, b in enumerate(('si', 'no', 'no', 'nc', 'no')):
             h.evaluate('window.__note.length=0')
             k.click(f'.ans--{b}'); h.wait_for_timeout(420)
-            note = h.evaluate('window.__note'); ok(len(note) == {'si': 4, 'no': 4, 'nc': 3}[b] and .1 < note[0][1] < .22, f'{modo}: suono del timbro {b} {note}')
+            note = h.evaluate('window.__note'); ok(not note, f'{modo}: il timbro {b} è muto {note}')
             g = h.evaluate("(()=>{const e=document.querySelector('.flash.is-on .timbro');if(!e)return null;const r=e.getBoundingClientRect(),f=innerHeight;return {t:e.innerText.trim().toLowerCase(),h:r.height/f,dentro:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=f,cx:(r.left+r.right)/2/innerWidth,cy:(r.top+r.bottom)/2/f,o:+getComputedStyle(e).opacity,i:e.getAnimations()[0]?.currentTime||0}})()")
             ok(g and g['t'] == {'si': 'sì', 'no': 'no', 'nc': "non c'entra"}[b] and g['dentro'] and g['o'] > .9 and g['h'] > .2 and abs(g['cx'] - .5) < .03 and abs(g['cy'] - .5) < .05 and g['i'] < 860, f'{modo}: timbro {b} grande sulla TV {g}')
             if modo == 'amici' and n in (0, 2, 3): h.screenshot(path=f'{OUT}/timbro-{b}.png')
