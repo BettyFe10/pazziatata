@@ -4,7 +4,7 @@ const { STORIE } = await import('../js/content/storie.js'); const g = (await imp
 let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'NO  ') + m); if (!c) bad++; };
 ok(STORIE.length === 70 && STORIE.filter((s) => s.nera).length === 40, '70 storie, 40 nere');
 ok(new Set(STORIE.map((s) => s.t)).size === 70 && new Set(STORIE.map((s) => s.scena)).size === 70, 'nessun doppione');
-const strane = STORIE.filter((s) => !['facile', 'difficile'].includes(s.lv) || typeof s.morte !== 'boolean' || s.aiuti.length !== 2 || s.scena.length > 210 || s.sol.length > 420 || /[\u2013\u2014]|  /.test(JSON.stringify(s)));
+const strane = STORIE.filter((s) => !['facile', 'difficile'].includes(s.lv) || typeof s.morte !== 'boolean' || s.aiuti.length !== 3 || new Set(s.aiuti).size !== 3 || s.aiuti.some((a) => a.length > 95) || s.scena.length > 210 || s.sol.length > 420 || /[\u2013\u2014]|  /.test(JSON.stringify(s)));
 ok(!strane.length, 'testi completi e di lunghezza giusta ' + strane.map((s) => `${s.t} ${s.scena.length}/${s.sol.length}`));
 const ids = ['a', 'b', 'c']; const base = { lv: 'tutte', morti: 'si', rounds: '5' };
 const tutte = (s) => { const gs = g.setup(ids, s); return [gs.story, ...gs.deck].map((i) => STORIE[i]); };

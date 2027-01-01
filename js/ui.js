@@ -420,15 +420,20 @@ export function flash(msg, opts = {}) {
   }
   clearTimeout(flashTimer);
   const tone = opts.tone || 'info';
-  if (!opts.quiet) play({ big: 'win', bad: 'bad', hit: 'boom', calm: 'coin' }[tone] || 'snap');
+  if (!opts.quiet) play({ big: 'win', bad: 'bad', hit: 'boom', calm: 'coin', 'timbro-si': 'boom', 'timbro-no': 'boom', 'timbro-nc': 'boom' }[tone] || 'snap');
   else play('win');
   if (!opts.quiet) buzz({ big: [30, 40, 30], bad: [80, 50, 200], hit: [120, 60, 120], impostore: [60, 40, 60] }[tone] || 20);
-  flashLayer.replaceChildren(h('div', { class: 'flash__box is-' + (opts.tone || 'info') + (opts.side ? ' flash__box--side' : '') },
+  flashLayer.replaceChildren(h('div', { class: 'flash__box is-' + (opts.tone || 'info') + (opts.side ? ' flash__box--side' : '') + (tone.startsWith('timbro') ? ' timbro' : '') },
     h('strong', null, msg.text), msg.sub ? h('span', null, msg.sub) : null));
   flashLayer.classList.remove('is-on');
   void flashLayer.offsetWidth; // riparte l'animazione anche se il messaggio arriva subito dopo un altro
   flashLayer.classList.add('is-on');
   flashTimer = setTimeout(() => flashLayer.classList.remove('is-on'), opts.ms || 2200);
+}
+
+// Risposta tolta: il timbro non deve restare a dire una cosa che non vale più.
+export function viaTimbro() {
+  if (flashLayer && flashLayer.querySelector('.timbro')) flashLayer.classList.remove('is-on');
 }
 
 // Giusto o sbagliato, detto con il corpo e non solo a parole.

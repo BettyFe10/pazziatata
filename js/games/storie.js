@@ -44,6 +44,8 @@ function newStory(gs) {
   gs.solver = null;
 }
 
+const RISPOSTA = { si: 'Sì', no: 'No', nc: 'Non c\'entra' };
+
 // quanti sì, quanti no, quanti "non c'entra"
 function conteggio(c) {
   return h('ul', { class: 'conta', 'aria-label': 'Risposte date finora' }, [['si', 'Sì'], ['no', 'No'], ['nc', 'Non c\'entra']].map(([k, t]) => h('li', { class: 'is-' + k }, h('strong', null, String(c[k] || 0)), h('span', null, t))));
@@ -140,6 +142,12 @@ export default {
     };
   },
 
+  // ogni risposta cade sulla TV come un timbro, poi resta scritta vicino al conto
+  boardFlash(gs) {
+    if (gs.phase !== 'domande' || !gs.lastAns) return null;
+    return { k: `${gs.round}:${gs.story}:${gs.lastAns.n}:${gs.lastAns.v}`, text: RISPOSTA[gs.lastAns.v], tone: 'timbro-' + gs.lastAns.v };
+  },
+
   board(gs, ctx) {
     const P = ctx.P;
     const st = STORIE[gs.story];
@@ -151,7 +159,6 @@ export default {
         h('ul', { class: 'recap' }, gs.log.map((l) => h('li', { class: 'recap__item' }, h('strong', null, STORIE[l.story].t), h('span', null, l.solver ? `${P[l.solver] ? P[l.solver].name : '?'}, con ${l.cost} domande` : 'nessuno', l.si === undefined ? '' : ` (${l.si} sì, ${l.no} no)`)))),
         h('div', { class: 'actions' }, button('Altre storie', () => ctx.act({ type: 'again' }), { kind: 'primary' }), button('Torna alla sala', () => ctx.toLobby(), { kind: 'ghost' })));
     }
-    const ansLabel = { si: 'Sì', no: 'No', nc: 'Non c\'entra' };
     const card = h('div', { class: 'storia' },
       h('p', { class: 'storia__k' }, `Storia ${gs.round + 1} di ${gs.rounds}${st.lv === 'difficile' ? ', difficile' : ''}`),
       h('h1', { class: 'storia__t' }, st.t),
@@ -162,10 +169,10 @@ export default {
         conteggio(gs),
         h('div', { class: 'actions' }, button(gs.round + 1 >= gs.rounds ? 'Classifica' : 'Prossima storia', () => ctx.act({ type: 'next', r: gs.round }), { kind: 'primary' })));
     }
-    return h('section', { class: 'stage' }, card,
+    return h('section', { class: 'stage' + (gs.hints ? ' stage--aiuti' : '') }, card,
       h('div', { class: 'ask' },
-        h('div', { class: 'ask__ans is-' + (gs.lastAns ? gs.lastAns.v : 'none'), 'aria-live': 'polite'}, gs.lastAns ? ansLabel[gs.lastAns.v] : gs.asked ? 'Prossima domanda' : 'Fate la prima domanda'),
-        h('div', { class: 'ask__count' }, h('strong', null, String(gs.asked + gs.hints * COST_AIUTO)), h('span', null, 'domande'))),
+        h('div', { class: 'ask__ans is-' + (gs.lastAns ? gs.lastAns.v : 'none') }, gs.lastAns ? RISPOSTA[gs.lastAns.v] : gs.asked ? 'Prossima domanda' : 'Fate la prima domanda'),
+        h('div', { class: 'ask__count' }, h('strong', null, String(gs.asked + gs.hints * COST_AIUTO)), h('span', null, gs.asked + gs.hints * COST_AIUTO === 1 ? 'domanda' : 'domande'))),
       conteggio(gs),
       gs.hints ? h('ol', { class: 'aiuti' }, st.aiuti.slice(0, gs.hints).map((x) => h('li', null, x))) : null,
       h('div', { class: 'duo' }, playerChip(P[gs.keeper], { after: 'custode della verità' })),

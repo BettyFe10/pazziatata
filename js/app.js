@@ -1,4 +1,4 @@
-import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash, feedback, lastFlashAt,
+import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow, tickCountdowns, TOKEN_COLORS, flash, viaTimbro, feedback, lastFlashAt,
 } from './ui.js';
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
@@ -1138,6 +1138,7 @@ function startHost(code) {
     const bf = S.gameId && G[S.gameId].boardFlash ? G[S.gameId].boardFlash(S.gs, ctx()) : null;
     const bk = bf ? S.gameId + ':' + bf.k : null;
     if (bk && boardFlashK !== undefined && bk !== boardFlashK) flash(bf, { tone: bf.tone, side: bf.side });
+    if (!bk) viaTimbro();
     boardFlashK = bk;
     renderInto(app, () => h('div', { class: 'board' },
       header(),
@@ -1277,7 +1278,10 @@ function startPlayer(code) {
     boardN = d.n || 0;
     boardHtml = html;
     const f = d.f && typeof d.f.k === 'string' ? d.f : null;
-    if (f && f.k !== boardFlashK && boardFlashK !== null && Date.now() - lastFlashAt() > 1500) flash({ text: f.text, sub: f.sub }, { tone: f.tone, side: true });
+    // chi ha appena risposto lo sa già: il timbro non gli copre i tasti
+    const suo = f && String(f.tone).startsWith('timbro') && lastView && lastView.view && lastView.view.keeper;
+    if (!f) viaTimbro();
+    if (f && !suo && f.k !== boardFlashK && boardFlashK !== null && Date.now() - lastFlashAt() > 1500) flash({ text: f.text, sub: f.sub }, { tone: f.tone, side: true });
     boardFlashK = f ? f.k : '';
     attachBoard();
   }

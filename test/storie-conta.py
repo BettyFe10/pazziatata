@@ -15,13 +15,19 @@ with sync_playwright() as p:
         h.locator('.actions--start button').first.click(); h.wait_for_timeout(500)
         nere = h.evaluate("async () => (await import('./js/content/storie.js')).STORIE.map(s => !!s.nera)"); gs = S(); ok(all(nere[i] == (modo == 'amici') for i in [gs['story']] + gs['deck']), f'{modo}: mazzo giusto ({len(gs["deck"]) + 1} storie)')
         k = next(q for q in tel if q.locator('.ans--si').count())
-        for b in ('si', 'no', 'no', 'nc', 'no'): k.click(f'.ans--{b}'); k.wait_for_timeout(250)
+        for n, b in enumerate(('si', 'no', 'no', 'nc', 'no')):
+            k.click(f'.ans--{b}'); h.wait_for_timeout(600)
+            g = h.evaluate("(()=>{const e=document.querySelector('.flash.is-on .timbro');if(!e)return null;const r=e.getBoundingClientRect(),f=innerHeight;return {t:e.innerText.trim().toLowerCase(),h:r.height/f,dentro:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=f,storia:document.querySelector('.storia__scena').getBoundingClientRect().right,sx:r.left,o:+getComputedStyle(e).opacity,i:e.getAnimations()[0]?.currentTime||0}})()")
+            ok(g and g['t'] == {'si': 'sì', 'no': 'no', 'nc': "non c'entra"}[b] and g['dentro'] and g['o'] > .9 and g['h'] > .2 and g['sx'] > g['storia'] - 60 and g['i'] < 1400, f'{modo}: timbro {b} grande sulla TV {g}')
+            if modo == 'amici' and n in (0, 2, 3): h.screenshot(path=f'{OUT}/timbro-{b}.png')
         conta = lambda q: [int(x) for x in q.locator('.conta strong').all_inner_texts()]
-        ok(conta(h) == [1, 3, 1] and conta(k) == [1, 3, 1], f'{modo}: conto su TV e telefono {conta(h)}'); k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(300); ok(conta(h) == [1, 2, 1] and k.locator('button:has-text("Ho sbagliato")').count() == 0, f'{modo}: ultima risposta corretta')
+        ok(conta(h) == [1, 3, 1] and conta(k) == [1, 3, 1], f'{modo}: conto su TV e telefono {conta(h)}'); k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(300); ok(h.locator('.flash.is-on .timbro').count() == 0, f'{modo}: risposta tolta, via anche il timbro'); ok(conta(h) == [1, 2, 1] and k.locator('button:has-text("Ho sbagliato")').count() == 0, f'{modo}: ultima risposta corretta')
         ok(k.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'{modo}: telefono non più largo'); k.screenshot(path=f'{OUT}/tel-{modo}.png', full_page=True)
+        for _ in range(3): k.locator('button:has-text("Dai un aiuto")').click(); k.wait_for_timeout(300)
+        ok(h.locator('.aiuti li').count() == 3 and k.locator('button:has-text("Dai un aiuto")').count() == 0, f'{modo}: tre aiuti sulla TV, poi finiscono')
         for W, H in ((1920, 1080), (1280, 620), (960, 540)):
             h.set_viewport_size({'width': W, 'height': H}); h.wait_for_timeout(350); ok(h.evaluate('document.documentElement.scrollHeight - innerHeight') <= 1, f'{modo} {W}: niente da scorrere')
-            if W == 1920: h.screenshot(path=f'{OUT}/tv-{modo}.png')
+            if W == 1920: h.wait_for_timeout(300); h.screenshot(path=f'{OUT}/tv-{modo}.png')
         h.set_viewport_size({'width': 1920, 'height': 1080}); k.locator('.pickp').first.click(); h.wait_for_timeout(400); ok(conta(h) == [1, 2, 1], f'{modo}: il conto resta con la verità'); h.screenshot(path=f'{OUT}/verita-{modo}.png')
         ok(not errs, f'{modo}: nessun errore {errs[:2]}'); c.close()
     br.close()
