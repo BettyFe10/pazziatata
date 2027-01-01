@@ -1142,6 +1142,7 @@ html[data-mood="festa"] .ticket {
 .ask__ans.is-nc { background: var(--pop); color: var(--pop-ink); }
 .ask__ans.is-none { font-size: 1.2rem; font-weight: 700; }
 .ask__count { display: grid; line-height: 1; }
+.ask__piu { margin-top: .35em; font-weight: 700; }
 .ask__count strong { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; font-stretch: 78%; }
 .aiuti { margin: 0 0 14px; padding-left: 1.3em; display: grid; gap: 6px; font-size: 1.15rem; }
 .aiuti--phone { font-size: 1rem; }

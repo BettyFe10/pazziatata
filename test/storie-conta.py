@@ -24,7 +24,9 @@ with sync_playwright() as p:
             if modo == 'amici' and n in (0, 2, 3): h.screenshot(path=f'{OUT}/timbro-{b}.png')
             h.wait_for_timeout(1100); ok(h.evaluate("(()=>{const e=document.querySelector('.timbro');return !e||+getComputedStyle(e).opacity<.05})()"), f'{modo}: dopo un secondo il timbro non c\'è più')
         conta = lambda q: [int(x) for x in q.locator('.conta strong').all_inner_texts()]
-        ok(conta(h) == [1, 3, 1] and conta(k) == [1, 3, 1], f'{modo}: conto su TV e telefono {conta(h)}'); k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(300); ok(h.locator('.flash.is-on .timbro').count() == 0, f'{modo}: risposta tolta, via anche il timbro'); ok(conta(h) == [1, 2, 1] and k.locator('button:has-text("Ho sbagliato")').count() == 0, f'{modo}: ultima risposta corretta')
+        ok(conta(h) == [1, 3, 1] and conta(k) == [1, 3, 1], f'{modo}: conto su TV e telefono {conta(h)}'); k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(300); ok(h.locator('.flash.is-on .timbro').count() == 0, f'{modo}: risposta tolta, via anche il timbro'); ok(conta(h) == [1, 2, 1] and h.locator('.ask__count strong').inner_text() == '4', f'{modo}: ultima risposta tolta, anche dal numero grande')
+        k.click('button:has-text("Ho sbagliato")'); k.wait_for_timeout(350); ok(conta(h) == [1, 2, 0] and conta(k) == [1, 2, 0] and h.locator('.ask__count strong').inner_text() == '3', f'{modo}: si toglie anche quella prima')
+        k.click('.ans--nc'); k.wait_for_timeout(350)
         ok(k.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'{modo}: telefono non più largo'); k.screenshot(path=f'{OUT}/tel-{modo}.png', full_page=True)
         for _ in range(3): k.locator('button:has-text("Dai un aiuto")').click(); k.wait_for_timeout(300)
         ok(h.locator('.aiuti li').count() == 3 and k.locator('button:has-text("Dai un aiuto")').count() == 0, f'{modo}: tre aiuti sulla TV, poi finiscono')

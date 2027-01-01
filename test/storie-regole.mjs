@@ -19,6 +19,9 @@ mem['pazz-storie-uscite'] = 'rotto{'; ok(!!STORIE[g.setup(ids, { ...base, tono: 
 { const gs = g.setup(ids, { ...base, tono: 'nere' }); const k = gs.keeper; const R = (v) => g.action(gs, k, { type: 'ans', v, n: gs.asked, r: gs.round });
   R('si'); R('no'); R('no'); R('nc'); g.action(gs, k, { type: 'ans', v: 'si', n: 0, r: 0 }); const c = () => [gs.si, gs.no, gs.nc, gs.asked].join();
   ok(c() === '1,2,1,4', 'conta sì, no e non c\'entra; il doppio tocco non vale'); g.action(gs, ids.find((x) => x !== k), { type: 'undo', n: 4, r: 0 }); ok(c() === '1,2,1,4', 'solo il custode corregge');
-  g.action(gs, k, { type: 'undo', n: 4, r: 0 }); g.action(gs, k, { type: 'undo', n: 3, r: 0 }); ok(c() === '1,2,0,3', 'toglie solo l\'ultima risposta, una volta'); ok(JSON.stringify(g.view(gs, k).conta) === '{"si":1,"no":2,"nc":0}', 'il conto arriva ai telefoni');
+  g.action(gs, k, { type: 'undo', n: 4, r: 0 }); g.action(gs, k, { type: 'undo', n: 4, r: 0 }); ok(c() === '1,2,0,3', 'toglie l\'ultima; il doppio tocco non ne toglie due'); ok(g.boardFlash(gs) === null, 'togliendo non ricompare il timbro di quella prima');
+  { const z = JSON.parse(JSON.stringify(gs)); const U = () => g.action(z, k, { type: 'undo', n: z.asked, r: 0 }); U(); U(); U(); U(); ok([z.si, z.no, z.nc, z.asked].join() === '0,0,0,0' && z.lastAns === null, 'si tolgono tutte, una alla volta, mai sotto zero'); g.action(z, k, { type: 'ans', v: 'no', n: 0, r: 0 }); ok(z.no === 1 && g.boardFlash(z).text === 'No', 'e si riparte a contare'); }
+  { const z = JSON.parse(JSON.stringify(gs)); delete z.ris; z.lastAns = { v: 'no', n: 3 }; g.action(z, k, { type: 'undo', n: 3, r: 0 }); ok(z.no === 1 && z.asked === 2, 'partita cominciata prima dell\'aggiornamento: si corregge lo stesso'); }
+  ok(JSON.stringify(g.view(gs, k).conta) === '{"si":1,"no":2,"nc":0}', 'il conto arriva ai telefoni');
   g.action(gs, k, { type: 'giveup', r: 0 }); ok(gs.log[0].si === 1 && gs.log[0].no === 2, 'e resta nel riepilogo finale'); }
 console.log(bad ? 'PROBLEMI ' + bad : 'TUTTO OK'); process.exit(bad ? 1 : 0);
