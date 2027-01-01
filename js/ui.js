@@ -128,14 +128,13 @@ export function renderInto(el, build, morbido = false) {
     }
   });
   const scroll = el.scrollTop;
-  if (morbido && el.firstChild) {
+  if (morbido === true && el.firstChild) {
     const scena = document.createElement('div');
     const node = build();
     if (node) scena.append(node);
     figli(el, scena);
   } else {
-    el.replaceChildren();
-    const node = build();
+    const node = typeof morbido === 'function' ? morbido(el, build()) : (el.replaceChildren(), build());
     if (node) el.append(node);
   }
   el.querySelectorAll('[data-keep]').forEach((inp) => {

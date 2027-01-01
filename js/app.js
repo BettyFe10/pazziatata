@@ -3,7 +3,9 @@ import { AVATAR, validAv, h, button, token, playerChip, renderInto, toast, snow,
 import { createHostNet, createClientNet, netReady, cleanKey, sweepRooms } from './net.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { icona } from './icone.js';
-import { snapshot, rebuild } from './tavolino.js';
+import { snapshot, rebuild, MAX as MAX_TAVOLO } from './tavolino.js';
+import { scarto, applica, firma } from './scarto.js';
+import { figli } from './morfo.js';
 import { controllaVersione, versioneBox } from './aggiorna.js';
 import { adattaTavolo, avvisoScorri, salaGrande } from './adatta.js';
 import { padTavolo, padTelefono } from './pad.js';
@@ -37,7 +39,7 @@ import conquista from './games/conquista.js';
 import lupi from './games/lupi.js';
 import scarabocchi from './games/scarabocchi.js';
 import mercante from './games/mercante.js';
-import { setInkSource, inkBuffer, inkChanged } from './ink.js';
+import { setInkSource, getInk, inkBuffer, inkChanged, paint } from './ink.js';
 
 const GAMES = [tombola, mercante, scarabocchi, spicchi, botta, perfido, cinque, settemezzo, asso, briscola, escape, storie, ncc, lupi, impostore, mimo, patata, doppia, bugiardi, onda, vietato, chidinoi, obbligo, dueverita, sincronia, maledizione, conquista, codice, navale];
 const G = Object.fromEntries(GAMES.map((g) => [g.id, g]));
@@ -433,22 +435,38 @@ function startHost(code) {
   }
 
   // A distanza: dopo ogni cambio il tavolo manda a tutti una copia di ciò che mostra (niente di privato).
-  let lastBoardHtml = '';
+  // A ogni telefono il tavolo intero una volta sola, poi solo quello che cambia.
+  const boardSent = new Map(); // pid -> { html, f, n }
+  const boardPatch = new Set(); // telefoni che capiscono gli scarti (dopo un aggiornamento può restarne uno vecchio)
   let boardT = null;
-  function pushBoard(force) {
-    if (!S.remote || !S.gameId) { lastBoardHtml = ''; return; }
+  function pushBoard() {
+    if (!S.remote || !S.gameId) { boardSent.clear(); return; }
     clearTimeout(boardT);
     boardT = setTimeout(() => {
+      if (!S.remote || !S.gameId) return;
       const html = snapshot(app);
       const bf = G[S.gameId].boardFlash ? G[S.gameId].boardFlash(S.gs, ctx()) : null;
       const f = bf ? { k: S.gameId + ':' + bf.k, text: String(bf.text || ''), sub: String(bf.sub || ''), tone: bf.tone } : null;
-      const pack = JSON.stringify([html, f]);
-      if (!force && pack === lastBoardHtml) return;
-      lastBoardHtml = pack;
+      const fs = JSON.stringify(f);
+      const fatti = new Map(); // quasi tutti partono dallo stesso tavolo: lo scarto si calcola una volta
       for (const p of live()) {
         if (p.id === HOST_PID) continue;
         const c = conns.get(p.id);
-        if (c) c.send({ t: 'board', h: html, f });
+        if (!c) continue;
+        const was = boardSent.get(p.id);
+        if (was && was.html === html && was.f === fs) continue;
+        const n = was ? was.n + 1 : 1;
+        boardSent.set(p.id, { html, f: fs, n });
+        const msg = { t: 'board', n, o: Date.now(), f };
+        if (was && was.html && html && boardPatch.has(p.id)) {
+          if (!fatti.has(was.html)) {
+            const d = scarto(was.html, html);
+            fatti.set(was.html, JSON.stringify(d).length < html.length * .7 ? d : null);
+          }
+          const d = fatti.get(was.html);
+          if (d) { c.send({ ...msg, p: d, c: firma(html) }); continue; }
+        }
+        c.send({ ...msg, h: html });
       }
     }, 120);
   }
@@ -713,6 +731,7 @@ function startHost(code) {
     t.connected = true;
     // il telefono nuovo non ha ancora ricevuto niente: gli si rimanda tutto, anche se la schermata è uguale a prima
     viewSent.delete(target);
+    boardSent.delete(target);
     inkSent.delete(target);
     conn.send({ t: 'seat', pid: target });
     commit();
@@ -776,7 +795,6 @@ function startHost(code) {
             return;
           }
           const r = addOrReturn(pid, d.name, d.av);
-          if (S.remote) setTimeout(() => { lastBoardHtml = ''; pushBoard(); }, 300);
           if (r.error) { conn.send({ t: r.error }); return; }
           const old = conns.get(pid);
           if (old && old.id !== conn.id) connPid.delete(old.id);
@@ -785,12 +803,15 @@ function startHost(code) {
           connPid.set(conn.id, pid);
           inkSent.delete(pid);
           viewSent.delete(pid);
+          boardSent.delete(pid); // a lui il tavolo intero, agli altri niente
+          if (d.bd) boardPatch.add(pid); else boardPatch.delete(pid);
           commit();
           return;
         }
         const pid = connPid.get(conn.id);
         if (!pid) { conn.send({ t: 'rejoin' }); return; }
         if (d.t === 'claim') { askSeat(pid, conn, String(d.target || '')); return; }
+        if (d.t === 'tavolo') { boardSent.delete(pid); pushBoard(); return; }
         if (d.t === 'act') playerAct(pid, d.a);
         if (d.t === 'react') react(pid, d.e);
         if (d.t === 'pad') { const p = S.players.find((q) => q.id === pid); pad.ricevi(conn.id, p ? p.name : '?', d, (m) => conn.send(m), (uid, m) => { const c = [...conns.values()].find((q) => q.id === uid); if (c) c.send(m); }); }
@@ -1015,7 +1036,7 @@ function startHost(code) {
     ];
     const atmosfera = [h('h2', { class: 'small-title', id: 'mood-t' }, 'Atmosfera'), moodPick];
     const distanza = [
-      h('button', { type: 'button', class: 'switch switch--wide', 'aria-pressed': S.remote ? 'true' : 'false', onClick: () => { S.remote = !S.remote; lastBoardHtml = ''; commit(); pushBoard(); } },
+      h('button', { type: 'button', class: 'switch switch--wide', 'aria-pressed': S.remote ? 'true' : 'false', onClick: () => { S.remote = !S.remote; boardSent.clear(); commit(); } },
         h('span', { class: 'switch__track', 'aria-hidden': 'true' }), 'Giochiamo a distanza'),
       h('p', { class: 'note' }, S.remote ? 'Ogni telefono vede anche il tavolo, per chi gioca da casa sua.' : 'Accendilo se non siete tutti davanti alla stessa TV.'),
     ];
@@ -1229,18 +1250,32 @@ function startPlayer(code) {
 
   // A distanza: il telefono mostra anche il tavolo. Su un telefono si passa da una vista all'altra
   // con due linguette; su tablet e computer (o telefono in orizzontale largo) stanno affiancati.
-  let boardNode = null;
   let boardHtml = '';
+  let boardN = 0;
   let boardSeen = '';
   let boardFlashK = null;
+  let boardAsk = 0;
   let rbTab = 'tel';
   let phoneSig = '';
   let phoneSeenSig = '';
   let wasMineRB = false;
-  const SPLIT = window.matchMedia('(min-width: 820px)');
+  // affiancati solo se c'è posto davvero: un telefono in orizzontale è largo ma basso, e lì si usano le linguette
+  const SPLIT = window.matchMedia('(min-width: 820px) and (min-height: 500px)');
+  const ritardi = [];
   function gotBoard(d) {
-    boardHtml = d.h || '';
-    boardNode = d.h ? rebuild(d.h) : null;
+    // l'orologio del telefono può essere avanti o indietro: conta la consegna più veloce tra le ultime
+    if (Number.isFinite(d.o)) { ritardi.push(Date.now() - d.o); if (ritardi.length > 8) ritardi.shift(); }
+    let html = typeof d.h === 'string' ? d.h : '';
+    if (d.p) {
+      html = d.n === boardN + 1 ? applica(boardHtml, d.p, MAX_TAVOLO) : null;
+      if (html === null || firma(html) !== d.c) {
+        // manca un pezzo: si tiene il tavolo che c'è e si chiede quello intero
+        if (Date.now() - boardAsk > 1500) { boardAsk = Date.now(); rawSend({ t: 'tavolo' }); }
+        return;
+      }
+    }
+    boardN = d.n || 0;
+    boardHtml = html;
     const f = d.f && typeof d.f.k === 'string' ? d.f : null;
     if (f && f.k !== boardFlashK && boardFlashK !== null && Date.now() - lastFlashAt() > 1500) flash({ text: f.text, sub: f.sub }, { tone: f.tone, side: true });
     boardFlashK = f ? f.k : '';
@@ -1250,19 +1285,31 @@ function startPlayer(code) {
     const inner = frame.querySelector('.miniboard__in');
     if (!inner) return;
     const w = frame.clientWidth - 20; // meno il bordo interno
-    if (!w) return;
-    // il tavolo si disegna largo (1280 come la TV, 460 sul telefono) e si rimpicciolisce finché entra
-    const base = SPLIT.matches ? 1280 : 460;
+    if (w <= 0) return;
+    // stretto (telefono in verticale, tablet affiancato): tutto in colonna. Largo: come in TV, ma senza rimpicciolire troppo.
+    const base = w < 620 ? 460 : w < 960 ? 900 : 1280;
+    inner.parentNode.parentNode.classList.toggle('miniboard--stretto', base === 460);
+    inner.style.width = base + 'px';
     inner.style.zoom = String(Math.min(1, Math.max(0.24, w / base)));
+  }
+  // Il foglio di Scarabocchi: il disegno arriva già al telefono a pezzetti, qui gli si dà solo un foglio.
+  let foglio = null;
+  function mettiFoglio(inner) {
+    const carta = inner.querySelector('.sk-paper');
+    if (!carta) return;
+    if (!foglio) foglio = h('canvas', { class: 'sk-canvas sk-live', width: '1000', height: '750', role: 'img', 'aria-label': 'Il disegno' });
+    if (foglio.parentNode !== carta) carta.replaceChildren(foglio);
+    paint(foglio, getInk().items);
   }
   function attachBoard() {
     const wrap = shell.querySelector('.pwrap');
-    const old = shell.querySelector('.miniboard');
-    const oldTabs = shell.querySelector('.rb-tabs');
-    const on = wrap && lastView && lastView.remote && lastView.screen === 'game' && boardNode;
-    if (!on) {
-      if (old) old.remove();
-      if (oldTabs) oldTabs.remove();
+    let board = shell.querySelector('.miniboard');
+    let tabs = shell.querySelector('.rb-tabs');
+    const on = wrap && lastView && lastView.remote && lastView.screen === 'game' && boardHtml;
+    const nuovo = on && (!board || board._html !== boardHtml) ? rebuild(boardHtml, ritardi.length ? Math.min(...ritardi) : 0) : null;
+    if (!on || (!board && !nuovo)) {
+      if (board) board.remove();
+      if (tabs) tabs.remove();
       if (wrap) wrap.classList.remove('pwrap--split', 'is-tavolo', 'pwrap--rb');
       return;
     }
@@ -1275,26 +1322,42 @@ function startPlayer(code) {
     wrap.classList.toggle('pwrap--split', split);
     wrap.classList.toggle('is-tavolo', !split && rbTab === 'tavolo');
 
-    const inner = h('div', { class: 'miniboard__in' });
-    inner.append(boardNode.cloneNode(true));
-    const frame = h('div', { class: 'miniboard__frame' }, inner);
-    const board = h('section', { class: 'miniboard', 'aria-label': 'Il tavolo' },
-      split ? h('p', { class: 'miniboard__sum' }, 'Il tavolo') : null,
-      frame,
-      !split ? h('p', { class: 'miniboard__hint' }, 'Gira il telefono in orizzontale per vederlo più grande.') : null);
-    if (old) old.replaceWith(board); else wrap.querySelector('.pbody').after(board);
-
-    if (oldTabs) oldTabs.remove();
-    if (!split) {
-      const tab = (id, label, news) => h('button', {
-        type: 'button', role: 'tab', class: 'rb-tabs__b' + (rbTab === id ? ' is-on' : ''), 'aria-selected': rbTab === id ? 'true' : 'false',
-        onClick: () => { if (rbTab === id) return; rbTab = id; attachBoard(); window.scrollTo(0, 0); },
-      }, label, news ? h('span', { class: 'rb-tabs__dot' }, h('span', { class: 'sr-only' }, ', novità')) : null);
-      const tabs = h('div', { class: 'rb-tabs', role: 'tablist', 'aria-label': 'Cosa guardare' },
-        tab('tel', 'Il mio telefono', rbTab !== 'tel' && phoneSig !== phoneSeenSig),
-        tab('tavolo', 'Il tavolo', rbTab !== 'tavolo' && boardHtml !== boardSeen));
-      wrap.querySelector('.pbar').after(tabs);
+    if (!board) {
+      board = h('section', { class: 'miniboard', 'aria-label': 'Il tavolo' },
+        h('p', { class: 'miniboard__sum' }, 'Il tavolo'),
+        h('div', { class: 'miniboard__frame' }, h('div', { class: 'miniboard__in' })),
+        h('p', { class: 'miniboard__hint' }, 'Gira il telefono in orizzontale per vederlo più grande.'));
+      wrap.querySelector('.pbody').after(board);
     }
+    const inner = board.querySelector('.miniboard__in');
+    if (nuovo) {
+      // solo quello che è cambiato: niente lampi, e chi sta leggendo in basso non viene riportato su
+      const scena = document.createElement('div');
+      scena.append(nuovo);
+      figli(inner, scena);
+      board._html = boardHtml;
+    }
+    mettiFoglio(inner);
+
+    if (split) { if (tabs) tabs.remove(); } else {
+      if (!tabs) {
+        const tab = (id, label) => h('button', {
+          type: 'button', role: 'tab', class: 'rb-tabs__b', 'data-tab': id,
+          onClick: () => { if (rbTab === id) return; rbTab = id; attachBoard(); window.scrollTo(0, 0); },
+        }, label, h('span', { class: 'rb-tabs__dot' }, h('span', { class: 'sr-only' }, ', novità')));
+        tabs = h('div', { class: 'rb-tabs', role: 'tablist', 'aria-label': 'Cosa guardare' }, tab('tel', 'Il mio telefono'), tab('tavolo', 'Il tavolo'));
+        wrap.querySelector('.pbar').after(tabs);
+      }
+      const nov = { tel: rbTab !== 'tel' && phoneSig !== phoneSeenSig, tavolo: rbTab !== 'tavolo' && boardHtml !== boardSeen };
+      tabs.querySelectorAll('.rb-tabs__b').forEach((b) => {
+        const id = b.dataset.tab;
+        b.classList.toggle('is-on', rbTab === id);
+        b.setAttribute('aria-selected', rbTab === id ? 'true' : 'false');
+        b.querySelector('.rb-tabs__dot').hidden = !nov[id];
+      });
+    }
+    const frame = board.querySelector('.miniboard__frame');
+    fitBoard(frame);
     requestAnimationFrame(() => fitBoard(frame));
   }
   SPLIT.addEventListener('change', () => attachBoard());
@@ -1355,7 +1418,7 @@ function startPlayer(code) {
     apriPad = () => pad.apri();
     singleTab('p-' + code + slot, () => { stopped = true; if (net) net.destroy(); net = null; yielded(shell); });
     net = createClientNet(code, {
-      onOpen() { net.send({ t: 'join', pid, name, av: myAv() }); },
+      onOpen() { net.send({ t: 'join', pid, name, av: myAv(), bd: 1 }); },
       onStatus(s) {
         const was = status;
         status = s;
@@ -1374,7 +1437,7 @@ function startPlayer(code) {
         if (d.t === 'pad') pad.ricevi(d);
         if (d.t === 'closed' || d.t === 'removed') pad.chiudi(true);
         if (d.t === 'error') { toast(d.msg); if (d.fx) feedback('ko'); }
-        if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv() });
+        if (d.t === 'rejoin') net.send({ t: 'join', pid, name, av: myAv(), bd: 1 });
         if (d.t === 'seat' && /^[a-z0-9]{6,40}$/.test(String(d.pid))) { pid = d.pid; store.set(pidKey, pid); toast('Bentornato al tuo posto.'); }
         if (d.t === 'seat-wait') waiting('Un attimo', 'Il telefono è stato fuori per un po\': chi tiene il tavolo deve confermare che sei tu. Poi riprendi da dove eri.');
         if (d.t === 'seat-taken') { net.destroy(); store.del(pidKey); waiting('Questo posto è già occupato', 'Ricarica la pagina per entrare come nuovo giocatore: da lì potrai chiedere di riprendere il tuo posto.', button('Ricarica', () => location.reload(), { kind: 'primary' })); }
@@ -1400,6 +1463,15 @@ function startPlayer(code) {
 
 /* ================= vista telefono (condivisa) ================= */
 
+// A distanza la schermata del telefono cambia, ma il tavolo e le linguette restano dove sono.
+function tieniTavolo(root, nuovo) {
+  const wrap = root.firstElementChild;
+  if (!wrap || !wrap.classList.contains('pwrap--rb') || !wrap.querySelector('.miniboard')) { root.replaceChildren(); return nuovo; }
+  while (wrap.nextSibling) wrap.nextSibling.remove();
+  for (const c of ['pbar', 'pbody']) wrap.querySelector(':scope > .' + c).replaceWith(nuovo.querySelector(':scope > .' + c));
+  return null;
+}
+
 function renderPhone(root, v, prev, send, status) {
   if (v.screen === 'game' && prev.view && prev.view.screen === 'game' && prev.view.gameId === v.gameId && v.view && prev.view.view) {
     const g = G[v.gameId];
@@ -1420,7 +1492,7 @@ function renderPhone(root, v, prev, send, status) {
       h('span', { class: 'pbar__status is-' + (status || 'online') }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', null, status === 'online' || !status ? v.code : 'Riconnessione…')),
     ),
     h('main', { class: 'pbody' }, phoneBody(v, send)),
-  ));
+  ), v.remote && v.screen === 'game' ? tieniTavolo : false);
   addReactions(root, v);
   announce(root);
 }

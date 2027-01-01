@@ -1,5 +1,5 @@
 {
- "n": 22,
+ "n": 23,
  "data": "01/01/2027",
  "files": [
   "index.html",
@@ -67,6 +67,7 @@
   "js/morfo.js",
   "js/net.js",
   "js/pad.js",
+  "js/scarto.js",
   "js/sfx.js",
   "js/tavolino.js",
   "js/ui.js",

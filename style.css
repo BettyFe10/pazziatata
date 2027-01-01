@@ -2074,9 +2074,18 @@ input, select, textarea { font-size: max(16px, 1em); } /* sotto i 16px Safari su
 .miniboard__sum { margin: 0; padding: 12px 16px 4px; font-weight: 800; }
 .miniboard__frame { overflow: hidden; padding: 10px; border-radius: 18px; }
 .miniboard__in { width: 1280px; }
-/* sul telefono in verticale il tavolo si disegna stretto, così va in colonna e resta leggibile */
-.pwrap--rb:not(.pwrap--split) .miniboard__in { width: 460px; }
-.pwrap--rb:not(.pwrap--split) .miniboard__in :is(.tgrid, .stage--split, .split2) { grid-template-columns: 1fr; }
+/* dove c'è poco posto il tavolo si disegna stretto, così va in colonna e resta leggibile */
+.miniboard--stretto .miniboard__in :is(.tgrid, .stage--split, .split2, .stage.cq) { grid-template-columns: minmax(0, 1fr); }
+.miniboard--stretto .stage.cq { gap: 1rem; }
+.miniboard--stretto .cq-mappa { width: calc(100% + 16px); margin-inline: -8px; }
+.miniboard--stretto .ncc-table { min-width: 0; border-spacing: 3px; table-layout: fixed; }
+.miniboard--stretto .ncc-table thead th { padding: 4px 2px; font-size: .8rem; overflow-wrap: anywhere; }
+.miniboard--stretto .ncc-table :is(thead th:first-child, tbody th) { width: 24%; }
+.miniboard--stretto .ncc-table tbody th .chip { display: block; padding: 2px 0; background: none; box-shadow: none; font-size: .9rem; }
+.miniboard--stretto .ncc-table tbody th .chip__name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.miniboard--stretto .ncc-table tbody th .token { display: none; }
+.miniboard--stretto .ncc-cell { padding: 6px 5px; font-size: .9rem; overflow-wrap: anywhere; }
+.pwrap--rb:not(.pwrap--split) .miniboard__sum, .pwrap--split .miniboard__hint, .rb-tabs__dot[hidden] { display: none; }
 .miniboard__in .tball.is-new :is(.tball__n, .tball__voce) { animation: none; }
 .miniboard__in > .stage, .miniboard__in .stage { padding: 0; min-height: 0; }
 .miniboard__hint { margin: 0; padding: 0 16px 14px; font-size: .85rem; opacity: .75; }
@@ -2084,6 +2093,7 @@ input, select, textarea { font-size: max(16px, 1em); } /* sotto i 16px Safari su
 /* telefono: una vista alla volta */
 .pwrap--rb:not(.pwrap--split):not(.is-tavolo) > .miniboard { display: none; }
 .pwrap--rb.is-tavolo > .pbody { display: none; }
+@media (orientation: landscape) { .pwrap--rb.is-tavolo { width: min(1000px, 100%); } }
 /* tablet e computer: tavolo a sinistra, telefono a destra */
 .pwrap--split { width: min(1500px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); grid-template-rows: auto 1fr; column-gap: 20px; align-items: start; }
 .pwrap--split > .pbar { grid-column: 1 / -1; grid-row: 1; }

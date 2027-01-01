@@ -28,8 +28,10 @@ try:
         h.goto(B+'?host=VERSIO&net=local&k=amici&versione=1'); time.sleep(.6)
         pg=ctx.new_page(); pg.set_viewport_size({'width':390,'height':844}); pg.goto(B+'?r=VERSIO&net=local&slot=0&versione=1'); pg.fill('#pname','Betty'); pg.click('button[type=submit]'); time.sleep(.4)
         cur=json.loads(orig)['n']
+        h.bring_to_front(); h.click('.prefs-apri'); h.wait_for_timeout(200)  # dalla 18 la versione sta nel pannello
         ok(h.locator('.versione span').first.inner_text()==f"Versione {cur} del {json.loads(orig)['data']}", 'la versione si legge sul tavolo: '+h.locator('.versione span').first.inner_text())
         ok(pg.locator('.versione').count()==1, 'e sul telefono')
+        h.click('.prefs__x'); h.wait_for_timeout(200)
         h.click('.pick[data-game=perfido]'); time.sleep(.2); 
         pl2=ctx.new_page(); pl2.goto(B+'?r=VERSIO&net=local&slot=1&versione=1'); pl2.fill('#pname','Fede'); pl2.click('button[type=submit]'); time.sleep(.3)
         pl3=ctx.new_page(); pl3.goto(B+'?r=VERSIO&net=local&slot=2&versione=1'); pl3.fill('#pname','Luca'); pl3.click('button[type=submit]'); time.sleep(.3)
