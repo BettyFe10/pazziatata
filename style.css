@@ -1137,11 +1137,9 @@ html[data-mood="festa"] .ticket {
 .miniboard--stretto .stage--aiuti > .aiuti { margin: 14px 0; font-size: 1.25rem; }
 .ask { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0 14px; }
 .ask__ans { min-width: 7ch; padding: 14px 26px; border-radius: 22px; font-weight: 800; font-size: clamp(1.6rem, 4vw, 3rem); background: var(--soft); text-align: center; }
-/* la risposta resta timbrata su un foglietto: inchiostro verde, rosso o viola su carta */
-.ask__ans:is(.is-si, .is-no, .is-nc), .flash__box.timbro { --ink-t: #5A3E99; position: relative; background: #FFF6E3; color: var(--ink-t); text-transform: uppercase; font-stretch: 76%; line-height: 1; letter-spacing: .01em; }
-.ask__ans.is-si, .timbro.is-timbro-si { --ink-t: #0B6B35; }
-.ask__ans.is-no, .timbro.is-timbro-no { --ink-t: #BD1E1E; }
-.ask__ans:is(.is-si, .is-no, .is-nc) { padding: .42em .7em; border-radius: 10px; font-size: clamp(2rem, 5vw, 4.4rem); transform: rotate(-3deg); margin: 6px 8px 6px 4px; box-shadow: inset 0 0 0 .1em #FFF6E3, inset 0 0 0 .17em var(--ink-t); }
+.ask__ans.is-si { background: #FFFFFF; color: #14532D; }
+.ask__ans.is-no { background: #140F2E; color: #FFFFFF; }
+.ask__ans.is-nc { background: var(--pop); color: var(--pop-ink); }
 .ask__ans.is-none { font-size: 1.2rem; font-weight: 700; }
 .ask__count { display: grid; line-height: 1; }
 .ask__count strong { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; font-stretch: 78%; }
@@ -1271,13 +1269,11 @@ html body[data-theme="ncc"], .sheet[data-theme="ncc"] .sheet__panel {
 @media (forced-colors: active) { .flash__box { border: 3px solid CanvasText; } }
 
 /* il timbro: cade grande, schiaccia e resta un attimo. Doppia cornice e qualche punto dove l'inchiostro non ha preso */
+.flash__box.timbro { --ink-t: #5A3E99; position: relative; background: #FFF6E3; color: var(--ink-t); text-transform: uppercase; }
+.flash__box.is-timbro-si { --ink-t: #0B6B35; }
+.flash__box.is-timbro-no { --ink-t: #BD1E1E; }
 .flash__box.timbro { max-width: 94vw; padding: .3em .48em .34em; border-radius: .09em; font-size: clamp(5rem, 42vmin, 30rem); box-shadow: 0 .03em 0 #D9C9A6, 0 .09em .2em rgba(0, 0, 0, .5); }
 .flash__box.is-timbro-nc { font-size: clamp(3.4rem, min(24vmin, 13vw), 17rem); }
-/* sugli schermi larghi sta a destra, nello spazio vuoto: la storia si continua a leggere */
-@media (min-aspect-ratio: 4/3) {
-  .flash__box.timbro:not(.flash__box--side) { justify-self: end; margin-right: 6vw; }
-  .flash__box.is-timbro-nc:not(.flash__box--side) { font-size: min(24vmin, 8.4vw); margin-right: 3vw; }
-}
 .flash__box.timbro::before { content: ''; position: absolute; inset: .09em; border: .045em solid var(--ink-t); outline: .014em solid var(--ink-t); outline-offset: -.085em; border-radius: .06em; }
 .flash__box.timbro::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: radial-gradient(circle, #FFF6E3 0 42%, transparent 46%) 8% 12% / .21em .17em, radial-gradient(circle, #FFF6E3 0 38%, transparent 44%) 61% 37% / .33em .29em; opacity: .5;
