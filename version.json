@@ -1,6 +1,6 @@
 {
  "n": 22,
- "data": "31/12/2026",
+ "data": "01/01/2027",
  "files": [
   "index.html",
   "style.css",
@@ -17,6 +17,7 @@
   "js/content/escape-gen.js",
   "js/content/escape-storie.js",
   "js/content/fatti.js",
+  "js/content/indizi.js",
   "js/content/maledizioni.js",
   "js/content/mercante-carte.js",
   "js/content/mimo.js",

@@ -1,0 +1,14 @@
+// L'indizio dell'impostore: uno per parola, nello stesso ordine di parole.js.
+// Regola: deve aiutare a bluffare, non a indovinare. Va bene se nella stessa categoria calza anche ad altre parole.
+const INDIZI = {
+  'Cibo': ['Domenica', 'Crudo', 'Unto', 'Latte', 'Cucchiaino', 'Bagnato', 'Mattina', 'Uova', 'Di notte', 'Strati', 'Rumore', 'Pazienza', 'Croccante', 'Estate', 'Bambini', 'Avanzi', 'Forno', 'Salate', 'Secco', 'Fette', 'Limone', 'Nonna', 'Da passeggio', 'Crema', 'Freddo'],
+  'Luoghi': ['Scarpe tolte', 'Attesa', 'Valigie', 'Musica', 'Silenzio', 'Fila', 'Specchi', 'Vestiti eleganti', 'Buio', 'Ritardo', 'Zanzare', 'Pazienza', 'Urla', 'Candele', 'Ricordi', 'Non toccare', 'Panino', 'Orizzonte', 'Calore', 'Cori', 'Chiacchiere', 'Imbarazzo', 'Panorama', 'Riviste', 'Altezza'],
+  'Oggetti di casa': ['Rumore', 'Tavola', 'Riposo', 'Acqua', 'Calore', 'Mattina', 'Litigi', 'Comodità', 'Bagno', 'Briciole', 'Si dimentica', 'Morbido', 'Polvere', 'Freddo', 'Buio', 'Pavimento', 'Abitudine', 'Sole', 'Minuti', 'Soffitto', 'Ingresso', 'Filo', 'Bagnato', 'Festa', 'Fastidio'],
+  'Animali': ['Alto', 'Elegante', 'Scogli', 'Indipendente', 'Notte', 'Intelligente', 'Lontano', 'Lento', 'Capelli', 'Mattina', 'Denti', 'Pioggia', 'Vanitoso', 'Fiume', 'Gabbia', 'Memoria', 'Colori', 'Timido', 'Sete', 'Fiori', 'Favole', 'Colore', 'Pazienza', 'Abbracci', 'Piazza'],
+  'Mestieri': ['Sirena', 'Paura', 'Calore', 'Casa', 'Divisa', 'Pazienza', 'Telefono', 'Chiacchiere', 'Viaggio', 'Parole', 'Mattina', 'Campanello', 'Coccole', 'Trucco', 'Attrezzi', 'Sorriso', 'Estate', 'Stagioni', 'Traffico', 'Feste', 'Misure', 'Polvere', 'Notte', 'Bancone', 'Proteste'],
+  'Tempo libero': ['Coraggio', 'Amici', 'Numeri', 'Respiro', 'Silenzio', 'Fretta', 'Freddo', 'Scarpe', 'Fortuna', 'Terra', 'Equilibrio', 'Pezzi', 'Nonna', 'Schermo', 'Fatica', 'Coppie', 'Tappetino', 'Di moda', 'Fianchi', 'Penna', 'Luce', 'Soldi', 'Divano', 'Ghiaccio', 'Natura'],
+  'Momenti di vita': ['Mezzanotte', 'Agitazione', 'Strada', 'Fatica', 'Brindisi', 'Camicia', 'Parenti', 'Amiche', 'Sconti', 'Caldo', 'Segreto', 'Lacrime', 'Vetrine', 'Pullman', 'Letto', 'Tavolata', 'Litigi', 'Cintura', 'Bomboniere', 'Libertà', 'Insonnia', 'Sonno', 'Pazienza', 'Rabbia', 'Ricordi'],
+  'Natale': ['Muschio', 'Fette', 'Bambini', 'Notte', 'Punte', 'Urla', 'Appesa', 'Paura', 'Miele', 'Tavola', 'Musica', 'Cielo', 'Zucchero', 'Carta', 'Fragile', 'Freddo', 'Viaggio', 'Vigilia', 'Silenzio', 'Denti', 'Attesa', 'Nodo', 'Parole', 'Spina', 'Bancarelle'],
+  'Napoli e Campania': ['Panorama', 'Forno', 'Strati', 'Bagnato', 'Latte', 'Scale', 'Pietra', 'Estate', 'Rosso', 'Gentilezza', 'Bianco', 'Mandorle', 'Salita', 'Attesa', 'Vicoli', 'Passeggiata', 'Traghetto', 'Curve', 'Amaro', 'Dritta', 'Numero', 'Ghiaccio', 'Ballo', 'Sogni', 'Corde'],
+};
+export default INDIZI;

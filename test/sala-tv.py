@@ -63,7 +63,7 @@ with sync_playwright() as p:
                 h.locator('button:has-text("Inizia Impostore")').first.click(); h.wait_for_timeout(500)
                 ok(not h.evaluate("document.documentElement.classList.contains('sala') || !!document.documentElement.style.fontSize"), f'{nome}: in partita la sala si spegne')
                 h.set_viewport_size({'width': 800, 'height': 1100}); h.wait_for_timeout(200)
-                h.locator('button:has-text("Torna alla sala")').click(); h.locator('button:has-text("Sicuro")').click(); h.wait_for_timeout(300)
+                h.locator('button:has-text("Torna alla sala")').click(); h.wait_for_timeout(350); h.locator('button:has-text("Sicuro")').click(); h.wait_for_timeout(300)
                 ok(h.locator('.tabs:visible').count() == 1 and h.locator('.closeroom').count() == 1, f'{nome}: in verticale tornano le tappe')
             c.close()
     ok(not errs, f'errori: {errs[:3]}'); br.close()

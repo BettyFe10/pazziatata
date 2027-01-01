@@ -1,5 +1,6 @@
 import { h, button, holdCard, voteList, playerChip, token, shuffle, pick, tally, voteBars } from '../ui.js';
 import { PAROLE, CATEGORIE } from '../content/parole.js';
+import INDIZI from '../content/indizi.js';
 
 function newRound(ids, s, prevScore) {
   const cat = s.cat === 'tutte' ? pick(CATEGORIE) : s.cat;
@@ -8,7 +9,7 @@ function newRound(ids, s, prevScore) {
   const imps = shuffle(ids).slice(0, n);
   const others = shuffle(PAROLE[cat].filter((w) => w !== word)).slice(0, 7);
   return {
-    ids, cat, word, imps, s, uid: Math.random().toString(36).slice(2, 8),
+    ids, cat, word, clue: INDIZI[cat][PAROLE[cat].indexOf(word)], imps, s, uid: Math.random().toString(36).slice(2, 8),
     order: shuffle(ids),
     guessOptions: shuffle([word, ...others]),
     phase: 'carte',
@@ -48,6 +49,9 @@ const OUTCOME = {
   scoperto: 'Scoperto e senza parola. Vincono gli altri.',
 };
 
+// la categoria la sanno tutti, impostore compreso ('si' e 'no' sono le partite iniziate con la versione vecchia)
+const catNota = (gs) => gs.s.hint !== 'niente' && gs.s.hint !== 'no';
+
 export default {
   id: 'impostore',
   name: 'Impostore',
@@ -55,7 +59,7 @@ export default {
   min: 3,
   max: 20,
   rules: [
-    'Ognuno guarda la sua carta: c\'è la parola segreta, tranne per l\'impostore.',
+    'Ognuno guarda la sua carta: c\'è la parola segreta. L\'impostore invece trova solo un piccolo indizio per far finta di saperla.',
     'A turno dite un indizio sulla parola. Abbastanza chiaro per farvi riconoscere, abbastanza vago per non regalarla all\'impostore.',
     'Si vota chi è l\'impostore. Se lo scoprite ha un\'ultima possibilità: indovinare la parola.',
     'Punti: impostore salvo +2, impostore che indovina +1, chi vota giusto +1.',
@@ -63,7 +67,7 @@ export default {
   settings: [
     { key: 'cat', label: 'Categoria', def: 'tutte', options: [['tutte', 'A sorpresa'], ...CATEGORIE.map((c) => [c, c])] },
     { key: 'imp', label: 'Impostori', def: '1', options: [['1', 'Uno'], ['2', 'Due (da 7 giocatori)']] },
-    { key: 'hint', label: 'L\'impostore conosce la categoria', def: 'si', options: [['si', 'Sì'], ['no', 'No']] },
+    { key: 'hint', label: 'Cosa sa l\'impostore', def: 'indizio', options: [['indizio', 'Categoria e un indizio'], ['categoria', 'Solo la categoria'], ['niente', 'Niente, per i più bravi']] },
   ],
 
   setup(ids, s) { return newRound(ids, s); },
@@ -95,7 +99,8 @@ export default {
       phase: gs.phase,
       imp,
       word: imp ? null : gs.word,
-      cat: !imp || gs.s.hint === 'si' ? gs.cat : null,
+      cat: !imp || catNota(gs) ? gs.cat : null,
+      clue: imp && gs.s.hint === 'indizio' ? gs.clue || null : null,
       partners: imp ? gs.imps.filter((i) => i !== pid) : [],
       seen: !!gs.seen[pid],
       first: gs.order[0],
@@ -107,7 +112,7 @@ export default {
       iAmCaught: gs.caught === pid && gs.phase === 'ultima',
       guessOptions: gs.caught === pid ? gs.guessOptions : null,
       outcome: gs.outcome,
-      reveal: gs.phase === 'fine' ? { word: gs.word, imps: gs.imps, guess: gs.guess } : null,
+      reveal: gs.phase === 'fine' ? { clue: gs.s.hint === 'indizio' ? gs.clue || null : null, word: gs.word, imps: gs.imps, guess: gs.guess } : null,
       delta: gs.delta[pid] || 0,
     };
   },
@@ -118,7 +123,7 @@ export default {
     if (gs.phase === 'carte') {
       return h('section', { class: 'stage' },
         h('h1', { class: 'display' }, 'Guardate la vostra carta'),
-        h('p', { class: 'lead' }, gs.s.hint === 'si' ? `Tenete premuto sul telefono. Categoria di oggi: ${gs.cat}.` : 'Tenete premuto sul telefono. La categoria è segreta: non ditela a voce.'),
+        h('p', { class: 'lead' }, catNota(gs) ? `Tenete premuto sul telefono. Categoria di oggi: ${gs.cat}.` : 'Tenete premuto sul telefono. La categoria è segreta: non ditela a voce.'),
         tokens((id) => gs.seen[id]),
         h('div', { class: 'actions' }, button(`Iniziamo (${Object.keys(gs.seen).length}/${gs.ids.length} pronti)`, () => ctx.act({ type: 'start-clues' }), { kind: 'primary' })),
       );
@@ -152,6 +157,7 @@ export default {
       h('p', { class: 'kicker' }, 'La parola era'),
       h('h1', { class: 'display display--huge' }, gs.word),
       h('p', { class: 'lead' }, OUTCOME[gs.outcome]),
+      gs.s.hint === 'indizio' && gs.clue ? h('p', { class: 'note' }, `L'impostore aveva solo questo indizio: ${gs.clue}`) : null,
       gs.guess ? h('p', { class: 'note' }, `Ha provato: ${gs.guess}`) : null,
       h('div', { class: 'reveal-row' },
         h('div', null, h('h2', { class: 'small-title' }, gs.imps.length > 1 ? 'Impostori' : 'Impostore'), h('div', { class: 'tokens' }, gs.imps.map((id) => playerChip(P[id])))),
@@ -166,7 +172,9 @@ export default {
     const P = ctx.P;
     const secret = v.imp
       ? h('span', { class: 'secret' }, h('span', { class: 'secret__kicker' }, 'Sei'), h('strong', { class: 'secret__big' }, 'l\'impostore'),
+        v.clue ? h('span', { class: 'secret__clue' }, h('span', null, 'Il tuo indizio'), h('strong', null, v.clue)) : null,
         v.cat ? h('span', { class: 'secret__sub' }, `Categoria: ${v.cat}`) : h('span', { class: 'secret__sub' }, 'Nessun aiuto: ascolta bene.'),
+        v.clue ? h('span', { class: 'secret__sub' }, 'Non ripeterlo uguale: ti scoprono.') : null,
         v.partners.length ? h('span', { class: 'secret__sub' }, `Con te: ${v.partners.map((i) => P[i].name).join(', ')}`) : null)
       : h('span', { class: 'secret' }, h('span', { class: 'secret__kicker' }, v.cat), h('strong', { class: 'secret__big' }, v.word));
     const card = () => holdCard({ back: secret, tone: 'impostore' });

@@ -2369,3 +2369,8 @@ html.lite .padcur.is-clic::after { animation-duration: .35s !important; }
 .pbar > .chip > :not(.token) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pbar__status { flex: none; }
 @media (max-width: 400px) { .pbar { gap: 8px; } .pbar__status { letter-spacing: .02em; font-size: .85rem; gap: 6px; } }
+
+/* Impostore: l'indizio sulla carta di chi non sa la parola */
+.secret__clue { display: grid; gap: 2px; justify-items: center; margin: 10px 0 6px; padding: 8px 18px 10px; border-radius: 16px; background: #FFC21A; color: #140F2E; line-height: 1.1; }
+.secret__clue span { font-size: .85rem; font-weight: 700; }
+.secret__clue strong { font-size: 1.7rem; font-weight: 800; font-stretch: 82%; }
