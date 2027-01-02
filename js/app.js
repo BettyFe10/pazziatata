@@ -82,7 +82,7 @@ let changeAv = null; // solo sul telefono di chi gioca // invio diretto al tavol
 // Atmosfere: cambiano colori e decorazioni della sala, e la festa di fine gioco.
 const MOODS = [
   { id: 'classica', name: 'Classica', hint: 'Il blu di sempre' },
-  { id: 'natale', name: 'Natale', hint: 'Lucine e neve' },
+  { id: 'natale', name: 'Natale', hint: 'Verde e neve' },
   { id: 'capodanno', name: 'Capodanno', hint: 'Oro e mezzanotte' },
   { id: 'festa', name: 'Festa in casa', hint: 'Coriandoli' },
 ];
